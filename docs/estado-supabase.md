@@ -62,3 +62,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Auth: Site URL e redirects ajustados para o GitHub Pages (+ 127.0.0.1:5173 para teste local). SMTP próprio NÃO configurado: o e-mail padrão do Supabase permite só ~2 e-mails/hora — configurar SMTP antes de convidar os fiéis.
 - **Douglas autorizou publicar** (substitui a decisão "somente local"). App publicado no GitHub Pages com visual Bento, página Dizimistas, Celebrações e push.
 - Próximo: Douglas cria a conta douglas_sistemas2010@hotmail.com, confirma o e-mail, importa o PDF (170) pela página Dizimistas; eu confiro a contagem no banco.
+
+## Importação real — 28/11/2026
+
+- Conta douglas_sistemas2010@hotmail.com criada pelo Douglas, confirmada, Administrador aprovado.
+- **170 dizimistas importados** no banco real a pedido do Douglas, como autor (sync_parishioners, lote 7cff8d69-0f1d-45e2-85a5-91ce5010d9d2): 170 inseridos, 0 ignorados, 170 códigos únicos, 140 com nascimento.
+- Telefones: 24 com celular completo; 24 sem DDD no PDF (preservados em Observações, DDD não inferido); 122 sem telefone no relatório.
