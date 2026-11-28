@@ -8,7 +8,7 @@
 - Chave pública configurada no `.env` ignorado; Auth e proteção de leitura anônima testados. Upload PDF, atualização por código e cadastro ampliado implementados localmente; 35 testes passaram e build concluído.
 - Banco real ainda com ZERO dizimistas. Consulta confirmou que a conta `douglas_sistemas2010@hotmail.com` NÃO existe no Auth. Não há autor válido para registrar a importação. Usuário precisa criar a conta e confirmar o e-mail; gatilhos existentes preparam administração da identidade confirmada. Não criar identidade falsa nem registrar autoria inventada.
 - Usuário autorizou cadastrar os 170 registros mantendo 30 datas zeradas como ausentes e 24 telefones incompletos como referência. Arquivo privado validado em `dados-privados/dizimistas-pdf-validado.json`.
-- Usuário escolheu **somente versão local por enquanto**, sem publicar. Essa decisão substitui qualquer plano anterior de publicação.
+- (Superado em 28/11 à noite: Douglas autorizou publicar.) Usuário havia escolhido somente versão local.
 - Próxima ação: cadastro/confirmacão do proprietário na versão local, validação do perfil aprovado, importação real e conferência de contagens. Os trechos abaixo são histórico e podem indicar pendências já resolvidas.
 
 Projeto dedicado criado: `capela-nossa-senhora-aparecida` (`eaxmgxoprvyfxnbbyize`), organização douglassistemas2010, plano Free, status Healthy, região us-east-2 (Ohio).
@@ -52,3 +52,13 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Histórico: Dizimista lê contribuições do cadastro vinculado à conta (`contributions_read_linked`). Vínculo feito por Adm/Pastoral na edição do dizimista (web), campo "Conta no app"; uma conta só pode ter um cadastro.
 - Decisões do Douglas: palavra do dia só automática; pagamentos só Dízimo e Oferta.
 - Pix: QR travado aguardando o nome do recebedor (até 25 caracteres, como aparece no banco).
+
+## Banco, push e publicação — 28/11/2026 (noite)
+
+- Acesso pelo VS Code: Supabase CLI no projeto (`npx supabase`, devDependency) + token pessoal em `.env.supabase` (ignorado pelo Git). Consultas SQL via Management API (`POST /v1/projects/eaxmgxoprvyfxnbbyize/database/query`). Comandos que alteram produção exigem `--yes` e autorização do Douglas.
+- Consulta real antes das mudanças: 0 dizimistas, 0 contas, 0 eventos, 0 contribuições; 008 presente.
+- **009 aplicada** no banco real; funções executáveis só por `authenticated`.
+- Push: novo par VAPID gerado; pública em `VITE_VAPID_PUBLIC_KEY` (.env), privada só nos segredos da função (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFICATION_CRON_SECRET). Função `send-push` publicada; sem login responde 401. Cron de agendamento ainda não ativado (só envio imediato).
+- Auth: Site URL e redirects ajustados para o GitHub Pages (+ 127.0.0.1:5173 para teste local). SMTP próprio NÃO configurado: o e-mail padrão do Supabase permite só ~2 e-mails/hora — configurar SMTP antes de convidar os fiéis.
+- **Douglas autorizou publicar** (substitui a decisão "somente local"). App publicado no GitHub Pages com visual Bento, página Dizimistas, Celebrações e push.
+- Próximo: Douglas cria a conta douglas_sistemas2010@hotmail.com, confirma o e-mail, importa o PDF (170) pela página Dizimistas; eu confiro a contagem no banco.
