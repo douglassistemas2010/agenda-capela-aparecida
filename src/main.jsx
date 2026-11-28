@@ -579,9 +579,11 @@ function App() {
           </span>
         </a>
         <div className="side-label">NOSSA COMUNIDADE</div>
-        <nav>
-          <Nav web />
-        </nav>
+        {(demo || (session && profile?.approved)) && (
+          <nav>
+            <Nav web />
+          </nav>
+        )}
         <div className="sidebar-bottom">
           <Heart size={23} />
           <p>
@@ -1267,6 +1269,7 @@ function App() {
           </footer>
         </main>
       </div>
+      {(demo || (session && profile?.approved)) && (
       <nav className="bottom-nav">
         <Nav />
         {effectiveRole !== "dizimista" && (
@@ -1276,6 +1279,7 @@ function App() {
           </button>
         )}
       </nav>
+      )}
       {modal &&
         !(
           effectiveRole === "dizimista" &&
