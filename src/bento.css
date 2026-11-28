@@ -1070,3 +1070,158 @@ button.bento-tile {
   font-weight: 700;
   font-size: 0.875rem;
 }
+
+/* ---------- Modo análise (só Administrador, só web) ---------- */
+.app .analysis-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 16px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 20px;
+  background: var(--bt-navy);
+  color: #fff;
+  box-shadow: var(--bt-shadow-lg);
+}
+.analysis-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--bt-gold);
+  letter-spacing: 0.2px;
+}
+.analysis-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ffffff14;
+}
+.analysis-group button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #b9c9e6;
+  font: 600 0.8125rem Inter, sans-serif;
+  cursor: pointer;
+}
+.analysis-group button:hover {
+  color: #fff;
+}
+.analysis-group button.selected {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+}
+.analysis-note {
+  flex-basis: 100%;
+  color: #f3dc9d;
+  font-size: 0.75rem;
+  padding: 0 0 2px 2px;
+}
+@media (max-width: 700px) {
+  .app .analysis-bar {
+    display: none;
+  }
+}
+
+/* Moldura de iPhone com o próprio app dentro (iframe ?embed=1). */
+.app-frame-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: #0b1a38a6;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 16px;
+}
+.app-frame-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-height: 100%;
+}
+.app-frame-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--bt-navy);
+  color: #fff;
+  box-shadow: var(--bt-shadow-lg);
+}
+.app-frame-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--bt-gold);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.app-frame-head .icon-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff1a;
+  color: #fff;
+}
+.iphone {
+  position: relative;
+  width: 412px;
+  height: min(866px, calc(100vh - 110px));
+  padding: 11px;
+  border-radius: 56px;
+  background: #0d0d0f;
+  box-shadow:
+    0 0 0 2px #2c2c30 inset,
+    0 30px 80px #00000066;
+  flex-shrink: 0;
+}
+.iphone iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 46px;
+  background: #f2f4f9;
+  display: block;
+}
+.iphone-island {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 32px;
+  border-radius: 20px;
+  background: #000;
+  z-index: 2;
+  pointer-events: none;
+}
+.app-frame-stage > small {
+  color: #dbe5f6;
+  font-size: 0.75rem;
+}
+/* Dentro da moldura: espaço para a "ilha" do iPhone. */
+body.embed .app header {
+  padding-top: 46px;
+}
+html:has(body.embed) {
+  scrollbar-width: none;
+}
+body.embed::-webkit-scrollbar {
+  display: none;
+}

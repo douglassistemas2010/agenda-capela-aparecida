@@ -49,6 +49,7 @@ export default function Notifications({
   db,
   profile,
   demo,
+  readOnly = false,
   session,
   notify,
   online,
@@ -215,6 +216,10 @@ export default function Notifications({
     setStep(step + 1);
   }
   function guard() {
+    if (readOnly) {
+      notify("Modo análise: somente visualização, nenhum aviso foi enviado.");
+      return false;
+    }
     if (demo) {
       notify(
         "Prévia: nenhum aviso foi enviado. Ative Supabase e VAPID para usar os disparos.",

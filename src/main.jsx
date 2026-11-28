@@ -24,6 +24,9 @@ import {
   Sun,
   Sparkles,
   Contact,
+  Eye,
+  Monitor,
+  Smartphone,
 } from "lucide-react";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
@@ -169,21 +172,46 @@ function App() {
     [busy, setBusy] = useState(false),
     [members, setMembers] = useState([]),
     [loading, setLoading] = useState(configured);
-  const [previewRole, setPreviewRole] = useState("admin");
+  // Modo análise (?as=perfil, ?embed=1 dentro da moldura de iPhone).
+  // Perfis x canais: só Administrador aprovado (ou demonstração), só web.
+  const urlParams = new URLSearchParams(window.location.search);
+  const embed = urlParams.get("embed") === "1";
+  const asParam = roleKeys.includes(urlParams.get("as"))
+    ? urlParams.get("as")
+    : null;
+  const [previewRole, setPreviewRole] = useState(asParam || "admin");
+  const [appFrame, setAppFrame] = useState(false);
   const [communityEntry, setCommunityEntry] = useState("Contribuir");
   // Celebrações do fiel: vêm filtradas do banco (sem contato/observações).
   const [celebrations, setCelebrations] = useState([]);
   const [celebrationsLoading, setCelebrationsLoading] = useState(false);
-  const effectiveRole = !configured ? previewRole : profile?.role;
+  const ownerAdmin = profile?.role === "admin" && profile?.approved;
+  const analysis = !configured || ownerAdmin;
+  const effectiveRole = !configured
+    ? previewRole
+    : ownerAdmin
+      ? previewRole
+      : profile?.role;
+  // Vendo como outro perfil: somente visualização, nada é gravado.
+  const previewing = configured && ownerAdmin && previewRole !== "admin";
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab, communityEntry, effectiveRole]);
   const effectiveProfile = !configured
     ? { role: previewRole, approved: true }
-    : profile;
+    : profile && { ...profile, role: effectiveRole };
   const demo = !configured,
-    canWrite = !demo && canOrganize(profile?.role) && profile?.approved,
-    admin = profile?.role === "admin" && profile?.approved;
+    canWrite =
+      !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
+    admin = ownerAdmin && !previewing;
+  useEffect(() => {
+    document.body.classList.toggle("embed", embed);
+  }, [embed]);
+  function switchRole(role) {
+    setPreviewRole(role);
+    setTab("Início");
+    setModal(null);
+  }
   const notify = (m) => setToast(m);
   async function load(role = profile?.role) {
     if (!db) return;
@@ -631,27 +659,50 @@ function App() {
           </div>
         </header>
         <main>
-          {demo && (
-            <label className="preview-profile">
-              Visualizar como
-              <select
-                value={previewRole}
-                onChange={(e) => {
-                  setPreviewRole(e.target.value);
-                  setTab("Início");
-                  setModal(null);
-                }}
-              >
-                {roleKeys.map((role) => (
-                  <option key={role} value={role}>
-                    {roleLabel(role)}
-                  </option>
+          {analysis && !embed && (
+            <div className="analysis-bar" role="group" aria-label="Modo análise">
+              <span className="analysis-title">
+                <Eye size={16} /> Modo análise
+              </span>
+              <div className="analysis-group" aria-label="Ver como">
+                {[
+                  ["admin", ShieldCheck],
+                  ["agente_pastoral", Users],
+                  ["dizimista", Heart],
+                ].map(([role, I]) => (
+                  <button
+                    key={role}
+                    className={previewRole === role ? "selected" : ""}
+                    aria-pressed={previewRole === role}
+                    onClick={() => switchRole(role)}
+                  >
+                    <I size={16} /> {roleLabel(role)}
+                  </button>
                 ))}
-              </select>
-              <small>
-                Prévia visual; não altera permissões nem grava dados.
-              </small>
-            </label>
+              </div>
+              <div className="analysis-group" aria-label="Formato">
+                <button
+                  className={!appFrame ? "selected" : ""}
+                  aria-pressed={!appFrame}
+                  onClick={() => setAppFrame(false)}
+                >
+                  <Monitor size={16} /> Web
+                </button>
+                <button
+                  className={appFrame ? "selected" : ""}
+                  aria-pressed={appFrame}
+                  onClick={() => setAppFrame(true)}
+                >
+                  <Smartphone size={16} /> App
+                </button>
+              </div>
+              {previewing && (
+                <small className="analysis-note">
+                  Somente visualização: nada é gravado enquanto você vê como{" "}
+                  {roleLabel(previewRole)}.
+                </small>
+              )}
+            </div>
           )}
           {!online && (
             <div className="notice error">
@@ -1148,6 +1199,7 @@ function App() {
                   profile={effectiveProfile}
                   session={session}
                   demo={demo}
+                  readOnly={previewing}
                   notify={notify}
                   online={online}
                   Select={CustomSelect}
@@ -1164,6 +1216,7 @@ function App() {
                       profile={effectiveProfile}
                       session={session}
                       demo={demo}
+                      readOnly={previewing}
                       notify={notify}
                       online={online}
                       Select={CustomSelect}
@@ -1279,6 +1332,48 @@ function App() {
           </button>
         )}
       </nav>
+      )}
+      {appFrame && analysis && !embed && (
+        <div className="app-frame-backdrop" onClick={() => setAppFrame(false)}>
+          <div className="app-frame-stage" onClick={(e) => e.stopPropagation()}>
+            <div className="app-frame-head">
+              <b>
+                <Smartphone size={17} /> Visão app
+              </b>
+              <div className="analysis-group">
+                {roleKeys.map((role) => (
+                  <button
+                    key={role}
+                    className={previewRole === role ? "selected" : ""}
+                    onClick={() => switchRole(role)}
+                  >
+                    {roleLabel(role)}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="icon-btn"
+                aria-label="Fechar visão app"
+                onClick={() => setAppFrame(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="iphone">
+              <span className="iphone-island" aria-hidden="true" />
+              <iframe
+                key={previewRole}
+                title={"Visão app · " + roleLabel(previewRole)}
+                src={window.location.pathname + "?embed=1&as=" + previewRole}
+              />
+            </div>
+            <small>
+              Simulação de iPhone (390 × 844). {previewing || demo
+                ? "Somente visualização."
+                : ""}
+            </small>
+          </div>
+        </div>
       )}
       {modal &&
         !(

@@ -41,6 +41,7 @@ export default function Community({
   Select,
   initialSection = "Visão geral",
   peopleOnly = false,
+  readOnly = false,
 }) {
   const [section, setSection] = useState(initialSection),
     [people, setPeople] = useState([]),
@@ -191,6 +192,10 @@ export default function Community({
       .catch(() => notify("Não foi possível gerar o QR Code."));
   }, [settings, amount]);
   function guard() {
+    if (readOnly) {
+      notify("Modo análise: somente visualização, nada foi gravado.");
+      return false;
+    }
     if (demo) {
       notify("Demonstração: ative o banco online para registrar dados reais.");
       return false;
@@ -727,7 +732,7 @@ export default function Community({
               payments
                 .filter(
                   (p) =>
-                    profile?.role === "dizimista" ||
+                    (profile?.role === "dizimista" && !readOnly) ||
                     p.user_id === session.user.id,
                 )
                 .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
@@ -736,7 +741,7 @@ export default function Community({
             {!demo &&
               !payments.some(
                 (p) =>
-                  profile?.role === "dizimista" ||
+                  (profile?.role === "dizimista" && !readOnly) ||
                   p.user_id === session.user.id,
               ) && (
               <p className="muted">Seus registros aparecerão aqui.</p>
@@ -786,7 +791,7 @@ export default function Community({
           {finance && showImport && (
             <ParishionerImport
               db={db}
-              demo={demo}
+              demo={demo || readOnly}
               online={online}
               notify={notify}
               onImported={load}
@@ -1007,6 +1012,7 @@ export default function Community({
           profile={profile}
           session={session}
           demo={demo}
+          readOnly={readOnly}
           notify={notify}
           online={online}
           Select={Select}
