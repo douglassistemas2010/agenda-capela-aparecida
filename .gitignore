@@ -7,3 +7,4 @@ dist/
 PREVIA-APP.html
 *.pdf
 dados-privados/
+supabase/.temp/
