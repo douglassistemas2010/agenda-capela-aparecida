@@ -1,0 +1,796 @@
+/* =====================================================================
+   Bento Vivo — camada visual final (28/11/2026).
+   Carregada por último: sobrescreve style/identity/experience/responsive/
+   dizimista sem alterar regras de negócio. Paleta mariana mantida.
+   ===================================================================== */
+:root {
+  --bt-bg: #f2f4f9;
+  --bt-card: #ffffff;
+  --bt-navy: #0f2958;
+  --bt-royal: #1c4f9c;
+  --bt-ink: #152038;
+  --bt-muted: #76819a;
+  --bt-line: #e6eaf2;
+  --bt-gold: #f3dc9d;
+  --bt-gold-deep: #a07a30;
+  --bt-gold-soft: #fbf1d6;
+  --bt-blue-soft: #e8eefa;
+  --bt-radius: 24px;
+  --bt-radius-sm: 16px;
+  --bt-shadow: 0 1px 2px #0f295808, 0 6px 20px #0f29580b;
+  --bt-shadow-lg: 0 18px 40px #0f295826;
+}
+body,
+body:has(.dizimista-app) {
+  background: var(--bt-bg);
+}
+.app,
+.app.dizimista-app {
+  background: var(--bt-bg);
+  color: var(--bt-ink);
+  box-shadow: none;
+}
+
+/* ---------- Tipografia ---------- */
+.app h1,
+.app h2,
+.app h3 {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  color: var(--bt-navy);
+}
+.app .page-heading h1,
+.app .faith-welcome h1 {
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.08;
+}
+.app .greeting-dot {
+  color: #d4a845;
+}
+.app .eyebrow,
+.app .faith-kicker {
+  color: var(--bt-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+.app .eyebrow::first-letter,
+.app .faith-kicker::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- Cabeçalho ---------- */
+.app header {
+  background: #f2f4f9d9;
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  border-bottom: 1px solid #0f295808;
+  box-shadow: none;
+}
+.app .header-emblem {
+  background: var(--bt-navy);
+  color: var(--bt-gold);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px #0f295830;
+}
+.app .profile .avatar {
+  background: linear-gradient(145deg, #f6e2a8, #c9a04f);
+  color: #3a2a08;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px #c9a04f40;
+  font-weight: 700;
+}
+.app .profile {
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+  border: 0;
+}
+
+/* ---------- Barra lateral (computador) ---------- */
+.app .sidebar {
+  background:
+    radial-gradient(120% 40% at 100% 0%, #2f6cc455, transparent 60%),
+    linear-gradient(180deg, #0f2958, #0b1f45);
+}
+.app .sidebar nav button {
+  border-radius: 999px;
+  border: 0;
+  padding: 13px 18px;
+  font-weight: 550;
+}
+.app .sidebar nav button:hover {
+  background: #ffffff12;
+  color: #fff;
+}
+.app .sidebar nav button.active {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  box-shadow: 0 8px 22px #f3dc9d33;
+  font-weight: 700;
+}
+.app .sidebar nav button.active svg {
+  color: var(--bt-navy);
+}
+.app .sidebar-bottom {
+  background: #ffffff0d;
+  border: 1px solid #ffffff14;
+  border-radius: var(--bt-radius);
+}
+
+/* ---------- Botões ---------- */
+.app .primary {
+  background: var(--bt-navy);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 24px #0f295833;
+  font-weight: 700;
+}
+.app .primary:not(:disabled):hover {
+  background: var(--bt-royal);
+}
+.app .secondary {
+  border-radius: 999px;
+  border: 1px solid var(--bt-line);
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+}
+.app .icon-btn {
+  border-radius: 14px;
+}
+.app .text-button {
+  color: var(--bt-royal);
+  font-weight: 650;
+}
+
+/* ---------- Aviso de demonstração / seletor de perfil ---------- */
+.app .preview-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 6px 6px 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+  font-size: 0.8125rem;
+  color: var(--bt-muted);
+  width: fit-content;
+  max-width: 100%;
+}
+.app .preview-profile small {
+  display: none;
+}
+.app .preview-profile select {
+  min-height: 36px;
+  padding: 6px 30px 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--bt-blue-soft);
+  color: var(--bt-navy);
+  font-weight: 650;
+  font-size: 0.875rem;
+  flex: 0 1 auto;
+}
+.app .notice {
+  border: 0;
+  border-radius: var(--bt-radius-sm);
+  background: var(--bt-gold-soft);
+  color: #7a5c1f;
+  font-size: 0.8125rem;
+  padding: 10px 10px 10px 14px;
+  margin-bottom: 22px;
+  box-shadow: none;
+}
+.app .notice button {
+  background: #fff;
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: var(--bt-navy);
+  font-weight: 700;
+  border: 0;
+}
+.app .notice.error {
+  background: #fde8e6;
+  color: #9b2c22;
+}
+
+/* ---------- Cartões em geral ---------- */
+.app .white-card,
+.app .chart-card,
+.app .agenda-panel,
+.app .mini-calendar,
+.app .access-info,
+.app .member,
+.app .empty {
+  background: var(--bt-card);
+  border: 0;
+  border-radius: var(--bt-radius);
+  box-shadow: var(--bt-shadow);
+}
+.app .tag {
+  border-radius: 999px;
+  border: 0;
+  font-weight: 650;
+}
+
+/* ---------- Início da equipe: bento ---------- */
+.app .home-spotlight {
+  gap: 14px;
+}
+.app .home-spotlight .reflection,
+.app .reflection {
+  border: 0;
+  border-radius: var(--bt-radius);
+  background:
+    radial-gradient(70% 90% at 100% 100%, #f0d79a40, transparent 60%),
+    linear-gradient(135deg, var(--bt-royal), var(--bt-navy));
+  box-shadow: var(--bt-shadow-lg);
+}
+.app .reflection-label {
+  color: var(--bt-gold);
+}
+.app .reflection h2,
+.app .reflection h3 {
+  color: #fff;
+}
+.app .reflection p {
+  color: #dbe5f6;
+}
+.app .weekend-card {
+  border: 0;
+  border-radius: var(--bt-radius);
+  background: linear-gradient(160deg, #fbf1d6, #f2dfaa);
+  box-shadow: var(--bt-shadow);
+}
+.app .weekend-card h2 {
+  color: var(--bt-navy);
+}
+.app .weekend-card .eyebrow {
+  color: #8a6a2a;
+}
+.app .weekend-icon {
+  background: #ffffffa6;
+  border: 0;
+  border-radius: 14px;
+  color: var(--bt-gold-deep);
+}
+.app .weekend-glow {
+  display: none;
+}
+.app .stats {
+  gap: 14px;
+}
+.app .stats > div {
+  border: 0;
+  border-radius: var(--bt-radius);
+  background: var(--bt-card);
+  box-shadow: var(--bt-shadow);
+}
+.app .stats > div::after {
+  display: none;
+}
+.app .stats > div:first-child {
+  background: linear-gradient(135deg, var(--bt-royal), var(--bt-navy));
+  color: #fff;
+}
+.app .stats > div:first-child b {
+  color: #fff;
+}
+.app .stats > div:first-child div > span {
+  color: #c8d6f0;
+}
+.app .stats > div:first-child .stat-icon {
+  background: #ffffff1f;
+  color: var(--bt-gold);
+}
+.app .stats b {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  color: var(--bt-navy);
+  letter-spacing: -0.5px;
+}
+.app .stat-icon {
+  border-radius: 14px;
+  border: 0;
+}
+.app .stat-icon.green {
+  background: var(--bt-blue-soft);
+  color: var(--bt-royal);
+}
+.app .stat-icon.rose,
+.app .stat-icon.gold {
+  background: var(--bt-gold-soft);
+  color: var(--bt-gold-deep);
+}
+.app .share-card {
+  border: 0;
+  border-radius: var(--bt-radius);
+  background: linear-gradient(160deg, #fbf1d6, #f2dfaa);
+  box-shadow: var(--bt-shadow);
+}
+.app .share-icon {
+  background: #ffffffa6;
+  border: 0;
+  border-radius: 14px;
+}
+
+/* ---------- Cartões de encontro ---------- */
+.app .event-card {
+  border: 0;
+  border-radius: 20px;
+  background: var(--bt-card);
+  box-shadow: var(--bt-shadow);
+}
+.app .event-card:hover {
+  box-shadow: 0 10px 28px #0f295818;
+}
+.app .event-date {
+  border: 0;
+  border-radius: 16px;
+  background: var(--bt-blue-soft);
+}
+.app .event-date b {
+  color: var(--bt-navy);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+}
+.app .event-card.casamento .event-date {
+  background: var(--bt-gold-soft);
+}
+.app .event-card.casamento .event-date b {
+  color: var(--bt-gold-deep);
+}
+.app .status {
+  border-radius: 999px;
+}
+
+/* ---------- Agenda ---------- */
+.app .segmented {
+  background: #eef1f7;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px;
+}
+.app .segmented button {
+  border-radius: 999px;
+}
+.app .segmented .selected {
+  background: var(--bt-navy);
+  color: #fff;
+  box-shadow: 0 6px 14px #0f295830;
+}
+.app .search,
+.app .custom-select > button {
+  border-radius: 999px;
+  border: 0;
+  background: #eef1f7;
+}
+.app .day-group {
+  border-color: var(--bt-line);
+}
+/* Dias sem reserva ficam compactos: uma linha só. */
+.app .day-group:has(.free-slot) {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.app .day-group:has(.free-slot) .day-label {
+  min-width: 0;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.app .day-group:has(.free-slot) .day-label b {
+  font-size: 1rem;
+}
+.app .free-slot {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+  color: #a3abbd;
+}
+.app .day-label.is-today b {
+  background: var(--bt-navy);
+  color: #fff;
+  border-radius: 12px;
+}
+.app .day-label small {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+/* ---------- Comunidade ---------- */
+.app .community-tabs button {
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+}
+.app .community-tabs .selected,
+.app .community-tabs button.selected {
+  background: var(--bt-navy);
+  color: #fff;
+  box-shadow: 0 8px 18px #0f295833;
+}
+.app .community-banner {
+  border: 0;
+  border-radius: var(--bt-radius);
+  background:
+    radial-gradient(60% 90% at 100% 100%, #f0d79a3d, transparent 60%),
+    linear-gradient(135deg, var(--bt-royal), var(--bt-navy));
+  box-shadow: var(--bt-shadow-lg);
+}
+.app .community-banner h2 {
+  color: #fff;
+}
+.app .community-banner p {
+  color: #c8d6f0;
+}
+.app .community-banner .primary {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  box-shadow: 0 8px 20px #f3dc9d40;
+}
+
+/* ---------- Modais ---------- */
+.app .modal {
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 30px 80px #0f295840;
+}
+.app .modal-backdrop {
+  background: #0b1a3866;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.app .modal-icon {
+  background: var(--bt-navy);
+  color: var(--bt-gold);
+  border: 0;
+  border-radius: 18px;
+}
+.app .toast {
+  border-radius: 999px;
+  background: var(--bt-navy);
+  color: #fff;
+  box-shadow: var(--bt-shadow-lg);
+}
+
+/* ---------- Início do dizimista: bento ---------- */
+.app .bento-home {
+  gap: 18px;
+}
+.app .faith-welcome {
+  padding: 4px 2px 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.app .faith-welcome h1 {
+  font-size: 1.875rem;
+  margin: 4px 0 4px;
+}
+.app .faith-welcome > p:last-child {
+  color: var(--bt-muted);
+  font-size: 0.9375rem;
+}
+.bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.bento-tile {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--bt-radius);
+  padding: 18px;
+  text-align: left;
+  font: inherit;
+  color: var(--bt-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 140px;
+}
+button.bento-tile {
+  cursor: pointer;
+}
+.bento-tile b {
+  display: block;
+  margin-top: auto;
+  font: 800 1.0625rem "Plus Jakarta Sans", sans-serif;
+  color: var(--bt-navy);
+  letter-spacing: -0.3px;
+}
+.bento-tile > span:not(.bento-kicker):not(.bento-glow) {
+  font-size: 0.8125rem;
+  color: var(--bt-muted);
+  margin-top: 2px;
+}
+.bento-white {
+  background: var(--bt-card);
+  box-shadow: var(--bt-shadow);
+}
+.bento-gold {
+  background: linear-gradient(160deg, #fbf1d6, #f2dfaa);
+}
+.bento-gold > span:not(.bento-kicker) {
+  color: #8a6a2a !important;
+}
+.bento-hero {
+  grid-column: span 2;
+  min-height: 190px;
+  padding: 22px;
+  background:
+    radial-gradient(60% 80% at 100% 100%, #f0d79a59, transparent 70%),
+    linear-gradient(135deg, var(--bt-royal), var(--bt-navy));
+  color: #fff;
+  box-shadow: var(--bt-shadow-lg);
+}
+.bento-hero h2 {
+  color: #fff !important;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  margin: 8px 0 6px;
+}
+.bento-hero p {
+  color: #c8d6f0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  max-width: 30ch;
+}
+.bento-glow {
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 1px solid #f0d79a40;
+  box-shadow:
+    0 0 0 26px #f0d79a0d,
+    0 0 0 52px #f0d79a08;
+  pointer-events: none;
+}
+.bento-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: var(--bt-gold);
+}
+.bento-kicker.dark {
+  color: var(--bt-gold-deep);
+}
+.bento-pill {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 20px;
+  min-height: 48px;
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  font: 700 0.9375rem Inter, sans-serif;
+  box-shadow: 0 10px 24px #00000026;
+  cursor: pointer;
+}
+.bento-pill:hover {
+  background: #f8e7b8;
+}
+.bento-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  margin-bottom: 26px;
+  font-style: normal;
+  flex-shrink: 0;
+}
+.bento-icon.blue {
+  background: var(--bt-blue-soft);
+  color: var(--bt-royal);
+}
+.bento-icon.light {
+  background: #ffffff9e;
+  color: var(--bt-gold-deep);
+}
+.bento-icon.gold {
+  background: var(--bt-gold-soft);
+  color: var(--bt-gold-deep);
+}
+.bento-wide {
+  grid-column: span 2;
+  flex-direction: row;
+  gap: 14px;
+  min-height: 0;
+}
+.bento-wide .bento-icon {
+  margin: 0;
+}
+.bento-wide h2 {
+  font-size: 1.0625rem;
+  font-weight: 750;
+  margin: 8px 0 6px;
+  line-height: 1.35;
+}
+.bento-wide p {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #46526a;
+}
+.bento-wide small {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--bt-muted);
+}
+
+/* ---------- Barra de navegação inferior: pílula escura ---------- */
+.app .bottom-nav,
+.app.dizimista-app .bottom-nav {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: calc(100% - 24px);
+  height: 64px;
+  padding: 7px;
+  gap: 4px;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: #0f2958f2;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 16px 34px #0f295855,
+    inset 0 1px 0 #ffffff14;
+}
+.app .bottom-nav > button,
+.app.dizimista-app .bottom-nav > button {
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 50px;
+  height: 50px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: transparent;
+  color: #8fa6cf;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    padding 0.25s;
+}
+.app .bottom-nav > button > span,
+.app.dizimista-app .bottom-nav > button > span {
+  display: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app .bottom-nav > button > svg,
+.app.dizimista-app .bottom-nav > button > svg,
+.app .bottom-nav > button:last-child svg {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: inherit;
+}
+.app .bottom-nav > button.active,
+.app.dizimista-app .bottom-nav > button.active {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  padding: 0 18px;
+}
+.app .bottom-nav > button.active > span {
+  display: inline;
+}
+.app .bottom-nav > button.active::before {
+  display: none;
+}
+.app .bottom-nav > button:not(.active):hover {
+  color: #fff;
+}
+.app .bottom-nav > .nav-fab {
+  width: 50px;
+  padding: 0;
+  margin-left: 4px;
+  justify-content: center;
+  background: #ffffff1a;
+  color: var(--bt-gold);
+}
+.app .bottom-nav > .nav-fab > svg {
+  color: var(--bt-gold) !important;
+}
+.app .bottom-nav > .nav-fab:hover {
+  background: #ffffff2b;
+}
+
+/* ---------- Ajustes de celular ---------- */
+@media (max-width: 700px) {
+  .app main {
+    padding-top: 14px;
+  }
+  .app .page-heading h1 {
+    font-size: 2rem;
+  }
+  .app .page-heading > .primary {
+    display: none;
+  }
+  .app .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .app .stats > div {
+    padding: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .app .stats > div:first-child {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+  }
+  .app .stats b {
+    font-size: 1.75rem;
+  }
+  .app .notice {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 359px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+  .bento-hero,
+  .bento-wide {
+    grid-column: auto;
+  }
+  .app .bottom-nav > button.active {
+    padding: 0 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bento-tile {
+    animation: arrive 0.4s ease both;
+  }
+  .bento-tile:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .bento-tile:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .bento-tile:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  button.bento-tile:active,
+  .bento-pill:active {
+    transform: scale(0.97);
+  }
+}

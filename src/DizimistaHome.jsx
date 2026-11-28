@@ -1,5 +1,5 @@
 import React from "react";
-import { Heart, Bell, BookOpen } from "lucide-react";
+import { Heart, Bell, BookOpen, Receipt, Sparkles } from "lucide-react";
 
 export default function DizimistaHome({
   name,
@@ -7,45 +7,56 @@ export default function DizimistaHome({
   onContribute,
   onNotices,
 }) {
+  const today = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
   return (
-    <div className="faith-home">
+    <div className="faith-home bento-home">
       <section className="faith-welcome">
-        <p className="faith-kicker">SUA COMUNIDADE, PERTO DE VOCÊ</p>
-        <h1>Olá, {name.trim().split(" ")[0]}.</h1>
+        <p className="faith-kicker">{today}</p>
+        <h1>Olá, {name.trim().split(" ")[0]}</h1>
         <p>Que a fé faça parte do seu dia.</p>
       </section>
-      <section className="faith-giving">
-        <span className="faith-icon">
-          <Heart size={22} />
-        </span>
-        <div>
+      <div className="bento">
+        <section className="bento-tile bento-hero">
+          <span className="bento-kicker">SEU DÍZIMO</span>
           <h2>Um gesto que faz bem.</h2>
           <p>Seu dízimo ajuda a cuidar da nossa comunidade.</p>
-        </div>
-        <button className="primary" onClick={onContribute}>
-          Contribuir com amor
+          <button className="bento-pill" onClick={onContribute}>
+            <Heart size={17} /> Contribuir com amor
+          </button>
+          <span className="bento-glow" aria-hidden="true" />
+        </section>
+        <button className="bento-tile bento-white" onClick={onContribute}>
+          <i className="bento-icon blue">
+            <Receipt size={19} />
+          </i>
+          <b>Meu histórico</b>
+          <span>Minhas contribuições</span>
         </button>
-        <button className="faith-history" onClick={onContribute}>
-          Consultar minhas contribuições
+        <button className="bento-tile bento-gold" onClick={onNotices}>
+          <i className="bento-icon light">
+            <Bell size={19} />
+          </i>
+          <b>Avisos</b>
+          <span>Vida da comunidade</span>
         </button>
-      </section>
-      <section className="faith-reflection">
-        <span className="faith-kicker">
-          <BookOpen size={16} /> UM MOMENTO DE FÉ
-        </span>
-        <h2>{reflection[1]}</h2>
-        <p>{reflection[2]}</p>
-        <small>{reflection[0]} · Reflexão inspirada na Bíblia</small>
-      </section>
-      <button className="faith-notices" onClick={onNotices}>
-        <span className="faith-icon">
-          <Bell size={20} />
-        </span>
-        <span>
-          <b>A vida da comunidade</b>
-          <small>Confira os avisos e novidades</small>
-        </span>
-      </button>
+        <section className="bento-tile bento-white bento-wide">
+          <i className="bento-icon gold">
+            <Sparkles size={19} />
+          </i>
+          <div>
+            <span className="bento-kicker dark">
+              <BookOpen size={13} /> UM MOMENTO DE FÉ
+            </span>
+            <h2>{reflection[1]}</h2>
+            <p>{reflection[2]}</p>
+            <small>{reflection[0]} · Reflexão inspirada na Bíblia</small>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -35,6 +35,7 @@ import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
 import "./dizimista.css";
+import "./bento.css";
 const localPreview =
   window.location.protocol === "file:" ||
   window.location.pathname.toUpperCase().endsWith("/PREVIA-APP.HTML");
@@ -1069,7 +1070,7 @@ function App() {
                                     ))
                                   ) : (
                                     <p className="free-slot">
-                                      Sem reservas · espaço para novos encontros
+                                      Livre para reservas
                                     </p>
                                   )}
                                 </div>
@@ -1201,7 +1202,7 @@ function App() {
       <nav className="bottom-nav">
         <Nav />
         {effectiveRole !== "dizimista" && (
-          <button onClick={newEvent}>
+          <button className="nav-fab" aria-label="Nova reserva" onClick={newEvent}>
             <Plus size={22} />
             <span>Reservar</span>
           </button>
