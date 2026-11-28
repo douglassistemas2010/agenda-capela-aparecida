@@ -1,11 +1,22 @@
 import React from "react";
-import { Heart, Bell, BookOpen, Receipt, Sparkles } from "lucide-react";
+import {
+  Heart,
+  Bell,
+  BookOpen,
+  Receipt,
+  Sparkles,
+  Church,
+  ChevronRight,
+} from "lucide-react";
+import { parseDay } from "./domain";
 
 export default function DizimistaHome({
   name,
   reflection,
   onContribute,
   onNotices,
+  next,
+  onCelebrations,
 }) {
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -29,6 +40,36 @@ export default function DizimistaHome({
           </button>
           <span className="bento-glow" aria-hidden="true" />
         </section>
+        <button
+          className="bento-tile bento-white bento-wide bento-next"
+          onClick={onCelebrations}
+        >
+          <i className="bento-icon blue">
+            <Church size={19} />
+          </i>
+          <div>
+            <span className="bento-kicker dark">PRÓXIMA CELEBRAÇÃO</span>
+            {next ? (
+              <>
+                <b>{next.title}</b>
+                <span>
+                  {parseDay(next.date).toLocaleDateString("pt-BR", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "short",
+                  })}{" "}
+                  · {next.start_time.slice(0, 5)}
+                </span>
+              </>
+            ) : (
+              <>
+                <b>Programação a confirmar</b>
+                <span>Veja as celebrações da capela</span>
+              </>
+            )}
+          </div>
+          <ChevronRight size={18} className="bento-go" />
+        </button>
         <button className="bento-tile bento-white" onClick={onContribute}>
           <i className="bento-icon blue">
             <Receipt size={19} />

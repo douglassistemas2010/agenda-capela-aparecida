@@ -952,3 +952,121 @@ button.bento-tile {
   background: #f1f2f5;
   color: #4d566a;
 }
+
+/* ---------- Próxima celebração (início do fiel) ---------- */
+.bento-next {
+  align-items: center;
+}
+.bento-next > div {
+  flex: 1;
+  min-width: 0;
+}
+.bento-next b {
+  margin-top: 6px;
+}
+.bento-next > div > span:not(.bento-kicker) {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--bt-muted);
+  margin-top: 2px;
+}
+.bento-next > div > span:first-letter {
+  text-transform: uppercase;
+}
+.bento-go {
+  color: #b9c0ce;
+  flex-shrink: 0;
+}
+.people-table small.linked {
+  color: #23784a;
+}
+
+/* ---------- Celebrações (fiel: app e web) ---------- */
+.celebrations {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.celebration-day h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--bt-muted);
+  margin: 0 0 10px;
+  text-transform: capitalize;
+}
+.celebration-day h2 > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--bt-navy);
+  font: 800 1rem "Plus Jakarta Sans", sans-serif;
+  box-shadow: var(--bt-shadow);
+}
+.celebration-day h2 > span.today {
+  background: var(--bt-navy);
+  color: #fff;
+}
+.celebration-day h2 small {
+  background: var(--bt-gold);
+  color: var(--bt-navy);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.6875rem;
+  text-transform: none;
+}
+.celebration-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+}
+.celebration-card > i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--bt-gold-soft);
+  color: var(--bt-gold-deep);
+  flex-shrink: 0;
+}
+.celebration-card.mass > i {
+  background: linear-gradient(135deg, var(--bt-royal), var(--bt-navy));
+  color: var(--bt-gold);
+}
+.celebration-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.celebration-card > div span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--bt-muted);
+  font-weight: 600;
+}
+.celebration-card > div b {
+  display: block;
+  font: 700 1rem "Plus Jakarta Sans", sans-serif;
+  color: var(--bt-navy);
+}
+.celebration-card time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--bt-blue-soft);
+  color: var(--bt-navy);
+  font-weight: 700;
+  font-size: 0.875rem;
+}

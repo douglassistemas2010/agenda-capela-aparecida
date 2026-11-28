@@ -659,6 +659,32 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       const batch=(await db.query('select updated_count from parishioner_imports where updated_count=1')).rows;
       assert.equal(batch.length,1);
     });
+    await t.test('Fiel: celebrações sem dados internos, histórico só vinculado e vínculo pela equipe', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/009_fiel_celebracoes_historico.sql', import.meta.url),'utf8'));
+      await db.exec(`insert into events(title,type,date,start_time,end_time,contact,notes,created_by) values
+        ('Santa Missa','Missa','2030-03-02','19:00','20:00','44 99999-0000','interno','${ids.admin}'),
+        ('Casamento X','Casamento','2030-03-02','15:00','16:00','44 98888-0000','interno','${ids.admin}'),
+        ('Missa cancelada','Missa','2030-03-03','09:00','10:00',null,null,'${ids.admin}')`);
+      await db.exec("update events set status='Cancelado' where title='Missa cancelada'");
+      const cel = (who) => as(who, () => db.query("select * from community_celebrations('2030-03-01','2030-03-31')"));
+      const fiel = (await cel('econ')).rows;
+      assert.deepEqual(fiel.map(r=>r.title), ['Santa Missa']);
+      assert.ok(!('contact' in fiel[0]) && !('notes' in fiel[0]));
+      assert.equal((await as('econ', () => db.query('select * from events'))).rows.length, 0);
+      // Histórico: dizimista vê só o pagamento do cadastro vinculado a ele.
+      const [a,b] = (await db.query(`insert into parishioners(name,created_by) values('Fiel A','${ids.admin}'),('Fiel B','${ids.admin}') returning id`)).rows.map(r=>r.id);
+      await db.exec(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id) values
+        ('Dízimo',50,'2026-01-05','2026-01','${a}','${ids.admin}'),('Dízimo',70,'2026-01-05','2026-01','${b}','${ids.admin}')`);
+      const mine = () => as('econ', () => db.query('select amount::int from contributions where user_id<>$1',[ids.econ]));
+      assert.equal((await mine()).rows.length, 0);
+      await assert.rejects(() => as('econ', () => db.query('select link_parishioner_account($1,$2)',[a, ids.econ])), /Acesso negado/);
+      await as('pastoral', () => db.query('select link_parishioner_account($1,$2)',[a, ids.econ]));
+      assert.deepEqual((await mine()).rows, [{amount:50}]);
+      await assert.rejects(() => as('admin', () => db.query('select link_parishioner_account($1,$2)',[b, ids.econ])), /já está vinculada/);
+      assert.equal((await as('econ', () => db.query('select * from parishioners'))).rows.length, 0);
+      assert.equal((await as('econ', () => db.query('select * from dizimista_accounts()'))).rows.length, 0);
+      assert.ok((await as('pastoral', () => db.query('select * from dizimista_accounts()'))).rows.some(r=>r.id===ids.econ));
+    });
   } finally {
     await db.close();
   }

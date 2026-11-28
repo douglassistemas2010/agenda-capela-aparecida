@@ -44,3 +44,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Nova página **Dizimistas** no menu lateral (somente web) para Administrador e Agente de Pastoral: tabela completa, busca, filtro Ativos/Inativos, importação de PDF e edição pelo lápis. Não aparece na barra do app nem para o Dizimista; a aba Dizimistas saiu de Comunidade.
 - Edição grava em `parishioners` (nome, telefones, e-mail, nascimento, endereço, cidade, situação, observações). Código externo não é editável. Sem migração nova: a política `parishioners_update` já limita a Adm/Pastoral.
 - Gravar de verdade ainda depende do primeiro login do proprietário e da importação dos 170 registros. Versão local; nada publicado no GitHub Pages.
+
+## Visão do fiel — 28/11/2026
+
+- Migração **009_fiel_celebracoes_historico.sql** criada e testada (PGlite), **ainda NÃO aplicada no Supabase real**. Aplicar pelo SQL Editor após 008.
+- Celebrações: aba "Celebrações" do Dizimista (app e web) via `community_celebrations()` — só Missa, Culto da Palavra, Celebração, Evento, Encontro; sem contato/observações; cancelados ocultos. Reservas continuam só da equipe.
+- Histórico: Dizimista lê contribuições do cadastro vinculado à conta (`contributions_read_linked`). Vínculo feito por Adm/Pastoral na edição do dizimista (web), campo "Conta no app"; uma conta só pode ter um cadastro.
+- Decisões do Douglas: palavra do dia só automática; pagamentos só Dízimo e Oferta.
+- Pix: QR travado aguardando o nome do recebedor (até 25 caracteres, como aparece no banco).

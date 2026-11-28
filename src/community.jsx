@@ -60,7 +60,9 @@ export default function Community({
     [personActive, setPersonActive] = useState(true),
     [peopleQuery, setPeopleQuery] = useState(""),
     [peopleStatus, setPeopleStatus] = useState("Todos"),
-    [showImport, setShowImport] = useState(false);
+    [showImport, setShowImport] = useState(false),
+    [accounts, setAccounts] = useState([]),
+    [linkTo, setLinkTo] = useState("");
   const plain = (t) =>
     String(t || "")
       .toLowerCase()
@@ -86,6 +88,12 @@ export default function Community({
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   function openPerson(p = null) {
     setEditing(p);
+    setLinkTo(p?.linked_user_id || "");
+    // Contas de fiéis só para a equipe (RPC também bloqueia no banco).
+    if (p && db && !demo && staff)
+      db.rpc("dizimista_accounts").then(({ data, error }) =>
+        error ? notify(error.message) : setAccounts(data || []),
+      );
     setPersonActive(p ? p.active !== false : true);
     setForm("person");
   }
@@ -227,6 +235,13 @@ export default function Community({
             throw Error(
               "O cadastro não foi alterado. Confira se seu perfil tem permissão.",
             );
+          if (!result.error && linkTo !== (editing.linked_user_id || "")) {
+            const link = await db.rpc("link_parishioner_account", {
+              p_person_id: editing.id,
+              p_user_id: linkTo || null,
+            });
+            if (link.error) throw link.error;
+          }
         } else
           result = await db.from("parishioners").insert({
             ...data,
@@ -710,10 +725,20 @@ export default function Community({
               </p>
             ) : (
               payments
-                .filter((p) => p.user_id === session.user.id)
+                .filter(
+                  (p) =>
+                    profile?.role === "dizimista" ||
+                    p.user_id === session.user.id,
+                )
+                .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
                 .map((p) => <Payment key={p.id} p={p} proof={proof} />)
             )}
-            {!demo && !payments.some((p) => p.user_id === session.user.id) && (
+            {!demo &&
+              !payments.some(
+                (p) =>
+                  profile?.role === "dizimista" ||
+                  p.user_id === session.user.id,
+              ) && (
               <p className="muted">Seus registros aparecerão aqui.</p>
             )}
             {admin && (
@@ -796,6 +821,9 @@ export default function Community({
                       <td>
                         <b>{p.name}</b>
                         {p.email && <small>{p.email}</small>}
+                        {p.linked_user_id && (
+                          <small className="linked">● Conta no app vinculada</small>
+                        )}
                       </td>
                       <td>
                         {p.phone || <span className="empty-cell">—</span>}
@@ -1091,6 +1119,30 @@ export default function Community({
                         maxLength={80}
                         defaultValue={editing.city || ""}
                       />
+                    </label>
+                  )}
+                  {editing && (
+                    <label>
+                      Conta no app
+                      <Select
+                        label="Conta no app"
+                        value={linkTo}
+                        options={[
+                          { value: "", label: "Sem conta vinculada" },
+                          ...(linkTo && !accounts.some((a) => a.id === linkTo)
+                            ? [{ value: linkTo, label: "Conta vinculada atual" }]
+                            : []),
+                          ...accounts.map((a) => ({
+                            value: a.id,
+                            label: a.name + (a.email ? " · " + a.email : ""),
+                          })),
+                        ]}
+                        onChange={setLinkTo}
+                      />
+                      <small className="muted">
+                        Confira a identidade. A pessoa passa a ver no app o
+                        histórico lançado neste cadastro.
+                      </small>
                     </label>
                   )}
                   {editing && (

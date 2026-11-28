@@ -35,6 +35,7 @@ import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
+import Celebrations, { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
 const localPreview =
@@ -170,6 +171,9 @@ function App() {
     [loading, setLoading] = useState(configured);
   const [previewRole, setPreviewRole] = useState("admin");
   const [communityEntry, setCommunityEntry] = useState("Contribuir");
+  // Celebrações do fiel: vêm filtradas do banco (sem contato/observações).
+  const [celebrations, setCelebrations] = useState([]);
+  const [celebrationsLoading, setCelebrationsLoading] = useState(false);
   const effectiveRole = !configured ? previewRole : profile?.role;
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -305,6 +309,40 @@ function App() {
         Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000,
       ) % reflections.length
     ];
+  useEffect(() => {
+    if (effectiveRole !== "dizimista") return;
+    const from = dateKey(now),
+      to = dateKey(new Date(Date.now() + 60 * 86400000));
+    if (demo) {
+      setCelebrations(
+        demoEvents
+          .filter(
+            (e) =>
+              CELEBRATION_TYPES.includes(e.type) &&
+              e.status !== "Cancelado" &&
+              e.date >= from,
+          )
+          .map(({ id, title, date, start_time, end_time, type }) => ({
+            id, title, date, start_time, end_time, type,
+          })),
+      );
+      return;
+    }
+    if (!db || !profile?.approved) return;
+    let alive = true;
+    setCelebrationsLoading(true);
+    db.rpc("community_celebrations", { p_from: from, p_to: to }).then(
+      ({ data, error }) => {
+        if (!alive) return;
+        if (error) notify("Não foi possível carregar as celebrações.");
+        else setCelebrations(data || []);
+        setCelebrationsLoading(false);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [effectiveRole, profile?.approved]);
   function move(n) {
     let d = new Date(date);
     if (view === "Mês") d = new Date(d.getFullYear(), d.getMonth() + n, 1, 12);
@@ -450,7 +488,6 @@ function App() {
         ["Pessoas", Users],
       ]
         .filter(([t]) => t !== "Pessoas" || effectiveRole === "admin")
-        .filter(([t]) => t !== "Agenda" || effectiveRole !== "dizimista")
         .map(([t, I]) => (
           <button
             key={t}
@@ -480,6 +517,8 @@ function App() {
             <span>
               {effectiveRole === "dizimista" && t === "Comunidade"
                 ? "Meu dízimo"
+                : effectiveRole === "dizimista" && t === "Agenda"
+                  ? "Celebrações"
                 : t}
             </span>
           </button>
@@ -670,6 +709,8 @@ function App() {
                 <DizimistaHome
                   name={demo ? "Dizimista" : name}
                   reflection={reflection}
+                  next={celebrations[0]}
+                  onCelebrations={() => setTab("Agenda")}
                   onContribute={() => {
                     setCommunityEntry("Contribuir");
                     setTab("Comunidade");
@@ -941,6 +982,12 @@ function App() {
                     </aside>
                   </div>
                 </>
+              )}
+              {tab === "Agenda" && effectiveRole === "dizimista" && (
+                <Celebrations
+                  items={celebrations}
+                  loading={celebrationsLoading}
+                />
               )}
               {tab === "Agenda" && effectiveRole !== "dizimista" && (
                 <>
