@@ -640,6 +640,25 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
         );
       },
     );
+    await t.test('PDF: atualização por código preserva dados, permissão e atomicidade', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/008_pdf_sync.sql', import.meta.url),'utf8'));
+      const sync = (who, records, update=true) => as(who, () => db.query(
+        'select public.sync_parishioners($1,$2::jsonb,$3) as result',
+        ['relatorio.pdf',JSON.stringify(records),update]));
+      const record = {external_code:'PDF-001',name:'Pessoa PDF',phone:'44999999999',birthday:'1980-01-01',notes:'Nota original',address:'Rua original'};
+      assert.equal((await sync('admin',[record])).rows[0].result.inserted,1);
+      await db.exec("update parishioners set notes='Observação manual' where external_code='PDF-001'");
+      assert.equal((await sync('admin',[{...record,name:'Nome atualizado',phone:'',birthday:'',address:'',notes:'Origem nova'}])).rows[0].result.updated,1);
+      const saved=(await db.query("select name,phone,birthday::text,notes,address,latest_import_notes from parishioners where external_code='PDF-001'")).rows[0];
+      assert.deepEqual(saved,{name:'Nome atualizado',phone:'44999999999',birthday:'1980-01-01',notes:'Observação manual',address:'Rua original',latest_import_notes:'Origem nova'});
+      assert.equal((await sync('admin',[record],false)).rows[0].result.skipped,1);
+      await assert.rejects(()=>sync('econ',[record]),/Acesso negado/);
+      await assert.rejects(()=>sync('admin',[record,record]),/repetido/);
+      await assert.rejects(()=>sync('admin',[{...record,name:'Não deve persistir'},{name:'X'}]),/inválidos/);
+      assert.equal((await db.query("select name from parishioners where external_code='PDF-001'")).rows[0].name,'Nome atualizado');
+      const batch=(await db.query('select updated_count from parishioner_imports where updated_count=1')).rows;
+      assert.equal(batch.length,1);
+    });
   } finally {
     await db.close();
   }

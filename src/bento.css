@@ -794,3 +794,161 @@ button.bento-tile {
     transform: scale(0.97);
   }
 }
+
+/* ---------- Página Dizimistas (somente web, Adm/Pastoral) ---------- */
+.people-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.app .people-search {
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+}
+.people-search input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  min-width: 0;
+}
+.app .people-filter {
+  background: #fff;
+  box-shadow: var(--bt-shadow);
+}
+.app .people-filter button {
+  padding: 8px 16px;
+  min-height: 38px;
+}
+.people-count {
+  font-size: 0.8125rem;
+  color: var(--bt-muted);
+  margin: 0 0 10px 4px;
+}
+.people-table-wrap {
+  background: #fff;
+  border-radius: var(--bt-radius);
+  box-shadow: var(--bt-shadow);
+  overflow: auto;
+  max-height: calc(100vh - 260px);
+}
+.people-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+.people-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f7f8fc;
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--bt-muted);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bt-line);
+  white-space: nowrap;
+}
+.people-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f0f2f7;
+  vertical-align: top;
+  color: #33405a;
+}
+.people-table tbody tr:hover td {
+  background: #f7f9fe;
+}
+.people-table td b {
+  color: var(--bt-navy);
+  font-weight: 650;
+}
+.people-table td small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--bt-muted);
+  margin-top: 2px;
+}
+.people-table td.code {
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-muted);
+  white-space: nowrap;
+}
+.people-table .empty-cell {
+  color: #c2c8d4;
+}
+.people-table .tag.on {
+  background: #e4f4ea;
+  color: #23784a;
+}
+.people-table .tag.off {
+  background: #f1f2f5;
+  color: #7b8396;
+}
+.app .edit-person {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--bt-blue-soft);
+  color: var(--bt-royal);
+  border: 0;
+}
+.app .edit-person:hover {
+  background: var(--bt-navy);
+  color: #fff;
+}
+/* Segurança de canal: a página é da web; no celular não é exibida. */
+@media (max-width: 700px) {
+  .people-page {
+    display: none;
+  }
+}
+
+/* ---------- Escolha de duas opções (botões com ícone) ---------- */
+.choice-field > span {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.choice-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.choice-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--bt-line);
+  background: #fff;
+  color: var(--bt-muted);
+  font: 600 0.9375rem Inter, sans-serif;
+  cursor: pointer;
+}
+.choice-buttons button.selected {
+  border-color: #23784a;
+  background: #e4f4ea;
+  color: #23784a;
+}
+.choice-buttons button.selected.off {
+  border-color: #9aa1b0;
+  background: #f1f2f5;
+  color: #4d566a;
+}

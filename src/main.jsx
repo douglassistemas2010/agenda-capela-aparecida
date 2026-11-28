@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Sun,
   Sparkles,
+  Contact,
 } from "lucide-react";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
@@ -436,12 +437,15 @@ function App() {
     });
     if (error) notify(error.message);
   }
-  const Nav = () => (
+  const Nav = ({ web = false }) => (
     <>
       {[
         ["Início", House],
         ["Agenda", CalendarDays],
         ["Comunidade", Heart],
+        ...(web && ["admin", "agente_pastoral"].includes(effectiveRole)
+          ? [["Dizimistas", Contact]]
+          : []),
         ...(effectiveRole === "dizimista" ? [["Avisos", BookOpen]] : []),
         ["Pessoas", Users],
       ]
@@ -537,7 +541,7 @@ function App() {
         </a>
         <div className="side-label">NOSSA COMUNIDADE</div>
         <nav>
-          <Nav />
+          <Nav web />
         </nav>
         <div className="sidebar-bottom">
           <Heart size={23} />
@@ -1100,6 +1104,23 @@ function App() {
                   Select={CustomSelect}
                 />
               )}
+              {tab === "Dizimistas" &&
+                ["admin", "agente_pastoral"].includes(effectiveRole) && (
+                  <div className="people-page">
+                    <Community
+                      db={db}
+                      key={"people-" + effectiveRole}
+                      initialSection="Dizimistas"
+                      peopleOnly
+                      profile={effectiveProfile}
+                      session={session}
+                      demo={demo}
+                      notify={notify}
+                      online={online}
+                      Select={CustomSelect}
+                    />
+                  </div>
+                )}
               {tab === "Pessoas" && effectiveRole === "admin" && (
                 <>
                   <section className="page-heading">

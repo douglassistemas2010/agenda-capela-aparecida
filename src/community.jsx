@@ -17,6 +17,10 @@ import {
   Settings,
   Share2,
   X,
+  Pencil,
+  Search,
+  UserCheck,
+  UserX,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { pixPayload } from "./pix";
@@ -26,6 +30,7 @@ import { canNotify } from "./notification-domain";
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
+const br = (d) => d.slice(0, 10).split("-").reverse().join("/");
 export default function Community({
   db,
   profile,
@@ -35,6 +40,7 @@ export default function Community({
   online,
   Select,
   initialSection = "Visão geral",
+  peopleOnly = false,
 }) {
   const [section, setSection] = useState(initialSection),
     [people, setPeople] = useState([]),
@@ -49,7 +55,44 @@ export default function Community({
     [giving, setGiving] = useState("Dízimo"),
     [amount, setAmount] = useState(""),
     [file, setFile] = useState(null),
-    [personId, setPersonId] = useState("");
+    [personId, setPersonId] = useState(""),
+    [editing, setEditing] = useState(null),
+    [personActive, setPersonActive] = useState(true),
+    [peopleQuery, setPeopleQuery] = useState(""),
+    [peopleStatus, setPeopleStatus] = useState("Todos"),
+    [showImport, setShowImport] = useState(false);
+  const plain = (t) =>
+    String(t || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "");
+  const visiblePeople = people
+    .filter((p) =>
+      peopleStatus === "Todos"
+        ? true
+        : peopleStatus === "Ativos"
+          ? p.active !== false
+          : p.active === false,
+    )
+    .filter((p) => {
+      const q = plain(peopleQuery.trim());
+      if (!q) return true;
+      return plain(
+        [p.name, p.external_code, p.phone, p.secondary_phone, p.email, p.city]
+          .filter(Boolean)
+          .join(" "),
+      ).includes(q);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  function openPerson(p = null) {
+    setEditing(p);
+    setPersonActive(p ? p.active !== false : true);
+    setForm("person");
+  }
+  function closeForm() {
+    setForm(null);
+    setEditing(null);
+  }
   const [notificationIntent, setNotificationIntent] = useState(null);
   function openNotifications(intent) {
     setNotificationIntent(intent);
@@ -158,14 +201,37 @@ export default function Community({
     let result;
     try {
       if (form === "person") {
-        result = await db.from("parishioners").insert({
-          name: f.get("name"),
-          email: f.get("email"),
-          phone: f.get("phone"),
-          birthday: f.get("birthday") || null,
-          notes: f.get("notes"),
-          created_by: session.user.id,
-        });
+        // Campo apagado pelo usuário vira vazio (null) no banco.
+        const val = (k) => String(f.get(k) ?? "").trim() || null;
+        const data = {
+          name: val("name"),
+          email: val("email"),
+          phone: val("phone"),
+          birthday: val("birthday"),
+          notes: val("notes"),
+        };
+        if (!data.name) throw Error("Informe o nome do dizimista.");
+        if (editing) {
+          result = await db
+            .from("parishioners")
+            .update({
+              ...data,
+              secondary_phone: val("secondary_phone"),
+              address: val("address"),
+              city: val("city"),
+              active: personActive,
+            })
+            .eq("id", editing.id)
+            .select("id");
+          if (!result.error && !result.data?.length)
+            throw Error(
+              "O cadastro não foi alterado. Confira se seu perfil tem permissão.",
+            );
+        } else
+          result = await db.from("parishioners").insert({
+            ...data,
+            created_by: session.user.id,
+          });
       }
       if (form === "notice") {
         result = await db.from("announcements").insert({
@@ -214,9 +280,10 @@ export default function Community({
           await db.storage.from("receipts").remove([proof_path]);
       }
       if (result?.error) throw result.error;
-      setForm(null);
+      const wasEditing = form === "person" && editing;
+      closeForm();
       setFile(null);
-      notify("Registro salvo online.");
+      notify(wasEditing ? "Cadastro atualizado no banco." : "Registro salvo online.");
       load();
     } catch (err) {
       notify(err.message);
@@ -329,6 +396,21 @@ export default function Community({
   const max = Math.max(1, ...chart.map((x) => x.t + x.o));
   return (
     <>
+      {peopleOnly ? (
+        <section className="page-heading">
+          <div>
+            <p className="eyebrow">CADASTRO DA COMUNIDADE</p>
+            <h1>
+              Dizimistas<span className="greeting-dot">.</span>
+            </h1>
+            <p>
+              Todos os dizimistas cadastrados e importados. Clique no lápis
+              para editar.
+            </p>
+          </div>
+        </section>
+      ) : (
+      <>
       <section className="page-heading">
         <div>
           <p className="eyebrow">FÉ QUE SE TRANSFORMA EM CUIDADO</p>
@@ -355,7 +437,7 @@ export default function Community({
         {[
           ...(profile?.role === "dizimista" ? [] : ["Visão geral"]),
           "Contribuir",
-          ...(finance ? ["Dizimistas", "Financeiro"] : []),
+          ...(finance ? ["Financeiro"] : []),
           "Mural",
           "Notificações",
         ].map((s) => (
@@ -368,6 +450,8 @@ export default function Community({
           </button>
         ))}
       </div>
+      </>
+      )}
       {section === "Visão geral" && (
         <>
           <div className="community-banner">
@@ -642,18 +726,39 @@ export default function Community({
       )}
       {section === "Dizimistas" && (
         <>
-          <div className="section-heading">
-            <div>
-              <h2>Dizimistas da comunidade</h2>
-              <p>
-                Cadastro disponível ao Agente de Pastoral e ao Administrador.
-              </p>
+          <div className="people-toolbar">
+            <label className="search people-search">
+              <Search size={18} />
+              <input
+                placeholder="Buscar por nome, código, telefone ou cidade…"
+                value={peopleQuery}
+                onChange={(e) => setPeopleQuery(e.target.value)}
+              />
+            </label>
+            <div className="segmented people-filter">
+              {["Todos", "Ativos", "Inativos"].map((v) => (
+                <button
+                  key={v}
+                  className={peopleStatus === v ? "selected" : ""}
+                  onClick={() => setPeopleStatus(v)}
+                >
+                  {v}
+                </button>
+              ))}
             </div>
-            <button className="primary" onClick={() => setForm("person")}>
+            {finance && (
+              <button
+                className="secondary"
+                onClick={() => setShowImport((v) => !v)}
+              >
+                <Upload size={17} /> Importar PDF
+              </button>
+            )}
+            <button className="primary" onClick={() => openPerson()}>
               <Plus size={17} /> Cadastrar
             </button>
           </div>
-          {finance && (
+          {finance && showImport && (
             <ParishionerImport
               db={db}
               demo={demo}
@@ -662,28 +767,83 @@ export default function Community({
               onImported={load}
             />
           )}
-          {people.map((p) => (
-            <div className="member" key={p.id}>
-              <span className="avatar">{p.name[0]}</span>
-              <div>
-                <b>{p.name}</b>
-                <p>
-                  {p.email} {p.phone && `· ${p.phone}`}
-                </p>
-                <small>
-                  {p.birthday
-                    ? `Aniversário: ${p.birthday.slice(8)}/${p.birthday.slice(5, 7)}`
-                    : "Aniversário não informado"}
-                </small>
-              </div>
-              <span className="tag">{p.active ? "Ativo" : "Inativo"}</span>
+          <p className="people-count">
+            {visiblePeople.length === people.length
+              ? `${people.length} dizimista${people.length === 1 ? "" : "s"} cadastrado${people.length === 1 ? "" : "s"}`
+              : `${visiblePeople.length} de ${people.length} dizimistas`}
+            {" · "}
+            {people.filter((p) => p.active !== false).length} ativos
+          </p>
+          {visiblePeople.length > 0 && (
+            <div className="people-table-wrap">
+              <table className="people-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Nome</th>
+                    <th>Celular / telefone</th>
+                    <th>Nascimento</th>
+                    <th>Endereço</th>
+                    <th>Últ. contribuição</th>
+                    <th>Situação</th>
+                    <th aria-label="Ações" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visiblePeople.map((p) => (
+                    <tr key={p.id}>
+                      <td className="code">{p.external_code || "—"}</td>
+                      <td>
+                        <b>{p.name}</b>
+                        {p.email && <small>{p.email}</small>}
+                      </td>
+                      <td>
+                        {p.phone || <span className="empty-cell">—</span>}
+                        {p.secondary_phone && <small>{p.secondary_phone}</small>}
+                      </td>
+                      <td>{p.birthday ? br(p.birthday) : <span className="empty-cell">—</span>}</td>
+                      <td>
+                        {p.address || <span className="empty-cell">—</span>}
+                        {p.city && <small>{p.city}</small>}
+                      </td>
+                      <td>
+                        {p.legacy_last_contribution
+                          ? br(p.legacy_last_contribution)
+                          : <span className="empty-cell">—</span>}
+                      </td>
+                      <td>
+                        <span className={"tag " + (p.active === false ? "off" : "on")}>
+                          {p.active === false ? "Inativo" : "Ativo"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="icon-btn edit-person"
+                          onClick={() => openPerson(p)}
+                          aria-label={`Editar ${p.name}`}
+                          title="Editar"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
+          )}
+          {people.length > 0 && !visiblePeople.length && (
+            <div className="empty">
+              <Search />
+              <h3>Nenhum dizimista encontrado.</h3>
+              <p>Confira a busca ou o filtro de situação.</p>
+            </div>
+          )}
           {!people.length && (
             <div className="empty">
               <Users />
-              <h3>Acolha o primeiro dizimista.</h3>
-              <p>Cadastre os dados para acompanhar as contribuições.</p>
+              <h3>Nenhum dizimista cadastrado ainda.</h3>
+              <p>Use "Importar PDF" para trazer o relatório da Cúria.</p>
             </div>
           )}
         </>
@@ -830,7 +990,7 @@ export default function Community({
         />
       )}
       {form && (
-        <div className="modal-backdrop" onClick={() => !busy && setForm(null)}>
+        <div className="modal-backdrop" onClick={() => !busy && closeForm()}>
           <section
             className="modal"
             role="dialog"
@@ -841,13 +1001,15 @@ export default function Community({
             <button
               className="close icon-btn"
               aria-label="Fechar"
-              onClick={() => setForm(null)}
+              onClick={() => closeForm()}
             >
               <X size={20} />
             </button>
             <h2>
               {form === "person"
-                ? "Cadastrar dizimista"
+                ? editing
+                  ? "Editar dizimista"
+                  : "Cadastrar dizimista"
                 : form === "notice"
                   ? "Novo comunicado"
                   : form === "pix"
@@ -857,29 +1019,110 @@ export default function Community({
             <ResponsiveForm onSubmit={submit}>
               {form === "person" && (
                 <>
+                  {editing?.external_code && (
+                    <p className="muted">
+                      Código {editing.external_code} · o código vem do
+                      relatório da Cúria e não é alterado aqui.
+                    </p>
+                  )}
                   <label>
                     Nome completo
-                    <input name="name" required maxLength={150} />
-                  </label>
-                  <label>
-                    E-mail
-                    <input name="email" type="email" maxLength={150} />
-                  </label>
-                  <label>
-                    Telefone
-                    <input name="phone" type="tel" maxLength={30} />
-                  </label>
-                  <label>
-                    Nascimento (AAAA-MM-DD)
                     <input
-                      name="birthday"
-                      pattern="\d{4}-\d{2}-\d{2}"
-                      placeholder="1980-12-25"
+                      name="name"
+                      required
+                      maxLength={150}
+                      defaultValue={editing?.name || ""}
                     />
                   </label>
                   <label>
+                    Celular / telefone
+                    <input
+                      name="phone"
+                      type="tel"
+                      maxLength={30}
+                      placeholder="(44) 99999-9999"
+                      defaultValue={editing?.phone || ""}
+                    />
+                  </label>
+                  {editing && (
+                    <label>
+                      Outro telefone
+                      <input
+                        name="secondary_phone"
+                        type="tel"
+                        maxLength={30}
+                        defaultValue={editing.secondary_phone || ""}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    E-mail
+                    <input
+                      name="email"
+                      type="email"
+                      maxLength={150}
+                      defaultValue={editing?.email || ""}
+                    />
+                  </label>
+                  <label>
+                    Data de nascimento
+                    <input
+                      name="birthday"
+                      type="date"
+                      max={dateKey(new Date())}
+                      defaultValue={editing?.birthday || ""}
+                    />
+                  </label>
+                  {editing && (
+                    <label>
+                      Endereço
+                      <input
+                        name="address"
+                        maxLength={200}
+                        defaultValue={editing.address || ""}
+                      />
+                    </label>
+                  )}
+                  {editing && (
+                    <label>
+                      Cidade
+                      <input
+                        name="city"
+                        maxLength={80}
+                        defaultValue={editing.city || ""}
+                      />
+                    </label>
+                  )}
+                  {editing && (
+                    <div className="choice-field">
+                      <span>Situação</span>
+                      <div className="choice-buttons">
+                        <button
+                          type="button"
+                          className={personActive ? "selected" : ""}
+                          aria-pressed={personActive}
+                          onClick={() => setPersonActive(true)}
+                        >
+                          <UserCheck size={18} /> Ativo
+                        </button>
+                        <button
+                          type="button"
+                          className={!personActive ? "selected off" : ""}
+                          aria-pressed={!personActive}
+                          onClick={() => setPersonActive(false)}
+                        >
+                          <UserX size={18} /> Inativo
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <label>
                     Observações
-                    <textarea name="notes" maxLength={2000} />
+                    <textarea
+                      name="notes"
+                      maxLength={2000}
+                      defaultValue={editing?.notes || ""}
+                    />
                   </label>
                 </>
               )}

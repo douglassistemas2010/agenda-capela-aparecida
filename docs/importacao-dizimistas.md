@@ -1,5 +1,21 @@
 # Importação de dizimistas
 
+## Padrão permanente — 28/11/2026
+
+**Atualização mais recente:** migração 008 aplicada ao Supabase real e permissões verificadas. Banco ainda vazio (0 dizimistas); conta Auth do proprietário ainda inexistente. A importação autorizada aguarda cadastro e confirmação da conta para autoria válida. Usuário escolheu manter apenas versão local, sem publicação. Consulte `docs/estado-supabase.md`.
+
+O usuário definiu este relatório PDF Cúria Online, A4 paisagem, como padrão de upload e atualização. Preferência registrada no AGENTS.md do projeto. O arquivo enviado em 28/11 é idêntico ao de referência (SHA256 9d121ba747e15f0ed3c54647c727ce4b62621f54ebf21b8630bf9b4713c63528).
+
+Implementado localmente: upload PDF direto na tela Comunidade > Dizimistas, leitura no dispositivo com PDF.js, limite 10 MB/60 páginas/1.000 cadastros; prévia, conferência de total e códigos únicos; rejeição de layout desconhecido e PDF sem texto. CSV continua disponível até 2 MB. O PDF não é enviado ao Storage nem publicado.
+
+A leitura nova produziu 170 registros, 170 códigos únicos, nenhum erro sintático e 54 avisos (30 datas zeradas, 24 telefones incompletos). O usuário autorizou expressamente cadastrar preservando essas pendências em 28/11/2026. Payload privado: `dados-privados/dizimistas-pdf-validado.json`; avisos em `dados-privados/pendencias-pdf-validado.json`. NÃO usar o CSV antigo como fonte preferida: a conferência nova separou fragmentos que misturavam telefone/endereço em quatro registros e nome/nascimento em um registro. As outras diferenças são espaços. Conferência visual das páginas 1, 7 e 9 confirmou essas separações.
+
+Migração nova `008_pdf_sync.sql`: RPC sync_parishioners com opção explícita update_existing; atualização somente pelo código externo exato. Vazios preservam dados existentes, observações manuais não são sobrescritas, referência nova fica em latest_import_notes. Não modifica vínculos de conta, pagamentos ou situação ativa e não exclui ausentes. Histórico passa a registrar incluídos, atualizados e ignorados; lote inválido reverte por inteiro e códigos repetidos são bloqueados. Migração testada localmente, AINDA NÃO aplicada ao Supabase real.
+
+Validação: 35 testes passaram, incluindo PostgreSQL emulado, permissões, atomicidade e parser PDF; build gerado. Falta aplicar 008, conferir identidade autora aprovada e importar o lote real. Janela Supabase estava minimizada na tentativa; restauração solicitada. Publicação continua pendente de autorização explícita já solicitada anteriormente. Nenhuma importação real confirmada até este registro.
+
+### Histórico anterior (substituído pelo estado acima)
+
 Estado em 25/11/2026: implementação local. Migração 005 preparada e testada em PostgreSQL emulado; não aplicada a um Supabase real.
 
 ## Operação

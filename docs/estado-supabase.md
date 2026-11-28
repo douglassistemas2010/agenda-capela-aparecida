@@ -1,0 +1,46 @@
+# Verificação do Supabase — 28/11/2026
+
+## Estado confirmado em 28/11/2026
+
+### Último estado operacional
+
+- Migração 008 aplicada ao Supabase real pelo SQL Editor em 28/11/2026; sucesso confirmado e consulta posterior mostrou `pdf_sync_ready=true`, execução permitida para authenticated e negada para anon. As verificações 006/007 também passaram anteriormente.
+- Chave pública configurada no `.env` ignorado; Auth e proteção de leitura anônima testados. Upload PDF, atualização por código e cadastro ampliado implementados localmente; 35 testes passaram e build concluído.
+- Banco real ainda com ZERO dizimistas. Consulta confirmou que a conta `douglas_sistemas2010@hotmail.com` NÃO existe no Auth. Não há autor válido para registrar a importação. Usuário precisa criar a conta e confirmar o e-mail; gatilhos existentes preparam administração da identidade confirmada. Não criar identidade falsa nem registrar autoria inventada.
+- Usuário autorizou cadastrar os 170 registros mantendo 30 datas zeradas como ausentes e 24 telefones incompletos como referência. Arquivo privado validado em `dados-privados/dizimistas-pdf-validado.json`.
+- Usuário escolheu **somente versão local por enquanto**, sem publicar. Essa decisão substitui qualquer plano anterior de publicação.
+- Próxima ação: cadastro/confirmacão do proprietário na versão local, validação do perfil aprovado, importação real e conferência de contagens. Os trechos abaixo são histórico e podem indicar pendências já resolvidas.
+
+Projeto dedicado criado: `capela-nossa-senhora-aparecida` (`eaxmgxoprvyfxnbbyize`), organização douglassistemas2010, plano Free, status Healthy, região us-east-2 (Ohio).
+
+URL pública: `https://eaxmgxoprvyfxnbbyize.supabase.co`.
+
+Consulta somente leitura confirmou 12 tabelas públicas: events, announcements, community_settings, contributions, push_subscriptions, notification_controls, notification_preferences, notification_deliveries, parishioner_imports, parishioners, profiles e notification_campaigns. Todas com RLS ativado; 22 políticas públicas encontradas. Não executar INSTALACAO-INICIAL.sql nesse banco ocupado. A presença das tabelas não comprova por si só a aplicação integral das migrações 006 e 007; conferir funções e definições de políticas antes de aplicar qualquer migração pendente.
+
+Validação local: 31 testes passaram e build concluído. Nenhuma alteração no banco nesta verificação. Integração do frontend pendente da chave pública publishable/anon; `.env` local preparado apenas com URL. Leitura do botão de chaves bloqueada pela revisão automática por possível exposição de chave secreta. Solicitar somente a chave pública. Também pendentes: conferir URLs de Auth, privilégios da Data API e teste real autenticado antes da publicação.
+
+## Histórico — 25/11/2026
+
+### Conexão real configurada — 28/11/2026
+
+Chave publishable obtida da tela aberta pelo usuário e salva somente no `.env` ignorado. Build conectado concluído (asset `index-Dnwqqsw-.js`). `node scripts/check-supabase.mjs` validou Auth 200, cadastro por e-mail habilitado com confirmação obrigatória e bloqueio anônimo 401 nas tabelas events/profiles. Nenhuma credencial secreta foi copiada. Teste autenticado de gravação ainda pendente do primeiro login do proprietário. Publicação pelo script existente foi bloqueada pela revisão automática por exigir autorização explícita para atualizar o site público; nada foi enviado ao GitHub nessa tentativa.
+
+### Conferência adicional em 28/11/2026
+
+Consulta real confirmou constraint de profiles com admin/agente_pastoral/dizimista, política events_read limitada a admin/agente_pastoral, dois gatilhos zz_capela_owner em auth.users, bucket receipts privado e SELECT de events concedido a authenticated. Portanto os efeitos conferidos de 006/007 já estão presentes. Nenhuma migração foi reaplicada. A consulta owner_ready retornou false (não existe perfil administrador aprovado vinculado ao e-mail confirmado do proprietário). Ainda é necessário distinguir ausência de cadastro, confirmação pendente ou perfil inconsistente; não promover sem conferir identidade confirmada. O controle do editor passou a ignorar entradas posteriores; nenhuma correção foi executada. Conexão frontend permanece pendente da chave pública.
+
+Conta acessada pelo navegador com autorização do usuário. Organização: douglassistemas2010 (`hzbgfvghfvrobzqrmfxb`), plano Free.
+
+Projetos encontrados: banco-principal (`chnebivdbwabitgvmkat`) e Delivox (`jvpkfzxdpuomrgluyvcb`), ambos exibidos como pausados. Não foi encontrado um projeto Capela nessa organização. Nenhum banco existente foi alterado ou retomado.
+
+Formulário de criação preenchido com `capela-nossa-senhora-aparecida`; Data API ativada; concessão automática de acesso a novas tabelas desativada; RLS automático ativado. Região atualmente exibida: Americas. Projeto ainda não criado. Etapa de definição/confirmação da senha e envio final entregue ao usuário pela regra de segurança do controle de computador para novas credenciais.
+
+Instalação preparada em `supabase/INSTALACAO-INICIAL.sql`, gerada por `node scripts/prepare-database.mjs`. Executar somente após verificar o projeto dedicado: contém as migrações 001–007 em uma transação e cancela antes de alterações se houver tabelas no schema public. Em projeto já inicializado, verificar migrações aplicadas em vez de executar esse pacote.
+
+Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalação; validar tabelas/RLS; configurar URLs de Auth; obter apenas URL e chave pública para `.env` ignorado; compilar e publicar; verificar acesso ADM/Pastoral e bloqueio do Dizimista. Cadastros do relatório continuam locais, sem importação real; datas e telefones incompletos exigem revisão. Nunca inserir senha do banco ou service_role em variáveis VITE.
+
+## Página Dizimistas e edição — 28/11/2026
+
+- Nova página **Dizimistas** no menu lateral (somente web) para Administrador e Agente de Pastoral: tabela completa, busca, filtro Ativos/Inativos, importação de PDF e edição pelo lápis. Não aparece na barra do app nem para o Dizimista; a aba Dizimistas saiu de Comunidade.
+- Edição grava em `parishioners` (nome, telefones, e-mail, nascimento, endereço, cidade, situação, observações). Código externo não é editável. Sem migração nova: a política `parishioners_update` já limita a Adm/Pastoral.
+- Gravar de verdade ainda depende do primeiro login do proprietário e da importação dos 170 registros. Versão local; nada publicado no GitHub Pages.

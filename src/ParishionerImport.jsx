@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { parseImport } from "./parishioner-import";
+import { readParishionerPdf } from './parishioner-pdf';
 
 export default function ParishionerImport({
   db,
@@ -12,25 +13,36 @@ export default function ParishionerImport({
     [source, setSource] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [result, setResult] = useState(null);
+    [result, setResult] = useState(null),
+    [warnings, setWarnings] = useState([]),
+    [acceptMissing, setAcceptMissing] = useState(false),
+    [updateExisting, setUpdateExisting] = useState(false);
   async function read(event) {
     const file = event.target.files[0];
     setRows([]);
     setError("");
     setResult(null);
     setSource("");
+    setWarnings([]);
+    setAcceptMissing(false);
     if (!file) return;
     try {
-      if (!/\.csv$/i.test(file.name))
-        throw Error(
-          "Selecione um CSV exportado do Excel. A leitura direta de Excel e PDF será ajustada ao arquivo enviado.",
-        );
-      if (file.size > 2 * 1024 * 1024)
-        throw Error("O arquivo deve ter até 2 MB.");
-      setRows(parseImport(await file.text()));
+      setBusy(true);
+      if (!/\.(csv|pdf)$/i.test(file.name)) throw Error('Selecione PDF no layout Cúria Online ou CSV.');
+      if (file.size > 10 * 1024 * 1024) throw Error('O arquivo deve ter até 10 MB.');
+      if (/\.pdf$/i.test(file.name)) {
+        const parsed = await readParishionerPdf(file);
+        setRows(parsed.rows);
+        setWarnings(parsed.warnings);
+      } else {
+        if (file.size > 2 * 1024 * 1024) throw Error('CSV deve ter até 2 MB.');
+        setRows(parseImport(await file.text()));
+      }
       setSource(file.name.slice(0, 200));
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusy(false);
     }
   }
   async function save() {
@@ -40,21 +52,23 @@ export default function ParishionerImport({
       !db ||
       !online ||
       !rows.length ||
+      (warnings.length > 0 && !acceptMissing) ||
       rows.some((r) => r.errors.length)
     )
       return;
     setBusy(true);
     setError("");
     try {
-      const { data, error } = await db.rpc("import_parishioners", {
+      const { data, error } = await db.rpc("sync_parishioners", {
         source_name: source,
         records: rows.map((r) => r.record),
+        update_existing: updateExisting,
       });
       if (error) throw error;
       setResult(data);
       setRows([]);
       notify(
-        `${data.inserted} cadastros importados; ${data.skipped} possíveis duplicados ignorados.`,
+        `${data.inserted} incluídos; ${data.updated || 0} atualizados; ${data.skipped} ignorados.`,
       );
       await onImported();
     } catch (e) {
@@ -67,12 +81,13 @@ export default function ParishionerImport({
     <section className="white-card import-panel" aria-labelledby="import-title">
       <h3 id="import-title">Importar dizimistas</h3>
       <p>
-        Confira os dados antes de confirmar. Cadastros existentes não serão
-        sobrescritos. Não cria contas nem pagamentos.
+        Confira os dados antes de confirmar. A atualização usa o código do dizimista.
+        Não cria contas nem pagamentos e não exclui quem deixou de constar no PDF.
       </p>
       <p>
-        Primeira etapa: CSV UTF-8 exportado do Excel, até 1.000 pessoas. Excel
-        (.xlsx) e PDF serão adaptados após recebermos seu arquivo.
+        Padrão: relatório PDF Cúria Online da comunidade Bairro União, A4 paisagem,
+        até 10 MB e 1.000 cadastros. O arquivo é lido no seu dispositivo.
+        CSV UTF-8 também é aceito, até 2 MB.
       </p>
       <p>
         Colunas: Nome (obrigatório), Código, E-mail, Telefone com DDD,
@@ -83,7 +98,7 @@ export default function ParishionerImport({
         Selecionar cadastros
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".pdf,application/pdf,.csv,text/csv"
           disabled={busy}
           onChange={read}
         />
@@ -95,7 +110,7 @@ export default function ParishionerImport({
       )}
       {result && (
         <p role="status">
-          Concluído: {result.inserted} incluídos e {result.skipped} possíveis
+          Concluído: {result.inserted} incluídos, {result.updated || 0} atualizados e {result.skipped} possíveis
           duplicados ignorados.
         </p>
       )}
@@ -110,12 +125,14 @@ export default function ParishionerImport({
             {rows.slice(0, 20).map((r) => (
               <article key={r.line}>
                 <b>
-                  Linha {r.line}: {r.record.name || "Sem nome"}
+                  Código {r.record.external_code || 'sem código'}: {r.record.name || "Sem nome"}
                 </b>
                 <p>
                   {r.record.email} {r.record.phone}
                 </p>
                 <small>{r.record.birthday}</small>
+                <p>{r.record.address} {r.record.city}</p>
+                <small>{r.record.notes}</small>
                 {r.errors.map((e) => (
                   <p className="form-error" key={e}>
                     {e}
@@ -139,10 +156,21 @@ export default function ParishionerImport({
             com telefone/nascimento. Nomes iguais sem telefone e nascimento
             também são ignorados para revisão manual.
           </p>
+          <label><input type="checkbox" checked={updateExisting} onChange={e=>setUpdateExisting(e.target.checked)} />
+            Atualizar cadastros com o mesmo código. Campos vazios no arquivo preservam dados existentes; contas vinculadas, observações e pagamentos são mantidos.
+          </label>
+          {warnings.length > 0 && <>
+            <details><summary>{warnings.length} campos incompletos para revisão</summary>
+              {warnings.map((w,i)=><p key={i}>{w}</p>)}
+            </details>
+            <label><input type="checkbox" checked={acceptMissing} onChange={e=>setAcceptMissing(e.target.checked)} />
+              Conferi e aceito importar sem as datas e contatos ausentes; os telefones incompletos ficam preservados como referência.
+            </label>
+          </>}
           <button
             className="primary"
             disabled={
-              busy || demo || !online || rows.some((r) => r.errors.length)
+              busy || demo || !online || (warnings.length > 0 && !acceptMissing) || rows.some((r) => r.errors.length)
             }
             onClick={save}
           >
