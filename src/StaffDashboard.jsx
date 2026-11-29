@@ -13,8 +13,11 @@ import {
   Megaphone,
   CalendarDays,
   ChevronRight,
+  MessageCircle,
+  HeartHandshake,
 } from "lucide-react";
 import { dateKey } from "./domain";
+import { waLink } from "./whatsapp";
 
 // Painel gerencial (Administrador e Agente de Pastoral, web e app).
 // Somente leitura: KPIs, evolução de 12 meses, comparativo mensal e
@@ -109,7 +112,7 @@ export default function StaffDashboard({
     let alive = true;
     Promise.all([
       db.from("contributions").select("kind,amount,status,competence,paid_on,parishioner_id"),
-      db.from("parishioners").select("id,name,active,birthday"),
+      db.from("parishioners").select("id,name,active,birthday,phone,secondary_phone,external_code,legacy_last_contribution"),
     ]).then(([c, p]) => {
       if (!alive) return;
       if (c.error || p.error) notify("Não foi possível carregar o painel.");
@@ -162,7 +165,26 @@ export default function StaffDashboard({
       .filter((p) => p.birthday && week.includes(p.birthday.slice(5, 10)))
       .sort((a, b) => week.indexOf(a.birthday.slice(5, 10)) - week.indexOf(b.birthday.slice(5, 10)));
     const titheDelta = last.dizimo > 0 ? (now.dizimo - last.dizimo) / last.dizimo : null;
-    return { rows, now, last, cur, prev, active, stopped, joined, pending, total12, birthdays, titheDelta };
+    // Visita pastoral: última devolução (app ou relatório da Cúria) há 2+ meses.
+    const lastTithe = {};
+    pays.forEach((p) => {
+      if (p.kind === "Dízimo" && p.parishioner_id && (!lastTithe[p.parishioner_id] || p.paid_on > lastTithe[p.parishioner_id]))
+        lastTithe[p.parishioner_id] = p.paid_on;
+    });
+    const monthsSince = (d) => {
+      const x = new Date(d.slice(0, 10) + "T12:00:00");
+      return (today.getFullYear() - x.getFullYear()) * 12 + today.getMonth() - x.getMonth();
+    };
+    const away = active
+      .map((p) => {
+        const a = lastTithe[p.id] || "", b = p.legacy_last_contribution || "";
+        const lastDate = a > b ? a : b;
+        return { p, lastDate, months: lastDate ? monthsSince(lastDate) : null };
+      })
+      .filter((x) => x.months != null && x.months >= 2)
+      .sort((x, y) => y.months - x.months);
+    return {
+      away, rows, now, last, cur, prev, active, stopped, joined, pending, total12, birthdays, titheDelta };
   }, [pays, people]);
 
   const max = Math.max(1, ...m.rows.map((r) => r.total));
@@ -357,13 +379,47 @@ export default function StaffDashboard({
         </section>
 
         <section className="white-card">
+          <h2><HeartHandshake size={18} /> Visita pastoral</h2>
+          <p className="muted">
+            {m.away.length} dizimista{m.away.length === 1 ? "" : "s"} sem devolver há 2 meses ou mais.
+          </p>
+          {m.away.slice(0, 8).map(({ p, months }) => {
+            const link = waLink(p.phone || p.secondary_phone, `Olá, ${p.name.split(" ")[0]}! Aqui é da Capela Nossa Senhora Aparecida. Sentimos sua falta e queremos saber como você está. Conte conosco! 🙏`);
+            return (
+              <div className="bday" key={p.id}>
+                <span>{p.name}</span>
+                <small>{months} meses</small>
+                {link ? (
+                  <a className="wa-mini" href={link} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle size={15} /> Mensagem
+                  </a>
+                ) : (
+                  <small className="muted">sem celular</small>
+                )}
+              </div>
+            );
+          })}
+          {m.away.length > 8 && <small className="muted">e mais {m.away.length - 8} na lista de Dizimistas (ordene por “Última devolução”).</small>}
+        </section>
+
+        <section className="white-card">
           <h2><Cake size={18} /> Aniversariantes da semana</h2>
-          {m.birthdays.slice(0, 8).map((p) => (
-            <div className="bday" key={p.id}>
-              <span>{p.name}</span>
-              <small>{p.birthday.slice(8, 10)}/{p.birthday.slice(5, 7)}</small>
-            </div>
-          ))}
+          {m.birthdays.slice(0, 8).map((p) => {
+            const link = waLink(p.phone || p.secondary_phone, `Feliz aniversário, ${p.name.split(" ")[0]}! A Capela Nossa Senhora Aparecida deseja um dia abençoado, cheio de fé e alegria. Deus abençoe você e sua família! 🎉🙏`);
+            return (
+              <div className="bday" key={p.id}>
+                <span>{p.name}</span>
+                <small>{p.birthday.slice(8, 10)}/{p.birthday.slice(5, 7)}</small>
+                {link ? (
+                  <a className="wa-mini" href={link} target="_blank" rel="noopener noreferrer" title="Parabéns no WhatsApp">
+                    <MessageCircle size={15} /> Parabéns
+                  </a>
+                ) : (
+                  <small className="muted">sem celular</small>
+                )}
+              </div>
+            );
+          })}
           {!m.birthdays.length && <p className="muted">Nenhum aniversário nos próximos 7 dias.</p>}
           <button className="secondary full" onClick={() => onNavigate("Comunicação")}>
             <Megaphone size={16} /> Publicar aviso ou notificação

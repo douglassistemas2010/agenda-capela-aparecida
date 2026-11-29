@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Pencil,
@@ -56,6 +56,12 @@ export default function ParishionerDetail({
   onSaved,
 }) {
   const [hover, setHover] = useState(null);
+  const [audit, setAudit] = useState([]);
+  useEffect(() => {
+    if (!db) return;
+    db.from("audit_log").select("*").eq("person_id", person.id).order("at", { ascending: false }).limit(20)
+      .then(({ data, error }) => !error && setAudit(data || []));
+  }, [db, person.id, payments.length]);
   const [active, setActive] = useState(person.active !== false);
   const [saving, setSaving] = useState(false);
   // Edição direto na ficha: grava no cadastro oficial (parishioners).
@@ -328,6 +334,17 @@ export default function ParishionerDetail({
           {mine.slice(0, 30).map((p) => <PaymentRow key={p.id} p={p} proof={proof} />)}
           {!mine.length && <p className="muted">Nenhum pagamento lançado para este dizimista.</p>}
           {mine.length > 30 && <small className="muted">Mostrando os 30 mais recentes.</small>}
+          {audit.length > 0 && (
+            <>
+              <b className="tr-title" style={{ marginTop: 12 }}>Alterações</b>
+              {audit.map((a) => (
+                <div className="audit-row" key={a.id}>
+                  <small>{new Date(a.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
+                  <span><b>{a.user_name}</b> {a.action} <small>· {a.summary}</small></span>
+                </div>
+              ))}
+            </>
+          )}
         </section>
       </div>
     </div>

@@ -102,7 +102,7 @@ export default function MonthlyLaunch({
         parishioner_id: id,
         user_id: session.user.id,
         method,
-        status: "Pendente",
+        status: method === "Dinheiro" ? "Confirmado" : "Pendente",
       })),
     );
     setBusy(false);
@@ -224,7 +224,7 @@ export default function MonthlyLaunch({
         </div>
       </div>
       <small className="muted">
-        Os lançamentos entram como "em conferência". O Administrador confirma após conferir o recebimento.
+        Dinheiro entra já confirmado. Pix entra em conferência e o Administrador confirma após conferir o recebimento.
       </small>
     </section>
   );

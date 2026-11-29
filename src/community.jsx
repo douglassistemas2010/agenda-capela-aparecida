@@ -1,8 +1,11 @@
 import ResponsiveForm from "./ResponsiveForm";
-import Notifications from "./Notifications";
-import ParishionerImport from "./ParishionerImport";
-import MonthlyLaunch from "./MonthlyLaunch";
-import ParishionerDetail from "./ParishionerDetail";
+// Telas da equipe carregadas sob demanda (o app do fiel fica mais leve).
+const Notifications = React.lazy(() => import("./Notifications"));
+const ParishionerImport = React.lazy(() => import("./ParishionerImport"));
+const MonthlyLaunch = React.lazy(() => import("./MonthlyLaunch"));
+const CelebrationMode = React.lazy(() => import("./CelebrationMode"));
+const Reports = React.lazy(() => import("./Reports"));
+const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
 import QuickLaunch, { CodeLauncher, TitheReturn, MethodChoice } from "./QuickLaunch";
 import React, { useState, useEffect } from "react";
 import {
@@ -65,7 +68,7 @@ function TitheTag({ status }) {
     </span>
   );
 }
-const SECTION_LABELS = { Financeiro: "Conferência", Contribuir: "Devolver e ofertar" };
+const SECTION_LABELS = { Financeiro: "Conferência", Contribuir: "Devolver e ofertar", Celebração: "Na celebração" };
 const STATUS_ORDER = { aberto: 0, conferencia: 1, pago: 2 };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -453,7 +456,7 @@ export default function Community({
           user_id: session.user.id,
           proof_path,
           method,
-          status: "Pendente",
+          status: finance && method === "Dinheiro" ? "Confirmado" : "Pendente",
         });
         if (result.error && proof_path)
           await db.storage.from("receipts").remove([proof_path]);
@@ -555,6 +558,33 @@ export default function Community({
             p.user_id === session?.user?.id,
         )
         .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+  // Comprovante anual do fiel: abre uma página pronta para imprimir/salvar PDF.
+  function annualReceipt(y) {
+    const rows = myPayments
+      .filter((p) => p.status === "Confirmado" && p.paid_on.startsWith(String(y)))
+      .sort((a, b) => a.paid_on.localeCompare(b.paid_on));
+    const sum = (k) => rows.filter((p) => !k || p.kind === k).reduce((s, p) => s + Number(p.amount), 0);
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const w = window.open("", "_blank");
+    if (!w) return notify("Permita abrir janelas para gerar o comprovante.");
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comprovante ${y}</title>
+<style>body{font-family:Arial,sans-serif;color:#152038;max-width:720px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;margin:0}h2{font-size:15px;color:#76819a;font-weight:normal;margin:4px 0 24px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid #e6eaf2;text-align:left}
+td.v,th.v{text-align:right}.tot td{font-weight:bold;border-top:2px solid #0f2958}
+.box{display:flex;gap:12px;margin:16px 0}.box div{flex:1;background:#f2f4f9;border-radius:10px;padding:10px}
+.box b{display:block;font-size:18px}small{color:#76819a}button{margin:20px 0;padding:12px 20px;font-size:16px}
+@media print{button{display:none}}</style></head><body>
+<h1>Capela Nossa Senhora Aparecida</h1><h2>Bairro União · Palotina — Comprovante de devoluções e ofertas ${y}</h2>
+<p><b>${esc(profile?.name || "")}</b></p>
+<div class="box"><div><small>Dízimo</small><b>${money(sum("Dízimo"))}</b></div><div><small>Ofertas</small><b>${money(sum("Oferta"))}</b></div><div><small>Contribuições</small><b>${money(sum("Contribuição"))}</b></div></div>
+<table><thead><tr><th>Data</th><th>Tipo</th><th>Referência</th><th>Forma</th><th class="v">Valor</th></tr></thead><tbody>
+${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>${esc(p.kind)}</td><td>${esc(monthLabel(p.competence))}</td><td>${esc(p.method || "Pix")}</td><td class="v">${money(p.amount)}</td></tr>`).join("")}
+<tr class="tot"><td colspan="4">Total ${y}</td><td class="v">${money(sum())}</td></tr></tbody></table>
+<p><small>Somente valores confirmados pela equipe da capela. Emitido em ${new Date().toLocaleDateString("pt-BR")}.</small></p>
+<button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
+    w.document.close();
+  }
   const total = (kind) =>
     confirmed
       .filter((p) => p.kind === kind)
@@ -592,6 +622,7 @@ export default function Community({
   });
   const max = Math.max(1, ...chart.map((x) => x.t + x.o));
   return (
+    <React.Suspense fallback={<p className="muted">Carregando…</p>}>
     <>
       {peopleOnly ? (
         <section className="page-heading">
@@ -1045,6 +1076,11 @@ export default function Community({
           <small className="muted">
             Os totais somam apenas pagamentos já confirmados pela equipe.
           </small>
+          {!demo && (
+            <button className="secondary full big" onClick={() => annualReceipt(year)}>
+              <FileCheck size={18} /> Comprovante anual {year} (imprimir ou PDF)
+            </button>
+          )}
         </section>
       )}
       {returnId && finance && people.find((x) => x.id === returnId) && (
@@ -1277,6 +1313,20 @@ export default function Community({
             </div>
           )}
         </>
+      )}
+      {section === "Relatórios" && finance && (
+        <Reports db={db} demo={demo} payments={payments} people={people} notify={notify} />
+      )}
+      {section === "Celebração" && finance && (
+        <CelebrationMode
+          db={db}
+          session={session}
+          people={people}
+          payments={payments}
+          guard={guard}
+          notify={notify}
+          onSaved={load}
+        />
       )}
       {section === "Lançar por mês" && finance && (
         <MonthlyLaunch
@@ -1809,6 +1859,7 @@ export default function Community({
         </div>
       )}
     </>
+    </React.Suspense>
   );
 }
 function Payment({ p, proof, action, person }) {

@@ -141,3 +141,20 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Fiel, passo 3 do Pix: botão verde **"Enviar pelo WhatsApp da capela"** (wa.me com mensagem pronta: nome, tipo e mês; o fiel anexa a foto). "Enviar pelo app" continua como segunda opção. Início: botão **"Falar com a capela no WhatsApp"**. Sem número cadastrado, os botões não aparecem.
 - Nome do beneficiário do Pix ficou opcional no formulário (QR só aparece quando preenchido).
 - **Pendente:** Douglas informar/cadastrar o número do WhatsApp da capela.
+
+## Pacote de melhorias aplicado — 29/11/2026 (Douglas: "aplique tudo")
+
+- **Migração 018** (aplicada e conferida em produção):
+  - `claim_parishioner(código, nascimento)`: o fiel liga a conta ao cadastro e é aprovado na hora; 5 tentativas erradas/dia (`claim_attempts`); `my_link_status()`.
+  - Dinheiro lançado por Adm/Pastoral entra **Confirmado** (gatilho `contribution_cash_confirm` + política); Pix segue Pendente; fiel nunca confirma.
+  - `contributions.note` (ex.: coleta sem nome).
+  - `audit_log` + gatilhos em contributions (lançou/confirmou/reabriu/alterou/excluiu) e parishioners (campos editados). Leitura só Adm/Pastoral.
+  - `queue_monthly_tithe_reminder()` (só o agendador executa).
+- **Agendador ligado**: pg_cron + pg_net; Vault `capela_project_url` e `capela_notification_cron_secret` (novo segredo, igual ao `NOTIFICATION_CRON_SECRET` da função). Jobs: `capela-notifications-queue` (*/5 min) e `capela-lembrete-mensal` (dias 10 e 20, 12h UTC = 9h Palotina). Teste manual do caminho do cron: HTTP 200.
+- **send-push publicado** (público `dizimo_pendente`; recebimento de Contribuição).
+- **Login sem senha**: "Entrar sem senha (pelo e-mail)" via signInWithOtp/verifyOtp; código com 6 dígitos (`mailer_otp_length=6`). O plano Free NÃO permite mudar o modelo do e-mail sem SMTP próprio: hoje o e-mail traz o link (funciona); modelos em português prontos em `docs/email-modelos-pt.json` para aplicar quando houver SMTP.
+- **Fiel**: caixa "Ligue seu cadastro" (tela de aprovação e Início quando não vinculado); botão A+/A− (letra extra grande, salva no aparelho); comprovante anual (imprimir/PDF) em Meu histórico.
+- **Equipe**: Financeiro > **Na celebração** (envelope → valor → Enter, total do dia, coleta sem nome, fila sem internet em `src/offline-queue.js`, recusados guardados para revisão); **Relatórios** (mês/ano, tipo × Dinheiro/Pix, por dizimista, Excel CSV e Imprimir/PDF, últimas alterações). Painel: **Visita pastoral** (2+ meses sem devolver, considerando relatório da Cúria) e **Parabéns no WhatsApp**. Ficha: alterações do dizimista.
+- **Agenda**: "Repetir: toda semana / todo mês até…" ao criar (máx. 60 datas; pula conflitos).
+- **Performance**: telas da equipe em pacotes sob demanda no site (principal 705 → 624 KB); prévia em arquivo único usa build separado (`--mode preview-file`, pasta `dist-preview`).
+- **Pendências do Douglas**: SMTP próprio (ex.: Resend) para o código no e-mail e acabar o limite de ~2 e-mails/h; número do WhatsApp da capela; nome do recebedor do Pix.

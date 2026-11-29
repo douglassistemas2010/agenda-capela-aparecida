@@ -42,8 +42,9 @@ import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
+import ClaimLink from "./ClaimLink";
 import { pushState, enablePush } from "./push";
-import StaffDashboard from "./StaffDashboard";
+const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
@@ -222,6 +223,7 @@ function App() {
   // Dízimo do mês do fiel: pago | conferencia | aberto (my_tithe_status, migração 012).
   const [titheStatus, setTitheStatus] = useState(null);
   const [capelaWa, setCapelaWa] = useState(null);
+  const [linked, setLinked] = useState(true);
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -257,6 +259,22 @@ function App() {
       effectiveRole === "dizimista",
     );
   }, [effectiveRole]);
+  const [bigText, setBigText] = useState(() => {
+    try {
+      return localStorage.getItem("capela-letra-grande") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "xlarge-text",
+      effectiveRole === "dizimista" && bigText,
+    );
+    try {
+      localStorage.setItem("capela-letra-grande", bigText ? "1" : "0");
+    } catch {}
+  }, [effectiveRole, bigText]);
   // Tipo escolhido no Início (Dízimo, Oferta, Contribuição) abre já marcado.
   const [entryKind, setEntryKind] = useState("Dízimo");
   // Push do fiel: recebe sempre; só precisa autorizar o aparelho uma vez.
@@ -446,6 +464,8 @@ function App() {
         else setNotices(data || []);
       });
     db.rpc("my_tithe_status").then(({ data }) => alive && setTitheStatus(data));
+    if (!previewing)
+      db.rpc("my_link_status").then(({ data, error }) => alive && !error && setLinked(!!data));
     db.from("community_settings")
       .select("whatsapp")
       .maybeSingle()
@@ -528,9 +548,23 @@ function App() {
       contact: value.contact,
       notes: value.notes,
     };
+    // Repetição (só ao criar): toda semana ou todo mês até a data escolhida (máx. 60).
+    let batch = [payload];
+    let skipped = 0;
+    if (!value.id && modal.event.repeat && value.repeat_until) {
+      batch = [];
+      const d = parseDay(value.date);
+      while (dateKey(d) <= value.repeat_until && batch.length < 60) {
+        const item = { ...payload, date: dateKey(d) };
+        if (dateKey(d) === value.date || !conflicts(events, { ...value, date: item.date })) batch.push(item);
+        else skipped++;
+        if (modal.event.repeat === "semana") d.setDate(d.getDate() + 7);
+        else d.setMonth(d.getMonth() + 1);
+      }
+    }
     const result = value.id
       ? await db.from("events").update(payload).eq("id", value.id)
-      : await db.from("events").insert(payload);
+      : await db.from("events").insert(batch);
     setBusy(false);
     if (result.error)
       return notify(
@@ -539,7 +573,11 @@ function App() {
           : result.error.message,
       );
     setModal(null);
-    notify("Reserva salva na agenda da comunidade.");
+    notify(
+      batch.length > 1
+        ? `${batch.length} datas criadas na agenda.${skipped ? ` ${skipped} pulada(s) por conflito de horário.` : ""}`
+        : "Reserva salva na agenda da comunidade.",
+    );
     load();
   }
   async function auth(e) {
@@ -553,6 +591,32 @@ function App() {
     setBusy(true);
     let result;
     const redirect = window.location.origin + window.location.pathname;
+    if (modal.mode === "code") {
+      if (!modal.sent) {
+        const email = loginEmail(f.get("email"));
+        result = await db.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: redirect,
+            data: f.get("name") ? { full_name: f.get("name") } : undefined,
+          },
+        });
+        setBusy(false);
+        if (result.error) return notify(result.error.message);
+        setModal({ ...modal, sent: true, email });
+        return notify("Pronto! Abra seu e-mail e toque no link para entrar.");
+      }
+      result = await db.auth.verifyOtp({
+        email: modal.email,
+        token: String(f.get("token") || "").replace(/\D/g, ""),
+        type: "email",
+      });
+      setBusy(false);
+      if (result.error) return notify("Código inválido ou vencido. Peça outro código.");
+      setModal(null);
+      return notify("Bem-vindo!");
+    }
     if (modal.mode === "signup")
       result = await db.auth.signUp({
         email: loginEmail(f.get("email")),
@@ -580,7 +644,7 @@ function App() {
           ? "Confira seu e-mail. Após confirmar, aguarde a aprovação do administrador."
           : modal.mode === "reset"
             ? "Confira seu e-mail para recuperar o acesso."
-            : "Bem-vindo à agenda!",
+            : "Bem-vindo!",
       );
     }
   }
@@ -713,6 +777,17 @@ function App() {
             <span className="header-section">{tabLabels[tab] || tab}</span>
           </div>
           <div className="header-actions">
+            {effectiveRole === "dizimista" && (
+              <button
+                className={"text-size" + (bigText ? " on" : "")}
+                onClick={() => setBigText((v) => !v)}
+                aria-pressed={bigText}
+                aria-label={bigText ? "Diminuir a letra" : "Aumentar a letra"}
+                title={bigText ? "Letra normal" : "Letra maior"}
+              >
+                A{bigText ? "−" : "+"}
+              </button>
+            )}
             <span className={"connection " + (!online ? "offline" : "")}>
               <i />
               {online ? "Online" : "Sem conexão"}
@@ -824,11 +899,19 @@ function App() {
               <h1>
                 {loading
                   ? "Carregando seu perfil…"
-                  : "Seu acesso está em análise."}
+                  : "Falta só um passo."}
               </h1>
+              {!loading && (!profile || profile.role === "dizimista") && (
+                <ClaimLink
+                  db={db}
+                  notify={notify}
+                  title="Já é dizimista? Libere seu acesso agora"
+                  onLinked={() => window.location.reload()}
+                />
+              )}
               <p>
-                O administrador precisa aprovar seu cadastro antes de liberar o
-                app.
+                Se você não tem envelope do dízimo, aguarde: o administrador
+                aprova seu acesso.
               </p>
               <button className="secondary" onClick={() => db.auth.signOut()}>
                 Sair
@@ -845,6 +928,11 @@ function App() {
                   notices={notices}
                   titheStatus={titheStatus}
                   capelaWa={capelaWa}
+                  claim={
+                    !demo && !linked ? (
+                      <ClaimLink db={db} notify={notify} onLinked={() => window.location.reload()} />
+                    ) : null
+                  }
                   push={push}
                   onEnablePush={async () => {
                     if (demo || previewing)
@@ -865,7 +953,8 @@ function App() {
                 />
               )}
               {tab === "Início" && effectiveRole !== "dizimista" && (
-                                  <StaffDashboard
+                <React.Suspense fallback={<p className="muted">Carregando painel…</p>}>
+                  <StaffDashboard
                     db={db}
                     demo={demo}
                     role={effectiveRole}
@@ -875,6 +964,7 @@ function App() {
                     onNavigate={setTab}
                     web={window.matchMedia("(min-width: 701px)").matches}
                   />
+                </React.Suspense>
               )}
               {tab === "Agenda" && ["admin", "agente_pastoral"].includes(effectiveRole) && (
                 <>
@@ -1063,12 +1153,12 @@ function App() {
                     tab === "Financeiro"
                       ? effectiveRole === "admin"
                         ? "Financeiro"
-                        : "Lançar por mês"
+                        : "Celebração"
                       : "Mural"
                   }
                   only={
                     tab === "Financeiro"
-                      ? ["Lançar por mês", "Financeiro"]
+                      ? ["Celebração", "Lançar por mês", "Financeiro", "Relatórios"]
                       : ["Mural", "Notificações"]
                   }
                   profile={effectiveProfile}
@@ -1340,13 +1430,69 @@ function App() {
                       ? "Faça parte da comunidade"
                       : modal.mode === "reset"
                         ? "Recupere seu acesso"
-                        : "Bem-vindo à nossa comunidade"}
+                        : modal.mode === "code"
+                          ? "Entrar sem senha"
+                          : "Bem-vindo à nossa comunidade"}
                   </h2>
                   <p className="muted">
                     {demo
                       ? "A autenticação ainda precisa ser ativada."
-                      : "Use sua conta para acessar a agenda da capela."}
+                      : modal.mode === "code"
+                        ? modal.sent
+                          ? "Abra seu e-mail e toque no link “entrar”. Se o e-mail trouxer um código de números, digite abaixo."
+                          : "Sem senha: enviamos um acesso para o seu e-mail."
+                        : "Use sua conta para acessar o app da capela."}
                   </p>
+                  {modal.mode === "code" ? (
+                    <form onSubmit={auth}>
+                      {!modal.sent ? (
+                        <>
+                          <label>
+                            Seu e-mail
+                            <input
+                              name="email"
+                              type="email"
+                              required
+                              autoComplete="email"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              placeholder="seu@email.com"
+                            />
+                          </label>
+                          <label>
+                            Seu nome (se for o primeiro acesso)
+                            <input name="name" autoComplete="name" maxLength={100} />
+                          </label>
+                        </>
+                      ) : (
+                        <label>
+                          Código (se veio no e-mail)
+                          <input
+                            name="token"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            required
+                            maxLength={8}
+                            placeholder="000000"
+                            className="otp-input"
+                            autoFocus
+                          />
+                        </label>
+                      )}
+                      <button className="return-btn big" disabled={busy || demo}>
+                        {busy ? "Aguarde…" : modal.sent ? "Entrar com o código" : "Receber acesso no e-mail"}
+                      </button>
+                      {modal.sent && (
+                        <button
+                          type="button"
+                          className="text-button full"
+                          onClick={() => setModal({ ...modal, sent: false })}
+                        >
+                          Não chegou? Enviar de novo
+                        </button>
+                      )}
+                    </form>
+                  ) : (
                   <form onSubmit={auth}>
                     {modal.mode === "signup" && (
                       <label>
@@ -1403,8 +1549,15 @@ function App() {
                             : "Entrar"}
                     </button>
                   </form>
+                  )}
                   {modal.mode === "login" && (
                     <>
+                      <button
+                        className="return-btn big otp-cta"
+                        onClick={() => setModal({ kind: "auth", mode: "code" })}
+                      >
+                        Entrar sem senha (pelo e-mail)
+                      </button>
                       <button
                         className="text-button full"
                         onClick={() => setModal({ ...modal, mode: "reset" })}
@@ -1432,17 +1585,17 @@ function App() {
                     className="text-button full"
                     onClick={() =>
                       setModal({
-                        ...modal,
-                        mode: modal.mode === "signup" ? "login" : "signup",
+                        kind: "auth",
+                        mode: modal.mode === "signup" || modal.mode === "code" ? "login" : "signup",
                       })
                     }
                   >
-                    {modal.mode === "signup"
-                      ? "Já tenho uma conta"
+                    {modal.mode === "signup" || modal.mode === "code"
+                      ? "Entrar com senha"
                       : "Criar meu cadastro"}
                   </button>
                   <small className="muted">
-                    Novos cadastros precisam da aprovação do administrador.
+                    Dizimistas liberam o acesso na hora com o número do envelope e a data de nascimento.
                   </small>
                 </>
               )}
@@ -1559,6 +1712,45 @@ function App() {
                         defaultValue={modal.event.contact}
                       />
                     </label>
+                    {!modal.event.id && (
+                      <div className="repeat-field">
+                        <span>Repetir</span>
+                        <div className="segmented">
+                          {[
+                            ["", "Não"],
+                            ["semana", "Toda semana"],
+                            ["mes", "Todo mês"],
+                          ].map(([v, l]) => (
+                            <button
+                              type="button"
+                              key={v}
+                              className={(modal.event.repeat || "") === v ? "selected" : ""}
+                              onClick={() =>
+                                setModal({ ...modal, event: { ...modal.event, repeat: v } })
+                              }
+                            >
+                              {l}
+                            </button>
+                          ))}
+                        </div>
+                        {modal.event.repeat && (
+                          <label>
+                            Até
+                            <input
+                              type="date"
+                              name="repeat_until"
+                              required
+                              min={modal.event.date}
+                              defaultValue={(() => {
+                                const d = parseDay(modal.event.date);
+                                d.setMonth(d.getMonth() + 3);
+                                return dateKey(d);
+                              })()}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    )}
                     <label>
                       Observações internas
                       <textarea

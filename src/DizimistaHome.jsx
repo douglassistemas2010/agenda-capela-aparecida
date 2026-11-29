@@ -62,6 +62,7 @@ export default function DizimistaHome({
   push,
   onEnablePush,
   capelaWa,
+  claim,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const [filter, setFilter] = useState("Tudo");
@@ -85,6 +86,7 @@ export default function DizimistaHome({
           <small>{messageOfDay()[1]}</small>
         </p>
       </section>
+      {claim}
       {titheStatus === "aberto" && (
         <button className="tithe-strip open" role="status" onClick={() => onContribute("Dízimo")}>
           <span className="strip-dot" aria-hidden="true" />

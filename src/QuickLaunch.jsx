@@ -5,7 +5,7 @@ import { monthStatus, monthLabel } from "./whatsapp";
 
 // Lançamento rápido de um dizimista (Administrador e Agente de Pastoral).
 // Fluxo do envelope: número -> Enter -> valor -> Enter. Permite quitar vários
-// meses em aberto de uma vez e anexar o comprovante. Entra como "Pendente".
+// meses em aberto de uma vez e anexar o comprovante. Dinheiro entra confirmado; Pix em conferência.
 const KINDS = ["Dízimo", "Oferta", "Contribuição"];
 const money = (n) =>
   Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -175,7 +175,7 @@ export default function QuickLaunch({
           user_id: session.user.id,
           proof_path,
           method,
-          status: "Pendente",
+          status: method === "Dinheiro" ? "Confirmado" : "Pendente",
         })),
       );
       if (error) {
@@ -305,7 +305,9 @@ export default function QuickLaunch({
             ? "Salvando…"
             : `Lançar ${kind.toLowerCase()}${count > 1 ? ` de ${count} meses` : kind === "Dízimo" && comps[0] ? ` de ${monthLabel(comps[0]).split("/")[0]}` : ""} · ${money(amount * count)}`}
         </button>
-        <small className="muted">Entra como “em conferência”. O Administrador confirma depois.</small>
+        <small className="muted">
+          {method === "Dinheiro" ? "Dinheiro entra já confirmado." : "Pix entra em conferência; o Administrador confirma depois."}
+        </small>
       </section>
     </div>
   );
@@ -353,7 +355,7 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
       user_id: session.user.id,
       method,
       proof_path,
-      status: "Pendente",
+      status: method === "Dinheiro" ? "Confirmado" : "Pendente",
     });
     setBusy(false);
     if (error) {

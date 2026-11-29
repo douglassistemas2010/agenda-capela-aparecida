@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/export-html.mjs",
+    "build": "vite build && vite build --mode preview-file && node scripts/export-html.mjs",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

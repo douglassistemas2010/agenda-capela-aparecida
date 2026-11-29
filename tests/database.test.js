@@ -769,6 +769,47 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       assert.equal((await db.query('select whatsapp from community_settings')).rows[0].whatsapp, '5544999990000');
       await assert.rejects(() => db.query(`update community_settings set whatsapp='99999-0000'`), /check/);
     });
+    await t.test('018: vínculo pelo fiel, dinheiro confirmado, histórico e lembrete', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/018_melhorias_gerais.sql', import.meta.url),'utf8'));
+      // Conta nova (não aprovada) liga o cadastro com envelope + nascimento.
+      const novo = 'a0000000-0000-4000-8000-0000000000f1';
+      await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'fiel@x.com','{}')",[novo]).catch(()=>{});
+      await db.query("insert into profiles(id,name,email) values($1,'Novo membro','fiel@x.com') on conflict (id) do nothing",[novo]);
+      ids.novo = novo;
+      await db.query(`insert into parishioners(name,external_code,birthday,created_by) values('Fiel Envelope','9001','1960-05-10',$1)`,[ids.admin]);
+      const claim = (code, bday) => as('novo', () => db.query('select claim_parishioner($1,$2) r',[code,bday])).then(x=>x.rows[0].r);
+      assert.equal(await claim('9001','1960-05-11'), 'nao_confere');
+      assert.equal((await db.query('select approved from profiles where id=$1',[novo])).rows[0].approved, false);
+      assert.equal(await claim('9001','1960-05-10'), 'ok:Fiel Envelope');
+      const pr = (await db.query('select approved,name from profiles where id=$1',[novo])).rows[0];
+      assert.equal(pr.approved, true); assert.equal(pr.name, 'Fiel Envelope');
+      assert.equal(await claim('9001','1960-05-10'), 'ja_vinculado');
+      assert.equal((await as('novo', () => db.query('select my_link_status() s'))).rows[0].s, true);
+      // Outra conta não pega o mesmo cadastro; 5 erros bloqueiam.
+      const outro = 'a0000000-0000-4000-8000-0000000000f2'; ids.outro = outro;
+      await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'o@x.com','{}')",[outro]).catch(()=>{});
+      await db.query("insert into profiles(id,name,email) values($1,'Outro','o@x.com') on conflict (id) do nothing",[outro]);
+      const tryOutro = (c,b) => as('outro', () => db.query('select claim_parishioner($1,$2) r',[c,b])).then(x=>x.rows[0].r);
+      assert.equal(await tryOutro('9001','1960-05-10'), 'ocupado');
+      for (let i=0;i<4;i++) assert.equal(await tryOutro('0000','2000-01-01'), 'nao_confere');
+      assert.equal(await tryOutro('9001','1960-05-10'), 'bloqueado');
+      // Dinheiro pela equipe entra confirmado; Pix não pode entrar confirmado; fiel não confirma.
+      const [pp] = (await db.query(`select id from parishioners where external_code='9001'`)).rows;
+      const ins = (who, method, status) => as(who, () => db.query(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,method,status) values('Dízimo',50,current_date,'2026-11',$1,$2,$3,$4) returning confirmed_by`,[who==='econ'?null:pp.id, ids[who], method, status]));
+      const ok = await ins('pastoral','Dinheiro','Confirmado');
+      assert.equal(ok.rows[0].confirmed_by, ids.pastoral);
+      await assert.rejects(() => ins('pastoral','Pix','Confirmado'), /row-level security/);
+      await assert.rejects(() => ins('econ','Dinheiro','Confirmado'), /row-level security/);
+      // Histórico visível à equipe, não ao fiel.
+      await as('admin', () => db.query(`update parishioners set phone='(44) 99999-1111' where id=$1`,[pp.id]));
+      const log = (await as('admin', () => db.query('select action, summary from audit_log where person_id=$1 order by id',[pp.id]))).rows;
+      assert.ok(log.some(l => l.action==='lançou' && /Dinheiro/.test(l.summary) && /confirmado/.test(l.summary)));
+      assert.ok(log.some(l => l.action==='editou' && /telefone/.test(l.summary)));
+      assert.equal((await as('econ', () => db.query('select * from audit_log'))).rows.length, 0);
+      // Lembrete mensal cria campanha para quem está em aberto.
+      const id = (await db.query('select queue_monthly_tithe_reminder() id')).rows[0].id;
+      assert.equal((await db.query('select audience, creator_name from notification_campaigns where id=$1',[id])).rows[0].audience, 'dizimo_pendente');
+    });
   } finally {
     await db.close();
   }

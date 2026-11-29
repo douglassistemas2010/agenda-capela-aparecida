@@ -8,3 +8,5 @@ PREVIA-APP.html
 *.pdf
 dados-privados/
 supabase/.temp/
+
+dist-preview
