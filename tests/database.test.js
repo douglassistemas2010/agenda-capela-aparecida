@@ -761,6 +761,14 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await assert.rejects(() => db.query(`insert into contributions(kind,amount,paid_on,competence,user_id,method,proof_path) values('Dízimo',40,'2026-11-01','2026-11',$1,'Dinheiro','x/y.jpg')`,[ids.admin]), /contributions_proof_only_pix/);
       await assert.rejects(() => db.query(`insert into contributions(kind,amount,paid_on,competence,user_id,method) values('Dízimo',40,'2026-11-01','2026-11',$1,'Cheque')`,[ids.admin]), /check/);
     });
+    await t.test('WhatsApp da capela: só Administrador grava; formato 55+DDD+número', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/017_whatsapp_capela.sql', import.meta.url),'utf8'));
+      await as('admin', () => db.query(`insert into community_settings(id,whatsapp) values(1,'5544999990000') on conflict (id) do update set whatsapp=excluded.whatsapp`));
+      assert.equal((await as('econ', () => db.query('select whatsapp from community_settings'))).rows[0].whatsapp, '5544999990000');
+      await as('pastoral', () => db.query(`update community_settings set whatsapp='5544911112222'`));
+      assert.equal((await db.query('select whatsapp from community_settings')).rows[0].whatsapp, '5544999990000');
+      await assert.rejects(() => db.query(`update community_settings set whatsapp='99999-0000'`), /check/);
+    });
   } finally {
     await db.close();
   }

@@ -16,6 +16,7 @@ import {
   HandHeart,
   ChevronRight,
   BookOpenText,
+  MessageCircle,
 } from "lucide-react";
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
@@ -60,6 +61,7 @@ export default function DizimistaHome({
   titheStatus,
   push,
   onEnablePush,
+  capelaWa,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const [filter, setFilter] = useState("Tudo");
@@ -130,6 +132,16 @@ export default function DizimistaHome({
           <button className="pay-link" onClick={() => onContribute("Contribuição")}>
             <HandHeart size={18} /> Outra contribuição
           </button>
+          {capelaWa && (
+            <a
+              className="wa-talk"
+              href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(`Olá! Sou ${name.trim().split(" ")[0]}, dizimista da Capela.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={20} /> Falar com a capela no WhatsApp
+            </a>
+          )}
         </section>
         <button className="history-tile" onClick={onHistory}>
           <i className="bento-icon blue">

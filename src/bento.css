@@ -2039,3 +2039,13 @@ button.launch-name:hover b { color: var(--bt-royal); text-decoration: underline;
 .tag.method.dinheiro { background: #ecf8f0; color: #1f7a45; }
 .tag.method.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
 .gospel-inline .gospel-more { display: inline-flex; align-items: center; gap: 4px; }
+
+/* WhatsApp da capela (fiel) */
+a.return-btn { text-decoration: none; }
+.wa-btn { background: #16a34a; }
+.wa-talk {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; border-radius: 16px; border: 2px solid #16a34a; background: #fff;
+  color: #15803d; font-weight: 700; font-size: 0.9375rem; text-decoration: none;
+}
+.wa-talk:hover { background: #ecf8f0; }

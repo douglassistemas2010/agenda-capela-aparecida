@@ -134,3 +134,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Botão da equipe: **"Lançar devolução"** (fiel continua com "Devolver dízimo").
 - Lista de Dizimistas remodelada sem rolagem lateral: Nº · Dizimista (nome em uma linha + celular/nascimento/cidade embaixo) · Dízimo do mês · Última devolução (some abaixo de 1100px) · Lançar.
 - **Evangelho do dia dentro do app** (src/gospel.js + GospelCard.jsx): API pública com texto da CNBB (api-liturgia-diaria.vercel.app), reserva liturgia.up.railway.app/v2; guardado no aparelho por dia. Cartão com trecho em letra menor; toque abre leitura completa em letra grande. Se ambas falharem, vira link para a liturgia da Canção Nova.
+
+## WhatsApp da capela no app do fiel — 29/11/2026
+
+- **Migração 017** (aplicada e conferida): `community_settings.whatsapp` (55+DDD+número). Grava só o Administrador (Financeiro > "Pix e WhatsApp"); fiéis leem.
+- Fiel, passo 3 do Pix: botão verde **"Enviar pelo WhatsApp da capela"** (wa.me com mensagem pronta: nome, tipo e mês; o fiel anexa a foto). "Enviar pelo app" continua como segunda opção. Início: botão **"Falar com a capela no WhatsApp"**. Sem número cadastrado, os botões não aparecem.
+- Nome do beneficiário do Pix ficou opcional no formulário (QR só aparece quando preenchido).
+- **Pendente:** Douglas informar/cadastrar o número do WhatsApp da capela.

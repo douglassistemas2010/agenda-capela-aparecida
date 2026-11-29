@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { pixPayload } from "./pix";
-import { waLink, thanksMessage, monthStatus, monthLabel } from "./whatsapp";
+import { waLink, waNumber, thanksMessage, monthStatus, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
 import { canOrganize, canManageContributions, canConfirm } from "./roles";
 import { canNotify } from "./notification-domain";
@@ -413,11 +413,16 @@ export default function Community({
         });
       }
       if (form === "pix") {
+        const wa = String(f.get("whatsapp") || "").trim();
+        const waDigits = wa ? waNumber(wa) : null;
+        if (wa && !waDigits)
+          throw Error("WhatsApp da capela: informe com DDD, ex.: (44) 99999-9999.");
         result = await db.from("community_settings").upsert({
           id: 1,
           pix_key: f.get("key"),
-          pix_name: f.get("name"),
+          pix_name: String(f.get("name") || "").trim() || null,
           pix_city: f.get("city"),
+          whatsapp: waDigits,
         });
       }
       if (form === "contribution") {
@@ -533,6 +538,7 @@ export default function Community({
       p.paid_on <= dateKey(new Date()),
   );
   const pixKey = settings?.pix_key || "uniao.mitra@hotmail.com";
+  const capelaWa = settings?.whatsapp || null;
   const year = new Date().getFullYear();
   const copy = (text, ok) =>
     navigator.clipboard
@@ -878,7 +884,25 @@ export default function Community({
                 <span className="step-n">3</span>
                 <div>
                   <b>Envie o comprovante</b>
-                  <span>Assim ele aparece no seu histórico.</span>
+                  <span>
+                    {capelaWa
+                      ? "Mande a foto do comprovante no WhatsApp da capela ou envie pelo app."
+                      : "Assim ele aparece no seu histórico."}
+                  </span>
+                  {capelaWa && (
+                    <a
+                      className="return-btn big wa-btn"
+                      href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(
+                        `Olá! Sou ${String(profile?.name || "").trim() || "dizimista"}. Segue o comprovante do Pix da minha ${
+                          giving === "Dízimo" ? "devolução do dízimo" : giving.toLowerCase()
+                        } de ${monthLabel(monthNow)}.`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle size={20} /> Enviar pelo WhatsApp da capela
+                    </a>
+                  )}
                   <button
                     className="secondary full big"
                     onClick={() => {
@@ -886,7 +910,7 @@ export default function Community({
                       setForm("contribution");
                     }}
                   >
-                    <Upload size={20} /> Enviar comprovante
+                    <Upload size={20} /> {capelaWa ? "Enviar pelo app" : "Enviar comprovante"}
                   </button>
                 </div>
               </li>
@@ -1277,7 +1301,7 @@ export default function Community({
             <div className="heading-actions">
               {admin && (
                 <button className="secondary" onClick={() => setForm("pix")}>
-                  <Settings size={16} /> Pix da capela
+                  <Settings size={16} /> Pix e WhatsApp
                 </button>
               )}
               <button className="primary" onClick={() => setForm("contribution")}>
@@ -1668,13 +1692,24 @@ export default function Community({
                     />
                   </label>
                   <label>
-                    Nome do beneficiário
+                    Nome do beneficiário (como aparece no banco)
                     <input
                       name="name"
-                      required
                       maxLength={25}
-                      defaultValue={settings?.pix_name}
+                      defaultValue={settings?.pix_name || ""}
                     />
+                  </label>
+                  <label>
+                    WhatsApp da capela (para receber comprovantes)
+                    <input
+                      name="whatsapp"
+                      inputMode="tel"
+                      placeholder="(44) 99999-9999"
+                      defaultValue={settings?.whatsapp ? settings.whatsapp.slice(2) : ""}
+                    />
+                    <small className="muted">
+                      O fiel abre a conversa com este número direto pelo app.
+                    </small>
                   </label>
                   <label>
                     Cidade

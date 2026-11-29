@@ -221,6 +221,7 @@ function App() {
   const [notices, setNotices] = useState([]);
   // Dízimo do mês do fiel: pago | conferencia | aberto (my_tithe_status, migração 012).
   const [titheStatus, setTitheStatus] = useState(null);
+  const [capelaWa, setCapelaWa] = useState(null);
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -445,6 +446,10 @@ function App() {
         else setNotices(data || []);
       });
     db.rpc("my_tithe_status").then(({ data }) => alive && setTitheStatus(data));
+    db.from("community_settings")
+      .select("whatsapp")
+      .maybeSingle()
+      .then(({ data }) => alive && setCapelaWa(data?.whatsapp || null));
     db.rpc("community_celebrations", { p_from: from, p_to: to }).then(
       ({ data, error }) => {
         if (!alive) return;
@@ -839,6 +844,7 @@ function App() {
                   celebrationsLoading={celebrationsLoading}
                   notices={notices}
                   titheStatus={titheStatus}
+                  capelaWa={capelaWa}
                   push={push}
                   onEnablePush={async () => {
                     if (demo || previewing)
