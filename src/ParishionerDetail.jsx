@@ -12,10 +12,13 @@ import {
   HandHeart,
   CalendarCheck,
   MessageCircle,
+  Save,
+  Settings2,
 } from "lucide-react";
 import { Trend, barPath } from "./StaffDashboard";
 import { monthStatus, monthLabel, waLink, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
+import { TitheReturn } from "./QuickLaunch";
 
 // Ficha do dizimista (Administrador e Agente de Pastoral, web).
 // Somente leitura + atalhos: editar dados, lançar pagamento, agradecer.
@@ -47,8 +50,43 @@ export default function ParishionerDetail({
   proof,
   notify,
   PaymentRow,
+  db,
+  session,
+  guard,
+  onSaved,
 }) {
   const [hover, setHover] = useState(null);
+  const [active, setActive] = useState(person.active !== false);
+  const [saving, setSaving] = useState(false);
+  // Edição direto na ficha: grava no cadastro oficial (parishioners).
+  async function savePerson(e) {
+    e.preventDefault();
+    if (!guard()) return;
+    const f = new FormData(e.currentTarget);
+    const val = (k) => String(f.get(k) ?? "").trim() || null;
+    if (!val("name")) return notify("Informe o nome do dizimista.");
+    setSaving(true);
+    const { data, error } = await db
+      .from("parishioners")
+      .update({
+        name: val("name"),
+        phone: val("phone"),
+        secondary_phone: val("secondary_phone"),
+        email: val("email"),
+        birthday: val("birthday"),
+        address: val("address"),
+        city: val("city"),
+        notes: val("notes"),
+        active,
+      })
+      .eq("id", person.id)
+      .select("id");
+    setSaving(false);
+    if (error) return notify(error.message);
+    if (!data?.length) return notify("O cadastro não foi alterado. Confira sua permissão.");
+    notify("Cadastro atualizado.");
+    onSaved();
+  }
   const mine = useMemo(
     () =>
       payments
@@ -125,11 +163,11 @@ export default function ParishionerDetail({
           </div>
         </div>
         <div className="pd-actions">
-          <button className="secondary" onClick={onEdit}>
-            <Pencil size={16} /> Editar dados
+          <button className="secondary" onClick={onRegister}>
+            <Receipt size={16} /> Vários meses / comprovante
           </button>
-          <button className="primary" onClick={onRegister}>
-            <Receipt size={16} /> Lançar pagamento
+          <button className="secondary" onClick={onEdit} title="Vincular conta do app">
+            <Settings2 size={16} /> Conta no app
           </button>
           {lastConfirmed && (
             <button className="secondary wa" onClick={thank}>
@@ -137,7 +175,42 @@ export default function ParishionerDetail({
             </button>
           )}
         </div>
-        <div className="pd-contact">
+        <div className="pd-edit-grid">
+          <form className="pd-form" key={person.id + (person.updated_at || "")} onSubmit={savePerson}>
+            <b className="tr-title">Dados do cadastro</b>
+            <label className="wide">Nome completo<input name="name" defaultValue={person.name} required maxLength={150} /></label>
+            <label>Celular (com DDD)<input name="phone" defaultValue={person.phone || ""} inputMode="tel" placeholder="(44) 99999-9999" /></label>
+            <label>Outro telefone<input name="secondary_phone" defaultValue={person.secondary_phone || ""} inputMode="tel" /></label>
+            <label>E-mail<input name="email" type="email" defaultValue={person.email || ""} /></label>
+            <label>Nascimento<input name="birthday" type="date" defaultValue={person.birthday || ""} /></label>
+            <label className="wide">Endereço<input name="address" defaultValue={person.address || ""} /></label>
+            <label>Cidade<input name="city" defaultValue={person.city || ""} /></label>
+            <div className="pd-active">
+              <span>Situação</span>
+              <div className="segmented">
+                <button type="button" className={active ? "selected" : ""} onClick={() => setActive(true)}>Ativo</button>
+                <button type="button" className={!active ? "selected" : ""} onClick={() => setActive(false)}>Inativo</button>
+              </div>
+            </div>
+            <label className="wide">Observações<textarea name="notes" rows={2} defaultValue={person.notes || ""} /></label>
+            <button className="primary wide" disabled={saving}>
+              <Save size={17} /> {saving ? "Salvando…" : "Salvar no cadastro"}
+            </button>
+          </form>
+          <div className="pd-return">
+            <TitheReturn
+              inline
+              person={person}
+              payments={payments}
+              db={db}
+              session={session}
+              guard={guard}
+              notify={notify}
+              onSaved={onSaved}
+            />
+          </div>
+        </div>
+        <div className="pd-contact" hidden>
           <span><Phone size={15} /> {person.phone || <em>sem celular — clique em Editar para completar</em>}</span>
           {person.email && <span><Mail size={15} /> {person.email}</span>}
           {(person.address || person.city) && (

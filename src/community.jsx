@@ -3,6 +3,7 @@ import Notifications from "./Notifications";
 import ParishionerImport from "./ParishionerImport";
 import MonthlyLaunch from "./MonthlyLaunch";
 import ParishionerDetail from "./ParishionerDetail";
+import QuickLaunch, { CodeLauncher, TitheReturn } from "./QuickLaunch";
 import React, { useState, useEffect } from "react";
 import {
   Heart,
@@ -23,6 +24,11 @@ import {
   Search,
   UserCheck,
   UserX,
+  UserRound,
+  HandCoins,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   CircleCheck,
   Clock,
   CircleDashed,
@@ -60,6 +66,7 @@ function TitheTag({ status }) {
   );
 }
 const SECTION_LABELS = { Financeiro: "Conferência" };
+const STATUS_ORDER = { aberto: 0, conferencia: 1, pago: 2 };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
@@ -101,6 +108,9 @@ export default function Community({
     [peopleStatus, setPeopleStatus] = useState("Todos"),
     [tithe, setTithe] = useState("Todos"),
     [detailId, setDetailId] = useState(null),
+    [quickId, setQuickId] = useState(null),
+    [returnId, setReturnId] = useState(null),
+    [sort, setSort] = useState({ key: "name", dir: 1 }),
     [showImport, setShowImport] = useState(false),
     [accounts, setAccounts] = useState([]),
     [linkTo, setLinkTo] = useState("");
@@ -110,6 +120,30 @@ export default function Community({
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "");
   const detailPerson = detailId ? people.find((x) => x.id === detailId) : null;
+  const quickPerson = quickId ? people.find((x) => x.id === quickId) : null;
+  const monthPaid = (person) =>
+    payments
+      .filter((x) => x.parishioner_id === person.id && x.kind === "Dízimo" && x.competence === monthNow)
+      .reduce((s, x) => s + Number(x.amount), 0);
+  // Última contribuição: a mais recente entre o app e o relatório da Cúria.
+  const lastOf = (person) => {
+    const app = payments
+      .filter((x) => x.parishioner_id === person.id)
+      .reduce((m, x) => (x.paid_on > m ? x.paid_on : m), "");
+    const legacy = person.legacy_last_contribution || "";
+    return app > legacy ? app : legacy;
+  };
+  const Sortable = ({ k, children }) => (
+    <th aria-sort={sort.key === k ? (sort.dir > 0 ? "ascending" : "descending") : "none"}>
+      <button
+        className={"th-sort" + (sort.key === k ? " on" : "")}
+        onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : 1 }))}
+      >
+        {children}
+        {sort.key === k ? (sort.dir > 0 ? <ArrowUp size={13} /> : <ArrowDown size={13} />) : <ArrowUpDown size={13} />}
+      </button>
+    </th>
+  );
   const statusOf = (person) => monthStatus(payments, person.id, monthNow);
   const visiblePeople = people
     .filter((p) =>
@@ -131,7 +165,16 @@ export default function Community({
           .join(" "),
       ).includes(q);
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    .sort((a, b) => {
+      const by = {
+        code: () => (Number(a.external_code) || 1e9) - (Number(b.external_code) || 1e9),
+        status: () => STATUS_ORDER[statusOf(a)] - STATUS_ORDER[statusOf(b)],
+        month: () => monthPaid(a) - monthPaid(b),
+        last: () => (lastOf(a) || "").localeCompare(lastOf(b) || ""),
+        active: () => Number(a.active === false) - Number(b.active === false),
+      }[sort.key];
+      return (by ? by() * sort.dir : 0) || a.name.localeCompare(b.name, "pt-BR") * (sort.key === "name" ? sort.dir : 1);
+    });
   function openPerson(p = null) {
     setEditing(p);
     setLinkTo(p?.linked_user_id || "");
@@ -548,8 +591,8 @@ export default function Community({
               Dizimistas<span className="greeting-dot">.</span>
             </h1>
             <p>
-              Clique no nome do dizimista para abrir a ficha com histórico,
-              gráficos e edição.
+              Botão verde: devolução do dízimo do mês (só o valor). Nome: ficha para
+              editar o cadastro, devolver e ver o histórico. Número: vários meses e comprovante.
             </p>
           </div>
         </section>
@@ -976,20 +1019,61 @@ export default function Community({
           </small>
         </section>
       )}
+      {returnId && finance && people.find((x) => x.id === returnId) && (
+        <TitheReturn
+          key={returnId}
+          person={people.find((x) => x.id === returnId)}
+          payments={payments}
+          db={db}
+          session={session}
+          guard={guard}
+          notify={notify}
+          onSaved={load}
+          onClose={() => setReturnId(null)}
+        />
+      )}
+      {quickPerson && finance && (
+        <QuickLaunch
+          key={quickPerson.id}
+          person={quickPerson}
+          payments={payments}
+          db={db}
+          session={session}
+          guard={guard}
+          notify={notify}
+          onClose={() => setQuickId(null)}
+          onSaved={load}
+          onOpenDetail={
+            peopleOnly
+              ? () => {
+                  setQuickId(null);
+                  setDetailId(quickPerson.id);
+                }
+              : null
+          }
+        />
+      )}
       {section === "Dizimistas" && detailPerson && (
         <ParishionerDetail
           person={detailPerson}
           payments={payments}
           onBack={() => setDetailId(null)}
           onEdit={() => openPerson(detailPerson)}
-          onRegister={() => registerFor(detailPerson)}
+          onRegister={() => setQuickId(detailPerson.id)}
           proof={proof}
           notify={notify}
           PaymentRow={Payment}
+          db={db}
+          session={session}
+          guard={guard}
+          onSaved={load}
         />
       )}
       {section === "Dizimistas" && !detailPerson && (
         <>
+          {finance && (
+            <CodeLauncher people={people.filter((x) => x.active !== false)} onPick={(p) => setQuickId(p.id)} />
+          )}
           <div className="people-toolbar">
             <label className="search people-search">
               <Search size={18} />
@@ -1072,26 +1156,38 @@ export default function Community({
               <table className="people-table">
                 <thead>
                   <tr>
-                    <th>Código</th>
-                    <th>Nome</th>
+                    <Sortable k="code">Nº</Sortable>
+                    <Sortable k="name">Nome</Sortable>
+                    {finance && <th>Devolução</th>}
                     <th>Celular / telefone</th>
                     <th>Nascimento</th>
                     <th>Endereço</th>
-                    <th>Dízimo {monthLabel(monthNow).split("/")[0]}</th>
-                    <th>Últ. contribuição</th>
-                    <th>Situação</th>
-                    <th aria-label="Ações" />
+                    <Sortable k="status">Dízimo {monthLabel(monthNow).split("/")[0]}</Sortable>
+                    <Sortable k="last">Últ. contribuição</Sortable>
+                    <Sortable k="active">Situação</Sortable>
                   </tr>
                 </thead>
                 <tbody>
                   {visiblePeople.map((p) => (
                     <tr key={p.id}>
-                      <td className="code">{p.external_code || "—"}</td>
+                      <td className="code">
+                        {finance ? (
+                          <button
+                            className="code-link"
+                            onClick={() => setQuickId(p.id)}
+                            title="Lançar dízimo deste dizimista"
+                          >
+                            {p.external_code || "—"}
+                          </button>
+                        ) : (
+                          p.external_code || "—"
+                        )}
+                      </td>
                       <td>
                         <button
                           className="person-link"
-                          onClick={() => setDetailId(p.id)}
-                          title="Abrir ficha e histórico"
+                          onClick={() => (finance ? setDetailId(p.id) : openPerson(p))}
+                          title="Abrir ficha: editar cadastro, devolução e histórico"
                         >
                           {p.name}
                         </button>
@@ -1100,6 +1196,28 @@ export default function Community({
                           <small className="linked">● Conta no app vinculada</small>
                         )}
                       </td>
+                      {finance && (
+                        <td className="row-actions">
+                          {statusOf(p) === "aberto" ? (
+                            <button
+                              className="return-btn pulse-green"
+                              onClick={() => setReturnId(p.id)}
+                              aria-label={`Registrar devolução do dízimo de ${p.name}`}
+                              title="Registrar devolução do dízimo (só o valor)"
+                            >
+                              <HandCoins size={18} /> Devolver dízimo
+                            </button>
+                          ) : (
+                            <button
+                              className="return-done"
+                              onClick={() => setReturnId(p.id)}
+                              title="Já registrado neste mês. Clique para lançar um valor a mais."
+                            >
+                              <CircleCheck size={16} /> {money(monthPaid(p))}
+                            </button>
+                          )}
+                        </td>
+                      )}
                       <td>
                         {p.phone || <span className="empty-cell">—</span>}
                         {p.secondary_phone && <small>{p.secondary_phone}</small>}
@@ -1111,36 +1229,15 @@ export default function Community({
                       </td>
                       <td>
                         <TitheTag status={statusOf(p)} />
+                        {monthPaid(p) > 0 && <small>{money(monthPaid(p))}</small>}
                       </td>
                       <td>
-                        {p.legacy_last_contribution
-                          ? br(p.legacy_last_contribution)
-                          : <span className="empty-cell">—</span>}
+                        {lastOf(p) ? br(lastOf(p)) : <span className="empty-cell">—</span>}
                       </td>
                       <td>
                         <span className={"tag " + (p.active === false ? "off" : "on")}>
                           {p.active === false ? "Inativo" : "Ativo"}
                         </span>
-                      </td>
-                      <td className="row-actions">
-                        {finance && (
-                          <button
-                            className="icon-btn"
-                            onClick={() => registerFor(p)}
-                            aria-label={`Lançar pagamento de ${p.name}`}
-                            title="Lançar pagamento (comprovante do WhatsApp)"
-                          >
-                            <Receipt size={16} />
-                          </button>
-                        )}
-                        <button
-                          className="icon-btn edit-person"
-                          onClick={() => openPerson(p)}
-                          aria-label={`Editar ${p.name}`}
-                          title="Editar"
-                        >
-                          <Pencil size={16} />
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1166,6 +1263,7 @@ export default function Community({
       )}
       {section === "Lançar por mês" && finance && (
         <MonthlyLaunch
+          onQuick={(p) => setQuickId(p.id)}
           db={db}
           session={session}
           people={people}

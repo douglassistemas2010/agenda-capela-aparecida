@@ -193,7 +193,8 @@ function App() {
     [profile, setProfile] = useState(null),
     [events, setEvents] = useState(configured ? [] : demoEvents),
     [tab, setTab] = useState("Início"),
-    [view, setView] = useState("Semana"),
+    [view, setView] = useState("Mês"),
+    [dayPick, setDayPick] = useState(null),
     [date, setDate] = useState(now),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("Todos"),
@@ -239,7 +240,7 @@ function App() {
       ? ["Início", "Comunidade"]
       : effectiveRole === "admin"
         ? ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
-        : ["Início", "Financeiro", "Dizimistas", "Comunicação"];
+        : ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda"];
   useEffect(() => {
     if (effectiveRole && !allowedTabs.includes(tab)) setTab("Início");
   }, [effectiveRole, tab]);
@@ -281,7 +282,7 @@ function App() {
   const notify = (m) => setToast(m);
   async function load(role = profile?.role) {
     if (!db) return;
-    if (role !== "admin") {
+    if (!canOrganize(role)) {
       setEvents([]);
       setLoading(false);
       return;
@@ -470,13 +471,14 @@ function App() {
       "noopener,noreferrer",
     );
   }
-  function newEvent() {
+  function newEvent(day) {
     if (!demo && !canWrite)
       return notify("Seu perfil permite apenas consultar a agenda.");
+    setDayPick(null);
     setModal({
       kind: "event",
       event: {
-        date: dateKey(date),
+        date: dateKey(day instanceof Date ? day : date),
         start_time: "09:00",
         end_time: "10:00",
         type: "Casamento",
@@ -600,12 +602,8 @@ function App() {
             ["Financeiro", Wallet],
             ...(web ? [["Dizimistas", Contact]] : []),
             ["Comunicação", Megaphone],
-            ...(effectiveRole === "admin"
-              ? [
-                  ["Agenda", CalendarDays],
-                  ["Pessoas", UserCog],
-                ]
-              : []),
+            ["Agenda", CalendarDays],
+            ...(effectiveRole === "admin" ? [["Pessoas", UserCog]] : []),
           ]
       ).map(([t, I]) => (
         <button
@@ -867,12 +865,12 @@ function App() {
                     role={effectiveRole}
                     name={demo ? owner.name : name}
                     notify={notify}
-                    events={effectiveRole === "admin" ? (demo ? demoEvents : events) : []}
+                    events={demo ? demoEvents : events}
                     onNavigate={setTab}
                     web={window.matchMedia("(min-width: 701px)").matches}
                   />
               )}
-              {tab === "Agenda" && effectiveRole === "admin" && (
+              {tab === "Agenda" && ["admin", "agente_pastoral"].includes(effectiveRole) && (
                 <>
                   <section className="page-heading">
                     <div>
@@ -888,6 +886,11 @@ function App() {
                       </button>
                     )}
                   </section>
+                  <AgendaSummary
+                    events={events.filter((e) => e.status !== "Cancelado")}
+                    open={(e) => setModal({ kind: "detail", event: e })}
+                    pickDay={(d) => setDayPick(d)}
+                  />
                   <section className="agenda-panel">
                     <div className="agenda-toolbar">
                       <div className="date-controls">
@@ -964,10 +967,7 @@ function App() {
                         date={date}
                         events={filtered}
                         pick={(e) => setModal({ kind: "detail", event: e })}
-                        pickDate={(d) => {
-                          setDate(d);
-                          setView("Dia");
-                        }}
+                        pickDate={(d) => setDayPick(d)}
                       />
                     ) : (
                       <div className="agenda-days">
@@ -1194,13 +1194,70 @@ function App() {
       {(demo || (session && profile?.approved)) && (
       <nav className="bottom-nav">
         <Nav />
-        {effectiveRole === "admin" && tab === "Agenda" && (
+        {["admin", "agente_pastoral"].includes(effectiveRole) && tab === "Agenda" && (
           <button className="nav-fab" aria-label="Nova reserva" onClick={newEvent}>
             <Plus size={22} />
             <span>Reservar</span>
           </button>
         )}
       </nav>
+      )}
+      {dayPick && (
+        <div className="modal-backdrop" onClick={() => setDayPick(null)}>
+          <section
+            className="modal day-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={"Dia " + fmt(dayPick, { day: "numeric", month: "long" })}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="close icon-btn" aria-label="Fechar" onClick={() => setDayPick(null)}>
+              <X />
+            </button>
+            <p className="eyebrow">{fmt(dayPick, { weekday: "long" })}</p>
+            <h2>{fmt(dayPick, { day: "numeric", month: "long", year: "numeric" })}</h2>
+            <div className="day-sheet-list">
+              {events
+                .filter((e) => e.date === dateKey(dayPick) && e.status !== "Cancelado")
+                .sort((a, b) => a.start_time.localeCompare(b.start_time))
+                .map((e) => (
+                  <button
+                    key={e.id}
+                    className={"day-sheet-item " + e.type.toLowerCase()}
+                    onClick={() => {
+                      setDayPick(null);
+                      setModal({ kind: "detail", event: e });
+                    }}
+                  >
+                    <time>{e.start_time.slice(0, 5)}</time>
+                    <span>
+                      <b>{e.title}</b>
+                      <small>{e.type}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              {!events.some((e) => e.date === dateKey(dayPick) && e.status !== "Cancelado") && (
+                <p className="muted">Nada marcado neste dia.</p>
+              )}
+            </div>
+            {dateKey(dayPick) >= dateKey(now) && (
+              <button className="primary full big" onClick={() => newEvent(dayPick)}>
+                <Plus size={19} /> Criar evento neste dia
+              </button>
+            )}
+            <button
+              className="secondary full"
+              onClick={() => {
+                setDate(dayPick);
+                setView("Dia");
+                setDayPick(null);
+              }}
+            >
+              Ver o dia na agenda
+            </button>
+          </section>
+        </div>
       )}
       {appFrame && analysis && !embed && (
         <div className="app-frame-backdrop" onClick={() => setAppFrame(false)}>
@@ -1767,6 +1824,54 @@ function MiniCalendar({ date, setDate, events, onPick }) {
     </div>
   );
 }
+// Resumo de hoje e dos próximos 7 dias (Adm e Pastoral).
+function AgendaSummary({ events, open, pickDay }) {
+  const today = dateKey(now);
+  const end = new Date(now);
+  end.setDate(end.getDate() + 6);
+  const week = events
+    .filter((e) => e.date >= today && e.date <= dateKey(end))
+    .sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
+  const todays = week.filter((e) => e.date === today);
+  const rest = week.filter((e) => e.date !== today);
+  const Item = ({ e, showDay }) => (
+    <button className={"sum-item " + e.type.toLowerCase()} onClick={() => open(e)}>
+      <time>
+        {showDay && <small>{fmt(parseDay(e.date), { weekday: "short", day: "2-digit" }).replace(".", "")}</small>}
+        {e.start_time.slice(0, 5)}
+      </time>
+      <span>
+        <b>{e.title}</b>
+        <small>{e.type}</small>
+      </span>
+    </button>
+  );
+  return (
+    <div className="agenda-summary">
+      <section className="sum-card sum-today">
+        <header>
+          <b>Hoje</b>
+          <small>{fmt(now, { weekday: "long", day: "numeric", month: "long" })}</small>
+        </header>
+        {todays.map((e) => <Item key={e.id} e={e} />)}
+        {!todays.length && (
+          <button className="sum-empty" onClick={() => pickDay(new Date(now))}>
+            Nada marcado hoje · toque para criar
+          </button>
+        )}
+      </section>
+      <section className="sum-card">
+        <header>
+          <b>Próximos 7 dias</b>
+          <small>{rest.length} evento{rest.length === 1 ? "" : "s"}</small>
+        </header>
+        {rest.slice(0, 5).map((e) => <Item key={e.id} e={e} showDay />)}
+        {rest.length > 5 && <small className="muted">e mais {rest.length - 5} no calendário abaixo</small>}
+        {!rest.length && <p className="muted">Semana livre.</p>}
+      </section>
+    </div>
+  );
+}
 function MonthGrid({ date, events, pick, pickDate }) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
   return (
@@ -1802,10 +1907,15 @@ function MonthGrid({ date, events, pick, pickDate }) {
                 (d.getMonth() !== date.getMonth() ? "outside" : "")
               }
               key={i}
+              onClick={() => pickDate(d)}
             >
               <button
                 className={dateKey(d) === dateKey(now) ? "today" : ""}
-                onClick={() => pickDate(d)}
+                aria-label={"Abrir dia " + d.getDate()}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  pickDate(d);
+                }}
               >
                 {d.getDate()}
               </button>
@@ -1815,7 +1925,10 @@ function MonthGrid({ date, events, pick, pickDate }) {
                   <button
                     key={e.id}
                     className={"month-event " + e.type.toLowerCase()}
-                    onClick={() => pick(e)}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      pick(e);
+                    }}
                   >
                     <span>{e.start_time.slice(0, 5)}</span> {e.title}
                   </button>

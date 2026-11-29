@@ -370,7 +370,7 @@ export default function StaffDashboard({
           </button>
         </section>
 
-        {role === "admin" && (
+        {(role === "admin" || role === "agente_pastoral") && (
           <section className="white-card">
             <h2><CalendarDays size={18} /> Próximas reservas</h2>
             {upcoming.map((e) => (

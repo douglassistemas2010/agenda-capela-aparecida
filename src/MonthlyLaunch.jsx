@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Save, CheckCheck, CircleCheck, Clock } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthStatus, monthLabel } from "./whatsapp";
+import { CodeLauncher } from "./QuickLaunch";
 
 // Lançamento do dízimo por mês (Administrador e Agente de Pastoral, web e app).
 // A equipe escolhe o mês, digita o valor de cada dizimista e salva tudo de uma vez.
@@ -31,6 +32,7 @@ export default function MonthlyLaunch({
   guard,
   onSaved,
   canConfirm,
+  onQuick,
 }) {
   const current = today().slice(0, 7);
   const [comp, setComp] = useState(current);
@@ -122,6 +124,7 @@ export default function MonthlyLaunch({
 
   return (
     <section className="white-card launch">
+      <CodeLauncher people={people.filter((p) => p.active !== false)} onPick={onQuick} />
       <div className="launch-head">
         <div className="month-switch" aria-label="Mês de competência">
           <button className="icon-btn" onClick={() => changeMonth(-1)} aria-label="Mês anterior">
@@ -162,10 +165,10 @@ export default function MonthlyLaunch({
       <div className="launch-list">
         {rows.map(({ p, status, paid, last }) => (
           <div className={"launch-row " + status} key={p.id}>
-            <div className="launch-name">
+            <button className="launch-name" onClick={() => onQuick(p)} title="Abrir lançamento rápido (vários meses, comprovante)">
               <b>{p.name}</b>
-              {p.external_code && <small>Cód. {p.external_code}</small>}
-            </div>
+              {p.external_code && <small>Nº {p.external_code}</small>}
+            </button>
             {status === "aberto" ? (
               <div className="launch-input">
                 {last != null && !values[p.id] && (

@@ -746,6 +746,14 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await as('admin', () => db.query(`update contributions set status='Confirmado' where id = any($1)`,[ids2]));
       assert.equal((await db.query(`select count(*)::int n from contributions where id = any($1) and status='Confirmado'`,[ids2])).rows[0].n, 2);
     });
+    await t.test('Agenda volta para Adm e Pastoral; fiel continua sem acesso', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/015_agenda_adm_pastoral.sql', import.meta.url),'utf8'));
+      const n = async (who) => (await as(who, () => db.query('select count(*)::int n from events'))).rows[0].n;
+      assert.ok(await n('pastoral') > 0);
+      assert.equal(await n('econ'), 0);
+      await as('pastoral', () => db.query(`insert into events(title,type,date,start_time,end_time,created_by) values('Reunião','Encontro','2030-06-01','19:00','20:00',$1)`,[ids.pastoral]));
+      await assert.rejects(() => as('econ', () => db.query(`insert into events(title,type,date,start_time,end_time,created_by) values('X','Missa','2030-06-02','10:00','11:00',$1)`,[ids.econ])), /row-level security/);
+    });
   } finally {
     await db.close();
   }

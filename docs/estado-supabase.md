@@ -110,3 +110,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Financeiro (Adm e Pastoral, web e app) ganhou **Lançar por mês** (src/MonthlyLaunch.jsx): escolhe o mês (setas), lista os ativos em aberto, digita valores (atalho "= último valor"), data única, salva em lote como Pendente. Administrador vê "Confirmar N pendentes" do mês. Pastoral abre direto nessa aba; Administrador abre em "Conferência".
 - Sem migração: a Pastoral já podia lançar vinculado ao cadastro (has_role mapeia agente_pastoral -> pastoral_dizimo); confirmar segue só Administrador. Teste de banco cobre o lote.
 - **Ficha do dizimista** (src/ParishionerDetail.jsx): clique no nome em Dizimistas. Dados e contato, Editar dados, Lançar pagamento, Agradecer (WhatsApp), KPIs por tipo (mês atual x anterior, 12 meses, média), fidelidade ao dízimo (x de 12 meses), gráfico 12 meses empilhado (Dízimo azul, Oferta dourado, Contribuição roxo — paleta validada), comparativo de 6 meses e histórico. Inclui pagamentos do cadastro e da conta vinculada.
+
+## Devolução do dízimo, lançamento por número, agenda em modo mês — 29/11/2026
+
+- **Dizimistas** (Adm e Pastoral): coluna "Devolução" logo após o nome, com botão verde pulsando "Devolver dízimo" (só o valor; mês vigente; data de hoje; entra Pendente). Pago/lançado vira selo verde com o valor. Cabeçalhos ordenáveis (Nº, Nome, Dízimo do mês, Últ. contribuição, Situação). Coluna do mês mostra o valor; "Últ. contribuição" considera app + relatório da Cúria.
+- **Nome** abre a ficha **editável** (salva em parishioners) com caixa "Devolução do dízimo" ao lado; "Conta no app" abre o formulário de vínculo. **Número** abre o lançamento completo (vários meses em aberto, tipo, data, comprovante).
+- Caixa **"Lançar por número do envelope ou nome"** (Dizimistas e Financeiro > Lançar por mês): número + Enter abre o lançamento.
+- **Agenda** volta para Adm **e** Pastoral (migração **015**, aplicada e conferida): abre em modo Mês, resumo "Hoje" e "Próximos 7 dias", clicar no dia abre janela com os eventos e "Criar evento neste dia" (hoje/futuro).
