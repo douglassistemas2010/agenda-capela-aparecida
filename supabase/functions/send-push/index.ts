@@ -128,8 +128,9 @@ async function dispatch(service: any, id: string) {
       !p ||
       p.status !== "Confirmado" ||
       target !== campaign.recipient_id ||
-      p.kind !==
-        (campaign.category === "recebimento_dizimo" ? "Dízimo" : "Oferta")
+      !(campaign.category === "recebimento_dizimo"
+        ? p.kind === "Dízimo"
+        : ["Oferta", "Contribuição"].includes(p.kind))
     )
       return cancel(
         "O pagamento ou o vínculo foi alterado. Revise antes de criar outro aviso",
@@ -141,7 +142,12 @@ async function dispatch(service: any, id: string) {
     .eq("profiles.approved", true);
   if (campaign.audience === "pessoa")
     query = query.eq("user_id", campaign.recipient_id);
-  else if (campaign.audience !== "todos")
+  else if (campaign.audience === "dizimo_pendente") {
+    // Só Dizimistas sem dízimo lançado no mês vigente (calculado no banco).
+    const { data: open, error: openError } = await service.rpc("tithe_pending_users");
+    if (openError) throw openError;
+    query = query.in("user_id", (open || []).map((r: any) => r.tithe_pending_users ?? r));
+  } else if (campaign.audience !== "todos")
     query = query.eq("profiles.role", campaign.audience);
   const { data: candidates, error: subError } = await query;
   if (subError) throw subError;

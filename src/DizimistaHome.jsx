@@ -9,6 +9,8 @@ import {
   Bell,
   Tag,
   Clock,
+  CircleCheck,
+  CalendarClock,
 } from "lucide-react";
 import { parseDay } from "./domain";
 
@@ -48,7 +50,9 @@ export default function DizimistaHome({
   celebrations = [],
   celebrationsLoading,
   notices = [],
+  titheStatus,
 }) {
+  const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const [filter, setFilter] = useState("Tudo");
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -67,6 +71,45 @@ export default function DizimistaHome({
         <h1>Olá, {name.trim().split(" ")[0]}</h1>
         <p>Que a fé faça parte do seu dia.</p>
       </section>
+      {titheStatus === "aberto" && (
+        <section className="tithe-reminder" role="status">
+          <i>
+            <CalendarClock size={20} />
+          </i>
+          <div>
+            <b>Lembrete: seu dízimo de {month}</b>
+            <span>
+              Ainda não encontramos sua contribuição deste mês. Se já pagou,
+              envie o comprovante para conferirmos.
+            </span>
+          </div>
+          <button className="bento-pill small" onClick={onContribute}>
+            <Heart size={15} /> Contribuir
+          </button>
+        </section>
+      )}
+      {titheStatus === "conferencia" && (
+        <section className="tithe-reminder ok wait" role="status">
+          <i>
+            <Clock size={20} />
+          </i>
+          <div>
+            <b>Dízimo de {month} recebido</b>
+            <span>Estamos conferindo. Obrigado pela sua generosidade!</span>
+          </div>
+        </section>
+      )}
+      {titheStatus === "pago" && (
+        <section className="tithe-reminder ok" role="status">
+          <i>
+            <CircleCheck size={20} />
+          </i>
+          <div>
+            <b>Dízimo de {month} em dia</b>
+            <span>Deus abençoe você e sua família. Obrigado!</span>
+          </div>
+        </section>
+      )}
       <div className="bento">
         <section className="bento-tile bento-hero">
           <span className="bento-kicker">DÍZIMO · OFERTA · CONTRIBUIÇÃO</span>

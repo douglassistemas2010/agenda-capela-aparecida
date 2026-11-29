@@ -61,6 +61,11 @@ const db = configured
   : null;
 const now = new Date();
 const fmt = (d, opts) => d.toLocaleDateString("pt-BR", opts);
+// "Segunda-feira" (só a primeira letra maiúscula).
+const weekdayName = (d) => {
+  const w = fmt(d, { weekday: "long" });
+  return w[0].toUpperCase() + w.slice(1);
+};
 const money = (n) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const types = [
@@ -207,6 +212,8 @@ function App() {
   const [celebrationsLoading, setCelebrationsLoading] = useState(false);
   // Mural do fiel na página inicial: somente leitura (RLS announcements_read).
   const [notices, setNotices] = useState([]);
+  // Dízimo do mês do fiel: pago | conferencia | aberto (my_tithe_status, migração 012).
+  const [titheStatus, setTitheStatus] = useState(null);
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -389,6 +396,7 @@ function App() {
           })),
       );
       setNotices(demoNotices);
+      setTitheStatus("aberto");
       return;
     }
     if (!db || !profile?.approved) return;
@@ -403,6 +411,7 @@ function App() {
         if (error) notify("Não foi possível carregar os avisos.");
         else setNotices(data || []);
       });
+    db.rpc("my_tithe_status").then(({ data }) => alive && setTitheStatus(data));
     db.rpc("community_celebrations", { p_from: from, p_to: to }).then(
       ({ data, error }) => {
         if (!alive) return;
@@ -792,6 +801,7 @@ function App() {
                   celebrations={celebrations}
                   celebrationsLoading={celebrationsLoading}
                   notices={notices}
+                  titheStatus={titheStatus}
                   onContribute={() => {
                     setCommunityEntry("Contribuir");
                     setTab("Comunidade");
@@ -1172,7 +1182,13 @@ function App() {
                               (e) => e.date === dateKey(d),
                             );
                             return (
-                              <section className="day-group" key={i}>
+                              <section
+                                className={
+                                  "day-group day-row" +
+                                  (items.length ? "" : " is-free")
+                                }
+                                key={i}
+                              >
                                 <div
                                   className={
                                     "day-label " +
@@ -1181,25 +1197,34 @@ function App() {
                                       : "")
                                   }
                                 >
-                                  <b>{fmt(d, { day: "2-digit" })}</b>
-                                  <span>
-                                    {fmt(d, { weekday: "long" })}
+                                  <span className="day-num">
+                                    <b>{fmt(d, { day: "2-digit" })}</b>
+                                    <small>
+                                      {fmt(d, { month: "short" }).replace(".", "")}
+                                    </small>
+                                  </span>
+                                  <span className="day-name">
+                                    {weekdayName(d)}
                                     {dateKey(d) === dateKey(now) && (
-                                      <small>Hoje</small>
+                                      <em className="day-today">Hoje</em>
                                     )}
                                   </span>
-                                </div>
-                                <div>
                                   {items.length ? (
-                                    items.map((e) => (
-                                      <EventCard key={e.id} event={e} />
-                                    ))
+                                    <span className="day-count">
+                                      {items.length}{" "}
+                                      {items.length === 1 ? "reserva" : "reservas"}
+                                    </span>
                                   ) : (
-                                    <p className="free-slot">
-                                      Livre para reservas
-                                    </p>
+                                    <span className="free-slot">Livre</span>
                                   )}
                                 </div>
+                                {items.length > 0 && (
+                                  <div className="day-events">
+                                    {items.map((e) => (
+                                      <EventCard key={e.id} event={e} />
+                                    ))}
+                                  </div>
+                                )}
                               </section>
                             );
                           },

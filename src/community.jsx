@@ -135,6 +135,44 @@ export default function Community({
     setPersonActive(p ? p.active !== false : true);
     setForm("person");
   }
+  async function remindOpen() {
+    if (!guard()) return;
+    if (
+      !window.confirm(
+        "Enviar notificação de lembrete do dízimo de " +
+          monthLabel(monthNow) +
+          " só para os dizimistas com conta no app que ainda não contribuíram?",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const { data, error } = await db.rpc("queue_notification", {
+        p_category: "lembrete_dizimo",
+        p_title: "Lembrete do dízimo de " + monthLabel(monthNow).split("/")[0],
+        p_body:
+          "Ainda não encontramos seu dízimo deste mês. Contribua pelo app via Pix. Se já pagou, envie o comprovante. Obrigado!",
+        p_audience: "dizimo_pendente",
+        p_recipient: null,
+        p_contribution: null,
+        p_scheduled_at: null,
+        p_request_id: crypto.randomUUID(),
+      });
+      if (error) throw error;
+      const sent = await db.functions.invoke("send-push", {
+        body: { campaign_id: data },
+      });
+      notify(
+        sent.error
+          ? "Lembrete salvo na fila; o serviço de envio não respondeu."
+          : "Lembrete enviado. Veja aceites em Comunidade > Notificações.",
+      );
+    } catch (e) {
+      notify(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   function registerFor(person) {
     setPersonId(person?.id || "");
     setGiving("Dízimo");
@@ -965,6 +1003,16 @@ export default function Community({
                 </button>
               ))}
             </div>
+            {canNotify(profile?.role, "lembrete_dizimo") && (
+              <button
+                className="secondary small"
+                disabled={busy}
+                onClick={remindOpen}
+                title="Notificação push só para quem está em aberto"
+              >
+                <Bell size={15} /> Lembrar quem está em aberto
+              </button>
+            )}
           </div>
           <p className="people-count">
             {visiblePeople.length === people.length

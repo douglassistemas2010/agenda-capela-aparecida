@@ -85,3 +85,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Agente de Pastoral já tinha acesso: has_role mapeia agente_pastoral -> pastoral_dizimo. Confirmar pagamento continua só Administrador.
 - **Migração 011** (receipts_read_linked: fiel abre o comprovante dos próprios pagamentos lançados pela equipe) aplicada e conferida no banco real.
 - Fase 2 (automação via WhatsApp Cloud API da Meta: webhook recebe comprovante -> Edge Function -> pagamento pendente + agradecimento automático) aguardando decisões do Douglas: número, conta Meta.
+
+## Lembrete do dízimo + agenda alinhada — 29/11/2026
+
+- Início do fiel: aviso "Lembrete: seu dízimo de <mês>" enquanto não há dízimo lançado no mês; vira "recebido, em conferência" ou "em dia" (RPC `my_tithe_status`).
+- Dizimistas (equipe): botão "Lembrar quem está em aberto" -> notificação push `lembrete_dizimo` com público `dizimo_pendente` (só Dizimistas aprovados sem dízimo no mês; lista calculada por `tithe_pending_users`, exclusiva do service_role). Também disponível como público na Central de notificações.
+- send-push: público `dizimo_pendente` + aviso de recebimento aceita Oferta e Contribuição. **Publicação da função pendente de autorização do Douglas** (CLI exige --yes).
+- **Migração 012** aplicada e conferida no banco real (competência 2026-11; authenticated não executa tithe_pending_users).
+- Agenda (Dia/Semana): linhas com caixa de data fixa, dia da semana alinhado e etiqueta Livre / N reservas.
+- Lembrete push automático mensal (ex.: dia 10) exige ativar pg_cron + segredo no Vault — não ativado.

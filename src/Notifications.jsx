@@ -36,6 +36,7 @@ const statusLabels = {
 const audienceLabels = {
   todos: "Todos os inscritos",
   pessoa: "Uma pessoa",
+  dizimo_pendente: "Dizimistas com dízimo do mês em aberto",
   ...roles,
 };
 const icons = {

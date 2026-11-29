@@ -701,6 +701,22 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       const seen = (await as('econ', () => db.query("select name from storage.objects where bucket_id='receipts'"))).rows.map(r=>r.name);
       assert.deepEqual(seen, [`${ids.admin}/wa-a.jpg`]);
     });
+    await t.test('Lembrete do dízimo do mês: situação do fiel e público em aberto', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/012_lembrete_dizimo_mes.sql', import.meta.url),'utf8'));
+      const status = async () => (await as('econ', () => db.query('select my_tithe_status() s'))).rows[0].s;
+      const pending = async () => (await as('admin', () => db.query('select * from tithe_pending_users() u'), 'service_role')).rows.map(r=>r.u);
+      assert.equal(await status(), 'aberto');
+      assert.ok((await pending()).includes(ids.econ));
+      await assert.rejects(() => as('econ', () => db.query('select * from tithe_pending_users()')), /permission denied/);
+      const [pa] = (await db.query('select id from parishioners where linked_user_id=$1',[ids.econ])).rows;
+      const [c] = (await db.query(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id)
+        values('Dízimo',60,current_date,current_competence(),$1,$2) returning id`,[pa.id, ids.admin])).rows;
+      assert.equal(await status(), 'conferencia');
+      assert.ok(!(await pending()).includes(ids.econ));
+      await db.query("update contributions set status='Confirmado' where id=$1",[c.id]);
+      assert.equal(await status(), 'pago');
+      await db.query("insert into notification_campaigns(request_id,category,title,body,audience,created_by,creator_name) values(gen_random_uuid(),'lembrete_dizimo','t','b','dizimo_pendente',$1,'Adm')",[ids.admin]);
+    });
   } finally {
     await db.close();
   }
