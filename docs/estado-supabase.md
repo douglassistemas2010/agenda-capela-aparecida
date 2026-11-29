@@ -104,3 +104,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Fiel**: letras 12,5% maiores; botões grandes "Pagar Dízimo" (pulsa; respeita "reduzir movimento") e "Fazer Oferta"; pagamento em 3 passos (copiar chave, pagar no banco, enviar comprovante); menu sempre com nome escrito.
 - Pix da capela (configuração) foi para Financeiro (Administrador).
 - Bugs corrigidos: estilo global de header vazando nos avisos; "do seu oferta"; textos que falavam em "agenda" para o fiel; pastoral carregava eventos sem precisar.
+
+## Lançar por mês + ficha do dizimista — 29/11/2026
+
+- Financeiro (Adm e Pastoral, web e app) ganhou **Lançar por mês** (src/MonthlyLaunch.jsx): escolhe o mês (setas), lista os ativos em aberto, digita valores (atalho "= último valor"), data única, salva em lote como Pendente. Administrador vê "Confirmar N pendentes" do mês. Pastoral abre direto nessa aba; Administrador abre em "Conferência".
+- Sem migração: a Pastoral já podia lançar vinculado ao cadastro (has_role mapeia agente_pastoral -> pastoral_dizimo); confirmar segue só Administrador. Teste de banco cobre o lote.
+- **Ficha do dizimista** (src/ParishionerDetail.jsx): clique no nome em Dizimistas. Dados e contato, Editar dados, Lançar pagamento, Agradecer (WhatsApp), KPIs por tipo (mês atual x anterior, 12 meses, média), fidelidade ao dízimo (x de 12 meses), gráfico 12 meses empilhado (Dízimo azul, Oferta dourado, Contribuição roxo — paleta validada), comparativo de 6 meses e histórico. Inclui pagamentos do cadastro e da conta vinculada.

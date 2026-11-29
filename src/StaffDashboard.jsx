@@ -392,13 +392,13 @@ export default function StaffDashboard({
   );
 }
 
-function barPath(x, top, w, h, r) {
+export function barPath(x, top, w, h, r) {
   if (h <= 0) return "";
   const rr = Math.min(r, h, w / 2);
   return `M${x},${top + h}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + w - rr}Q${x + w},${top} ${x + w},${top + rr}V${top + h}Z`;
 }
 
-function Trend({ value, versus, compact }) {
+export function Trend({ value, versus, compact }) {
   if (value == null)
     return <span className="trend flat"><Minus size={14} /> {compact ? "—" : "sem base de comparação"}</span>;
   const pct = Math.round(Math.abs(value) * 100);

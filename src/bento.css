@@ -1667,3 +1667,76 @@ html.large-text { font-size: 112.5%; }
   .trend { white-space: normal; }
 }
 .feed-notice header { min-height: 0; margin: 0 0 8px; }
+
+/* Lançar dízimos por mês (Adm/Pastoral) — 29/11/2026 */
+.launch { display: grid; gap: 14px; }
+.launch-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.month-switch { display: inline-flex; align-items: center; gap: 6px; background: var(--bt-blue-soft); border-radius: 999px; padding: 4px; }
+.month-switch b { min-width: 140px; text-align: center; color: var(--bt-navy); font-size: 1.05rem; text-transform: capitalize; }
+.month-switch .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: #fff; }
+.month-switch .icon-btn:disabled { opacity: 0.35; }
+.launch-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.launch-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.launch-tools .search { flex: 1 1 220px; }
+.launch-date { display: grid; gap: 4px; font-size: 0.75rem; color: var(--bt-muted); font-weight: 600; }
+.launch-date input { min-height: 42px; border-radius: 12px; border: 1px solid var(--bt-line); padding: 0 10px; }
+.launch-list { display: grid; border: 1px solid var(--bt-line); border-radius: var(--bt-radius-sm); overflow: hidden; }
+.launch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #f0f2f7; background: #fff; }
+.launch-row:last-child { border-bottom: 0; }
+.launch-row.pago, .launch-row.conferencia { background: #fafbfd; }
+.launch-name { display: grid; min-width: 0; }
+.launch-name b { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.launch-name small { color: var(--bt-muted); font-size: 0.75rem; }
+.launch-input { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.launch-input input { width: 120px; min-height: 44px; border-radius: 12px; border: 1px solid var(--bt-line); padding: 0 12px; font-size: 1rem; text-align: right; }
+.launch-input input:focus { outline: 2px solid var(--bt-royal); border-color: transparent; }
+.launch-input .text-button { font-size: 0.8125rem; white-space: nowrap; }
+.launch-bar {
+  position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: var(--bt-radius-sm);
+  background: var(--bt-navy); color: #fff; box-shadow: var(--bt-shadow-lg);
+}
+.launch-bar .secondary { background: #ffffff1a; color: #fff; border-color: #ffffff33; }
+.launch-bar .primary { background: var(--bt-gold); color: var(--bt-navy); }
+@media (max-width: 700px) {
+  .launch-bar { bottom: 92px; }
+  .launch-input input { width: 104px; }
+}
+
+.launch-bar { position: static; }
+.launch-bar.sticky { position: sticky; }
+@media (max-width: 700px) {
+  .launch-bar { padding: 10px 12px; gap: 8px; }
+  .launch-bar > span { font-size: 0.875rem; }
+  .launch-bar .primary, .launch-bar .secondary { min-height: 42px; padding: 0 14px; font-size: 0.875rem; }
+}
+
+/* Ficha do dizimista — 29/11/2026 */
+.person-link {
+  font-weight: 700; color: var(--bt-navy); text-align: left; padding: 0;
+  text-decoration: underline; text-decoration-color: #c9d4e8; text-underline-offset: 3px;
+}
+.person-link:hover { color: var(--bt-royal); text-decoration-color: currentColor; }
+.pdetail { display: grid; gap: 16px; }
+.pdetail .back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 650; }
+.pd-head { display: grid; gap: 14px; }
+.pd-id { display: flex; gap: 14px; align-items: center; }
+.pd-id h1 { font-size: 1.5rem; margin: 0 0 6px; color: var(--bt-navy); }
+.pd-avatar {
+  width: 56px; height: 56px; flex-shrink: 0; display: grid; place-items: center; border-radius: 18px;
+  background: var(--bt-navy); color: var(--bt-gold); font-size: 1.5rem; font-weight: 800;
+}
+.pd-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-actions .wa { color: #128c4a; }
+.pd-contact { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.875rem; color: #4b5873; }
+.pd-contact span { display: inline-flex; align-items: center; gap: 6px; }
+.pd-contact em { color: #b45309; font-style: normal; }
+.sw.oferta, .chart-wrap .bar.oferta { background: #c9a24a; fill: #c9a24a; }
+.sw.contrib, .chart-wrap .bar.contrib { background: #8e4fb5; fill: #8e4fb5; }
+.kpi-icon.oferta { background: var(--bt-gold-soft); color: var(--bt-gold-deep); }
+.kpi-icon.contrib { background: #f3e8fb; color: #7a3fa0; }
+@media (min-width: 1100px) {
+  .pdetail .dash-grid { grid-template-columns: 1.3fr 1fr; }
+  .pdetail .dash-grid > section:first-child { grid-column: auto; }
+}

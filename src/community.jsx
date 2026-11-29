@@ -1,6 +1,8 @@
 import ResponsiveForm from "./ResponsiveForm";
 import Notifications from "./Notifications";
 import ParishionerImport from "./ParishionerImport";
+import MonthlyLaunch from "./MonthlyLaunch";
+import ParishionerDetail from "./ParishionerDetail";
 import React, { useState, useEffect } from "react";
 import {
   Heart,
@@ -57,6 +59,7 @@ function TitheTag({ status }) {
     </span>
   );
 }
+const SECTION_LABELS = { Financeiro: "Conferência" };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
@@ -97,6 +100,7 @@ export default function Community({
     [peopleQuery, setPeopleQuery] = useState(""),
     [peopleStatus, setPeopleStatus] = useState("Todos"),
     [tithe, setTithe] = useState("Todos"),
+    [detailId, setDetailId] = useState(null),
     [showImport, setShowImport] = useState(false),
     [accounts, setAccounts] = useState([]),
     [linkTo, setLinkTo] = useState("");
@@ -105,6 +109,7 @@ export default function Community({
       .toLowerCase()
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "");
+  const detailPerson = detailId ? people.find((x) => x.id === detailId) : null;
   const statusOf = (person) => monthStatus(payments, person.id, monthNow);
   const visiblePeople = people
     .filter((p) =>
@@ -243,15 +248,24 @@ export default function Community({
         },
       ]);
       setPayments(
-        Array.from({ length: 12 }, (_, i) => ({
-          id: String(i),
-          kind: i % 3 ? "Dízimo" : "Oferta",
-          amount: [150, 80, 120, 50, 200, 100][i % 6],
-          status: i === 11 ? "Pendente" : "Confirmado",
-          paid_on: `${monthNow}-${String(2 + i * 2).padStart(2, "0")}`,
-          competence: monthNow,
-          user_id: "demo",
-        })),
+        // Ilustrativo: 12 meses para os 2 cadastros de exemplo.
+        Array.from({ length: 30 }, (_, i) => {
+          const d = new Date();
+          d.setDate(1);
+          d.setMonth(d.getMonth() - (i % 12));
+          const comp = dateKey(d).slice(0, 7);
+          const kind = i < 20 ? "Dízimo" : i % 2 ? "Oferta" : "Contribuição";
+          return {
+            id: String(i),
+            kind,
+            amount: kind === "Dízimo" ? [100, 80, 120][i % 3] : [30, 50, 20][i % 3],
+            status: i === 0 ? "Pendente" : "Confirmado",
+            paid_on: comp + "-0" + ((i % 8) + 1),
+            competence: comp,
+            parishioner_id: i % 5 === 3 ? "2" : "1",
+            user_id: "demo",
+          };
+        }).filter((p) => p.paid_on <= dateKey(new Date())),
       );
       setNotices([
         {
@@ -534,8 +548,8 @@ export default function Community({
               Dizimistas<span className="greeting-dot">.</span>
             </h1>
             <p>
-              Todos os dizimistas cadastrados e importados. Clique no lápis
-              para editar.
+              Clique no nome do dizimista para abrir a ficha com histórico,
+              gráficos e edição.
             </p>
           </div>
         </section>
@@ -584,7 +598,7 @@ export default function Community({
             onClick={() => setSection(s)}
             key={s}
           >
-            {s}
+            {SECTION_LABELS[s] || s}
           </button>
         ))}
       </div>
@@ -962,7 +976,19 @@ export default function Community({
           </small>
         </section>
       )}
-      {section === "Dizimistas" && (
+      {section === "Dizimistas" && detailPerson && (
+        <ParishionerDetail
+          person={detailPerson}
+          payments={payments}
+          onBack={() => setDetailId(null)}
+          onEdit={() => openPerson(detailPerson)}
+          onRegister={() => registerFor(detailPerson)}
+          proof={proof}
+          notify={notify}
+          PaymentRow={Payment}
+        />
+      )}
+      {section === "Dizimistas" && !detailPerson && (
         <>
           <div className="people-toolbar">
             <label className="search people-search">
@@ -1062,7 +1088,13 @@ export default function Community({
                     <tr key={p.id}>
                       <td className="code">{p.external_code || "—"}</td>
                       <td>
-                        <b>{p.name}</b>
+                        <button
+                          className="person-link"
+                          onClick={() => setDetailId(p.id)}
+                          title="Abrir ficha e histórico"
+                        >
+                          {p.name}
+                        </button>
                         {p.email && <small>{p.email}</small>}
                         {p.linked_user_id && (
                           <small className="linked">● Conta no app vinculada</small>
@@ -1131,6 +1163,18 @@ export default function Community({
             </div>
           )}
         </>
+      )}
+      {section === "Lançar por mês" && finance && (
+        <MonthlyLaunch
+          db={db}
+          session={session}
+          people={people}
+          payments={payments}
+          notify={notify}
+          guard={guard}
+          onSaved={load}
+          canConfirm={confirmPayments}
+        />
       )}
       {section === "Financeiro" && (
         <>
@@ -1649,7 +1693,7 @@ function Payment({ p, proof, action, person }) {
           {p.kind} · {money(p.amount)}
         </b>
         <p>
-          {person || "Contribuição"} ·{" "}
+          {person ? person + " · " : "Pago em "}
           {p.paid_on.split("-").reverse().join("/")}
           <br />
           Competência {p.competence}

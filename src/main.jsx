@@ -1053,10 +1053,16 @@ function App() {
                   db={db}
                   key={tab + effectiveRole}
                   area={tab}
-                  initialSection={tab === "Financeiro" ? "Financeiro" : "Mural"}
+                  initialSection={
+                    tab === "Financeiro"
+                      ? effectiveRole === "admin"
+                        ? "Financeiro"
+                        : "Lançar por mês"
+                      : "Mural"
+                  }
                   only={
                     tab === "Financeiro"
-                      ? ["Financeiro"]
+                      ? ["Lançar por mês", "Financeiro"]
                       : ["Mural", "Notificações"]
                   }
                   profile={effectiveProfile}

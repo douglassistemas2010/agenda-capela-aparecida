@@ -733,6 +733,19 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await assert.rejects(() => as('econ', () => db.query("insert into notification_preferences(user_id,category,enabled) values($1,'promocao',false)",[ids.econ])), /row-level security/);
       await as('pastoral', () => db.query("insert into notification_preferences(user_id,category,enabled) values($1,'promocao',false) on conflict (user_id,category) do update set enabled=false",[ids.pastoral]));
     });
+    await t.test('Pastoral lança dízimos do mês em lote; só o Administrador confirma', async () => {
+      const ps = (await db.query(`insert into parishioners(name,created_by) values('Lote 1',$1),('Lote 2',$1) returning id`,[ids.admin])).rows.map(r=>r.id);
+      const rows = await as('pastoral', () => db.query(
+        `insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,status)
+         select 'Dízimo', v.a, '2026-10-31', '2026-10', v.p, $1, 'Pendente'
+         from (values ($2::uuid, 50::numeric), ($3::uuid, 80::numeric)) v(p,a) returning id`,[ids.pastoral, ps[0], ps[1]]));
+      assert.equal(rows.rows.length, 2);
+      const ids2 = rows.rows.map(r=>r.id);
+      await as('pastoral', () => db.query(`update contributions set status='Confirmado' where id = any($1)`,[ids2]));
+      assert.equal((await db.query(`select count(*)::int n from contributions where id = any($1) and status='Confirmado'`,[ids2])).rows[0].n, 0);
+      await as('admin', () => db.query(`update contributions set status='Confirmado' where id = any($1)`,[ids2]));
+      assert.equal((await db.query(`select count(*)::int n from contributions where id = any($1) and status='Confirmado'`,[ids2])).rows[0].n, 2);
+    });
   } finally {
     await db.close();
   }
