@@ -117,3 +117,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Nome** abre a ficha **editável** (salva em parishioners) com caixa "Devolução do dízimo" ao lado; "Conta no app" abre o formulário de vínculo. **Número** abre o lançamento completo (vários meses em aberto, tipo, data, comprovante).
 - Caixa **"Lançar por número do envelope ou nome"** (Dizimistas e Financeiro > Lançar por mês): número + Enter abre o lançamento.
 - **Agenda** volta para Adm **e** Pastoral (migração **015**, aplicada e conferida): abre em modo Mês, resumo "Hoje" e "Próximos 7 dias", clicar no dia abre janela com os eventos e "Criar evento neste dia" (hoje/futuro).
+
+## App do fiel: "devolução do dízimo", mensagem do dia e Evangelho — 29/11/2026
+
+- Termo oficial no app do fiel: **devolução do dízimo** (Douglas). "Pagar Dízimo" virou "Devolver Dízimo"; aba "Devolver e ofertar"; passos do Pix e lembrete push (lembrete_dizimo: "Devolução do dízimo") atualizados.
+- Botão **Copiar chave Pix** verde pulsando.
+- Lembrete do mês virou faixa compacta: "Devolução do dízimo de <mês> · Ainda em aberto" + botão verde "Devolver" (ponto laranja pulsando). Em conferência/devolvido: faixa compacta de agradecimento.
+- **Mensagem do dia** abaixo do nome (src/daily-messages.js): 62 frases bíblicas, uma por dia, escolhida pela data.
+- **Evangelho do dia** no final do Início: abre a liturgia diária da Canção Nova (https://liturgia.cancaonova.com/pb/) no navegador.
+- Corrigido: cabeçalho da moldura do app vazando nos cartões de aviso (espaço vazio).

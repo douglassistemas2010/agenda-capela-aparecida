@@ -1903,3 +1903,58 @@ button.launch-name:hover b { color: var(--bt-royal); text-decoration: underline;
   .pd-form { grid-template-columns: 1fr; }
 }
 .people-table td.row-actions { display: table-cell; text-align: left; vertical-align: top; }
+
+/* Fiel: mensagem do dia, lembrete compacto, Evangelho — 29/11/2026 */
+.faith-welcome .daily-msg {
+  margin-top: 6px; font-size: 1rem; line-height: 1.45; color: #34405a; font-style: italic; max-width: 34ch;
+}
+.faith-welcome .daily-msg small {
+  display: block; margin-top: 2px; font-style: normal; font-size: 0.75rem; font-weight: 650; color: var(--bt-gold-deep);
+}
+.tithe-strip {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  min-height: 52px; padding: 8px 8px 8px 14px; margin: 0 0 14px; border-radius: 14px;
+  background: #fff; border: 1px solid var(--bt-line); box-shadow: var(--bt-shadow); color: var(--bt-ink);
+}
+.tithe-strip .strip-text { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
+.tithe-strip b { font-size: 0.9375rem; }
+.tithe-strip small { font-size: 0.75rem; color: var(--bt-muted); }
+.tithe-strip.open { border-left: 4px solid #16a34a; }
+.tithe-strip.open small { color: #b45309; font-weight: 650; }
+.strip-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; flex-shrink: 0;
+  animation: pulse-dot 1.6s ease-out infinite;
+}
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .strip-dot { animation: none; } }
+.strip-go {
+  flex-shrink: 0; display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px;
+  border-radius: 999px; background: #16a34a; color: #fff; font-weight: 700; font-size: 0.875rem;
+}
+.tithe-strip.ok { border-left: 4px solid #16a34a; }
+.tithe-strip.ok > svg { color: #16a34a; }
+.tithe-strip.wait { border-left: 4px solid var(--bt-royal); }
+.tithe-strip.wait > svg { color: var(--bt-royal); }
+.gospel-card {
+  display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 14px;
+  margin-top: 20px; padding: 16px 18px; border-radius: var(--bt-radius-sm); text-decoration: none;
+  background: linear-gradient(135deg, #0f2958, #1c4f9c); color: #fff; box-shadow: var(--bt-shadow-lg);
+}
+.gospel-card > i {
+  width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px;
+  background: #ffffff1f; color: var(--bt-gold);
+}
+.gospel-card span { display: grid; gap: 2px; }
+.gospel-card b { font-size: 1.1rem; }
+.gospel-card small { color: #c9d6ee; font-size: 0.875rem; }
+
+/* Cabeçalhos internos de cartões não herdam o cabeçalho do app */
+.app .feed-notice > header, .app .sum-card > header {
+  height: auto !important; min-height: 0 !important; padding: 0 !important; background: none !important;
+  border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important; position: static !important;
+}

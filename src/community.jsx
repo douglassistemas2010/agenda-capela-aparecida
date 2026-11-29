@@ -65,7 +65,7 @@ function TitheTag({ status }) {
     </span>
   );
 }
-const SECTION_LABELS = { Financeiro: "Conferência" };
+const SECTION_LABELS = { Financeiro: "Conferência", Contribuir: "Devolver e ofertar" };
 const STATUS_ORDER = { aberto: 0, conferencia: 1, pago: 2 };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -200,9 +200,9 @@ export default function Community({
     try {
       const { data, error } = await db.rpc("queue_notification", {
         p_category: "lembrete_dizimo",
-        p_title: "Lembrete do dízimo de " + monthLabel(monthNow).split("/")[0],
+        p_title: "Devolução do dízimo de " + monthLabel(monthNow).split("/")[0],
         p_body:
-          "Ainda não encontramos seu dízimo deste mês. Contribua pelo app via Pix. Se já pagou, envie o comprovante. Obrigado!",
+          "Sua devolução do dízimo deste mês ainda está em aberto. Faça pelo app via Pix e envie o comprovante. Obrigado!",
         p_audience: "dizimo_pendente",
         p_recipient: null,
         p_contribution: null,
@@ -617,7 +617,7 @@ export default function Community({
               : area === "Comunicação"
                 ? "Mural da página inicial do fiel e notificações no celular."
                 : profile?.role === "dizimista"
-                  ? "Pague por Pix e acompanhe seu histórico."
+                  ? "Devolva o dízimo por Pix e acompanhe seu histórico."
                   : "Generosidade, encontros e vida em comunhão."}
           </p>
         </div>
@@ -831,8 +831,8 @@ export default function Community({
       {section === "Contribuir" && (
         <div className="community-grid">
           <section className="white-card">
-            <span className="eyebrow">CONTRIBUIR VIA PIX</span>
-            <h2>O que você deseja pagar?</h2>
+            <span className="eyebrow">DEVOLUÇÃO E OFERTAS VIA PIX</span>
+            <h2>O que você deseja fazer?</h2>
             <div className="give-kinds" role="radiogroup" aria-label="Tipo de contribuição">
               {KINDS.map((k) => (
                 <button
@@ -842,7 +842,7 @@ export default function Community({
                   onClick={() => setGiving(k)}
                   key={k}
                 >
-                  {giving === k ? <Check size={20} /> : <Heart size={20} />} {k}
+                  {giving === k ? <Check size={20} /> : <Heart size={20} />} {k === "Dízimo" ? "Devolver dízimo" : k}
                 </button>
               ))}
             </div>
@@ -853,7 +853,7 @@ export default function Community({
                   <b>Copie a chave Pix da capela</b>
                   <span className="pix-email">{pixKey}</span>
                   <button
-                    className="primary full big pulse"
+                    className="return-btn big pulse-green"
                     onClick={() => copy(pixKey, "Chave Pix copiada! Agora abra o app do seu banco.")}
                   >
                     <Copy size={20} /> Copiar chave Pix
@@ -863,10 +863,10 @@ export default function Community({
               <li>
                 <span className="step-n">2</span>
                 <div>
-                  <b>Pague no app do seu banco</b>
+                  <b>Faça o Pix no app do seu banco</b>
                   <span>
-                    Toque em Pix, depois em Pagar com chave. Cole a chave e
-                    digite o valor {giving === "Dízimo" ? "do seu dízimo" : giving === "Oferta" ? "da sua oferta" : "da sua contribuição"}.
+                    Toque em Pix e escolha a opção de chave. Cole a chave e
+                    digite o valor {giving === "Dízimo" ? "da sua devolução do dízimo" : giving === "Oferta" ? "da sua oferta" : "da sua contribuição"}.
                   </span>
                 </div>
               </li>

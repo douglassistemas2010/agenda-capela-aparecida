@@ -25,8 +25,8 @@ export const notificationCategories = {
   lembrete_dizimo: {
     label: "Lembrete de dízimo",
     roles: ["admin", "agente_pastoral"],
-    title: "Um gesto de fé e partilha",
-    body: "Sua generosidade ajuda a cuidar da nossa capela. Se desejar contribuir com o dízimo, acesse o app. Paz e bem!",
+    title: "Devolução do dízimo",
+    body: "Sua devolução do dízimo ajuda a cuidar da nossa capela. Faça pelo app via Pix. Paz e bem!",
   },
   lembrete_oferta: {
     label: "Lembrete de oferta",

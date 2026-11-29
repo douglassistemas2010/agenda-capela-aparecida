@@ -15,8 +15,10 @@ import {
   BellRing,
   HandHeart,
   ChevronRight,
+  BookOpenText,
 } from "lucide-react";
 import { parseDay } from "./domain";
+import { messageOfDay, GOSPEL_URL } from "./daily-messages";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
 // Mural com o que a equipe publica (comunicados, avisos, promoções) e as
@@ -75,53 +77,45 @@ export default function DizimistaHome({
       <section className="faith-welcome">
         <p className="faith-kicker">{today}</p>
         <h1>Olá, {name.trim().split(" ")[0]}</h1>
-        <p>Que a fé faça parte do seu dia.</p>
+        <p className="daily-msg">
+          “{messageOfDay()[0]}”
+          <small>{messageOfDay()[1]}</small>
+        </p>
       </section>
       {titheStatus === "aberto" && (
-        <section className="tithe-reminder" role="status">
-          <i>
-            <CalendarClock size={20} />
-          </i>
-          <div>
-            <b>Lembrete: seu dízimo de {month}</b>
-            <span>
-              Ainda não encontramos sua contribuição deste mês. Se já pagou,
-              envie o comprovante para conferirmos.
-            </span>
-          </div>
-          <button className="bento-pill small" onClick={() => onContribute("Dízimo")}>
-            <Heart size={15} /> Pagar agora
-          </button>
-        </section>
+        <button className="tithe-strip open" role="status" onClick={() => onContribute("Dízimo")}>
+          <span className="strip-dot" aria-hidden="true" />
+          <span className="strip-text">
+            <b>Devolução do dízimo de {month}</b>
+            <small>Ainda em aberto</small>
+          </span>
+          <span className="strip-go">Devolver</span>
+        </button>
       )}
       {titheStatus === "conferencia" && (
-        <section className="tithe-reminder ok wait" role="status">
-          <i>
-            <Clock size={20} />
-          </i>
-          <div>
-            <b>Dízimo de {month} recebido</b>
-            <span>Estamos conferindo. Obrigado pela sua generosidade!</span>
-          </div>
-        </section>
+        <div className="tithe-strip wait" role="status">
+          <Clock size={18} />
+          <span className="strip-text">
+            <b>Devolução de {month} recebida</b>
+            <small>Estamos conferindo. Obrigado!</small>
+          </span>
+        </div>
       )}
       {titheStatus === "pago" && (
-        <section className="tithe-reminder ok" role="status">
-          <i>
-            <CircleCheck size={20} />
-          </i>
-          <div>
-            <b>Dízimo de {month} em dia</b>
-            <span>Deus abençoe você e sua família. Obrigado!</span>
-          </div>
-        </section>
+        <div className="tithe-strip ok" role="status">
+          <CircleCheck size={18} />
+          <span className="strip-text">
+            <b>Dízimo de {month} devolvido</b>
+            <small>Deus abençoe você e sua família!</small>
+          </span>
+        </div>
       )}
       <div className="bento">
-        <section className="pay-actions" aria-label="Pagar via Pix">
+        <section className="pay-actions" aria-label="Devolução e ofertas via Pix">
           <button className="pay-btn tithe pulse" onClick={() => onContribute("Dízimo")}>
             <Heart size={26} />
             <span>
-              <b>Pagar Dízimo</b>
+              <b>Devolver Dízimo</b>
               <small>via Pix</small>
             </span>
           </button>
@@ -255,19 +249,16 @@ export default function DizimistaHome({
         )}
       </section>
 
-      <section className="bento-tile bento-white bento-wide home-reflection">
-        <i className="bento-icon gold">
-          <Sparkles size={19} />
+      <a className="gospel-card" href={GOSPEL_URL} target="_blank" rel="noopener noreferrer">
+        <i>
+          <BookOpenText size={24} />
         </i>
-        <div>
-          <span className="bento-kicker dark">
-            <BookOpen size={13} /> UM MOMENTO DE FÉ
-          </span>
-          <h2>{reflection[1]}</h2>
-          <p>{reflection[2]}</p>
-          <small>{reflection[0]} · Reflexão inspirada na Bíblia</small>
-        </div>
-      </section>
+        <span>
+          <b>Evangelho do dia</b>
+          <small>Leia a liturgia de hoje</small>
+        </span>
+        <ChevronRight size={20} />
+      </a>
     </div>
   );
 }
