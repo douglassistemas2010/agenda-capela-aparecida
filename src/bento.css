@@ -2049,3 +2049,7 @@ a.return-btn { text-decoration: none; }
   color: #15803d; font-weight: 700; font-size: 0.9375rem; text-decoration: none;
 }
 .wa-talk:hover { background: #ecf8f0; }
+
+/* Mural: filtros quebram linha, sem arrastar para os lados */
+.feed-filters { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+.feed-filters button { min-height: 40px; padding: 0 14px; }
