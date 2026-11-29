@@ -94,11 +94,11 @@ export default function DizimistaHome({
         </button>
       )}
       {titheStatus === "conferencia" && (
-        <div className="tithe-strip wait" role="status">
-          <Clock size={18} />
+        <div className="tithe-strip ok" role="status">
+          <CircleCheck size={18} />
           <span className="strip-text">
             <b>Devolução de {month} recebida</b>
-            <small>Estamos conferindo. Obrigado!</small>
+            <small>Deus abençoe. Obrigado!</small>
           </span>
         </div>
       )}
@@ -106,8 +106,8 @@ export default function DizimistaHome({
         <div className="tithe-strip ok" role="status">
           <CircleCheck size={18} />
           <span className="strip-text">
-            <b>Dízimo de {month} devolvido</b>
-            <small>Deus abençoe você e sua família!</small>
+            <b>Devolução de {month} recebida</b>
+            <small>Deus abençoe. Obrigado!</small>
           </span>
         </div>
       )}
