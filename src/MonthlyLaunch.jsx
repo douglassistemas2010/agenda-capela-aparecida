@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Save, CheckCheck, CircleCheck, Clock } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthStatus, monthLabel } from "./whatsapp";
-import { CodeLauncher } from "./QuickLaunch";
+import { CodeLauncher, MethodChoice } from "./QuickLaunch";
 
 // Lançamento do dízimo por mês (Administrador e Agente de Pastoral, web e app).
 // A equipe escolhe o mês, digita o valor de cada dizimista e salva tudo de uma vez.
@@ -41,6 +41,7 @@ export default function MonthlyLaunch({
   const [values, setValues] = useState({});
   const [date, setDate] = useState(defaultDate(current));
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState("Dinheiro");
 
   function changeMonth(n) {
     const next = shift(comp, n);
@@ -100,6 +101,7 @@ export default function MonthlyLaunch({
         competence: comp,
         parishioner_id: id,
         user_id: session.user.id,
+        method,
         status: "Pendente",
       })),
     );
@@ -156,6 +158,7 @@ export default function MonthlyLaunch({
           <button className={onlyOpen ? "selected" : ""} onClick={() => setOnlyOpen(true)}>Em aberto</button>
           <button className={!onlyOpen ? "selected" : ""} onClick={() => setOnlyOpen(false)}>Todos</button>
         </div>
+        <MethodChoice value={method} onChange={setMethod} />
         <label className="launch-date">
           Data do pagamento
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, CircleCheck, Clock, Upload, Save, UserRound, Hash } from "lucide-react";
+import { X, CircleCheck, Clock, Upload, Save, UserRound, Hash, Banknote, QrCode } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthStatus, monthLabel } from "./whatsapp";
 
@@ -15,6 +15,44 @@ const shift = (comp, n) => {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 };
 const parseValue = (v) => Number(String(v).replace(/\./g, "").replace(",", ".")) || 0;
+
+// Forma da devolução: escolha binária em botões (padrão da equipe: Dinheiro).
+export function MethodChoice({ value, onChange }) {
+  return (
+    <div className="method-choice" role="radiogroup" aria-label="Forma">
+      {[
+        ["Dinheiro", Banknote, "na celebração"],
+        ["Pix", QrCode, "com comprovante"],
+      ].map(([m, I, hint]) => (
+        <button
+          type="button"
+          key={m}
+          role="radio"
+          aria-checked={value === m}
+          className={value === m ? "selected" : ""}
+          onClick={() => onChange(m)}
+        >
+          <I size={20} />
+          <span>
+            <b>{m}</b>
+            <small>{hint}</small>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+async function uploadProof(db, session, file) {
+  if (!file) return null;
+  if (file.size > 10 * 1024 * 1024) throw Error("O comprovante deve ter até 10 MB.");
+  if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type))
+    throw Error("Envie JPG, PNG ou PDF.");
+  const path = `${session.user.id}/${crypto.randomUUID()}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`;
+  const up = await db.storage.from("receipts").upload(path, file, { contentType: file.type });
+  if (up.error) throw up.error;
+  return path;
+}
 
 // Caixa "Lançar por número": número exato abre direto; senão sugere por nome.
 export function CodeLauncher({ people, onPick, autoFocus }) {
@@ -100,6 +138,7 @@ export default function QuickLaunch({
   const [value, setValue] = useState(last ? String(last.amount).replace(".", ",") : "");
   const [date, setDate] = useState(dateKey(new Date()));
   const [file, setFile] = useState(null);
+  const [method, setMethod] = useState("Dinheiro");
   const [busy, setBusy] = useState(false);
   const valueRef = useRef(null);
   useEffect(() => {
@@ -125,15 +164,7 @@ export default function QuickLaunch({
     if (date > dateKey(new Date())) return notify("A data do pagamento não pode ser futura.");
     setBusy(true);
     try {
-      let proof_path = null;
-      if (file) {
-        if (file.size > 10 * 1024 * 1024) throw Error("O comprovante deve ter até 10 MB.");
-        if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type))
-          throw Error("Envie JPG, PNG ou PDF.");
-        proof_path = `${session.user.id}/${crypto.randomUUID()}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`;
-        const up = await db.storage.from("receipts").upload(proof_path, file, { contentType: file.type });
-        if (up.error) throw up.error;
-      }
+      const proof_path = method === "Pix" ? await uploadProof(db, session, file) : null;
       const { error } = await db.from("contributions").insert(
         comps.map((c) => ({
           kind,
@@ -143,6 +174,7 @@ export default function QuickLaunch({
           parishioner_id: person.id,
           user_id: session.user.id,
           proof_path,
+          method,
           status: "Pendente",
         })),
       );
@@ -252,16 +284,19 @@ export default function QuickLaunch({
           ))}
         </div>
 
+        <MethodChoice value={method} onChange={setMethod} />
         <div className="ql-row">
           <label>
-            Data do pagamento
+            Data
             <input type="date" value={date} max={dateKey(new Date())} onChange={(e) => setDate(e.target.value)} />
           </label>
-          <label className="ql-file">
-            <Upload size={18} />
-            <span>{file ? file.name : "Comprovante (opcional)"}</span>
-            <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} />
-          </label>
+          {method === "Pix" && (
+            <label className="ql-file">
+              <Upload size={18} />
+              <span>{file ? file.name : "Comprovante do Pix (opcional)"}</span>
+              <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} />
+            </label>
+          )}
         </div>
 
         <button className="primary full big" disabled={busy || !(amount > 0) || !comps.length} onClick={save}>
@@ -285,6 +320,8 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
     .filter((p) => p.parishioner_id === person.id && p.kind === "Dízimo")
     .sort((a, b) => b.paid_on.localeCompare(a.paid_on))[0];
   const [value, setValue] = useState(last ? String(last.amount).replace(".", ",") : "");
+  const [method, setMethod] = useState("Dinheiro");
+  const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -300,6 +337,13 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
     if (!guard()) return;
     if (!(amount > 0)) return notify("Digite o valor da devolução.");
     setBusy(true);
+    let proof_path = null;
+    try {
+      proof_path = method === "Pix" ? await uploadProof(db, session, file) : null;
+    } catch (e) {
+      setBusy(false);
+      return notify(e.message);
+    }
     const { error } = await db.from("contributions").insert({
       kind: "Dízimo",
       amount,
@@ -307,12 +351,18 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
       competence: comp,
       parishioner_id: person.id,
       user_id: session.user.id,
+      method,
+      proof_path,
       status: "Pendente",
     });
     setBusy(false);
-    if (error) return notify(error.message);
-    notify(`Devolução de ${person.name.split(" ")[0]} registrada: ${money(amount)} (${monthLabel(comp)}).`);
+    if (error) {
+      if (proof_path) await db.storage.from("receipts").remove([proof_path]);
+      return notify(error.message);
+    }
+    notify(`Devolução de ${person.name.split(" ")[0]} lançada: ${money(amount)} em ${method.toLowerCase()} (${monthLabel(comp)}).`);
     setValue("");
+    setFile(null);
     onSaved();
     onClose?.();
   }
@@ -323,11 +373,11 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
           <span className="ql-code">{person.external_code || "—"}</span>
           <div>
             <h2>{person.name}</h2>
-            <small className="muted">Devolução do dízimo · {monthLabel(comp)}</small>
+            <small className="muted">Lançar devolução do dízimo · {monthLabel(comp)}</small>
           </div>
         </div>
       )}
-      {inline && <b className="tr-title">Devolução do dízimo · {monthLabel(comp)}</b>}
+      {inline && <b className="tr-title">Lançar devolução · {monthLabel(comp)}</b>}
       {status !== "aberto" && (
         <p className={"tithe-tag " + status}>
           {status === "pago" ? <CircleCheck size={14} /> : <Clock size={14} />} Este mês já tem devolução{" "}
@@ -349,8 +399,16 @@ export function TitheReturn({ person, payments, db, session, guard, notify, onSa
           />
         </div>
       </label>
+      <MethodChoice value={method} onChange={setMethod} />
+      {method === "Pix" && (
+        <label className="ql-file">
+          <Upload size={18} />
+          <span>{file ? file.name : "Comprovante do Pix (opcional)"}</span>
+          <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} />
+        </label>
+      )}
       <button className="return-btn big" disabled={busy || !(amount > 0)} onClick={save}>
-        <Save size={19} /> {busy ? "Salvando…" : `Registrar devolução · ${money(amount)}`}
+        <Save size={19} /> {busy ? "Salvando…" : `Lançar devolução · ${money(amount)}`}
       </button>
     </div>
   );

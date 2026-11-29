@@ -126,3 +126,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Mensagem do dia** abaixo do nome (src/daily-messages.js): 62 frases bíblicas, uma por dia, escolhida pela data.
 - **Evangelho do dia** no final do Início: abre a liturgia diária da Canção Nova (https://liturgia.cancaonova.com/pb/) no navegador.
 - Corrigido: cabeçalho da moldura do app vazando nos cartões de aviso (espaço vazio).
+
+## Forma Dinheiro/Pix, lista sem rolagem e Evangelho no app — 29/11/2026
+
+- **Migração 016** (aplicada e conferida): `contributions.method` ('Dinheiro' | 'Pix'), comprovante só no Pix (constraint). Os 4 lançamentos reais existentes (equipe, sem comprovante) ficaram como Dinheiro.
+- Equipe escolhe **Dinheiro / Pix** (botões com ícone; padrão Dinheiro) em: botão verde, ficha, lançamento por número, lançar por mês e registro do Financeiro. Comprovante só aparece no Pix. Fiel pelo app = sempre Pix. Histórico mostra a etiqueta da forma.
+- Botão da equipe: **"Lançar devolução"** (fiel continua com "Devolver dízimo").
+- Lista de Dizimistas remodelada sem rolagem lateral: Nº · Dizimista (nome em uma linha + celular/nascimento/cidade embaixo) · Dízimo do mês · Última devolução (some abaixo de 1100px) · Lançar.
+- **Evangelho do dia dentro do app** (src/gospel.js + GospelCard.jsx): API pública com texto da CNBB (api-liturgia-diaria.vercel.app), reserva liturgia.up.railway.app/v2; guardado no aparelho por dia. Cartão com trecho em letra menor; toque abre leitura completa em letra grande. Se ambas falharem, vira link para a liturgia da Canção Nova.

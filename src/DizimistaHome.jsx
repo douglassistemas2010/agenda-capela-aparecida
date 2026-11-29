@@ -18,7 +18,8 @@ import {
   BookOpenText,
 } from "lucide-react";
 import { parseDay } from "./domain";
-import { messageOfDay, GOSPEL_URL } from "./daily-messages";
+import { messageOfDay } from "./daily-messages";
+import GospelCard from "./GospelCard";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
 // Mural com o que a equipe publica (comunicados, avisos, promoções) e as
@@ -249,16 +250,7 @@ export default function DizimistaHome({
         )}
       </section>
 
-      <a className="gospel-card" href={GOSPEL_URL} target="_blank" rel="noopener noreferrer">
-        <i>
-          <BookOpenText size={24} />
-        </i>
-        <span>
-          <b>Evangelho do dia</b>
-          <small>Leia a liturgia de hoje</small>
-        </span>
-        <ChevronRight size={20} />
-      </a>
+      <GospelCard />
     </div>
   );
 }

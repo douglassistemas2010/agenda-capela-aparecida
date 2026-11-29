@@ -754,6 +754,13 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await as('pastoral', () => db.query(`insert into events(title,type,date,start_time,end_time,created_by) values('Reunião','Encontro','2030-06-01','19:00','20:00',$1)`,[ids.pastoral]));
       await assert.rejects(() => as('econ', () => db.query(`insert into events(title,type,date,start_time,end_time,created_by) values('X','Missa','2030-06-02','10:00','11:00',$1)`,[ids.econ])), /row-level security/);
     });
+    await t.test('Forma da devolução: Dinheiro ou Pix; comprovante só no Pix', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/016_forma_pagamento.sql', import.meta.url),'utf8'));
+      const [pp] = (await db.query(`insert into parishioners(name,created_by) values('Forma',$1) returning id`,[ids.admin])).rows;
+      await as('pastoral', () => db.query(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,method) values('Dízimo',40,'2026-11-01','2026-11',$1,$2,'Dinheiro')`,[pp.id, ids.pastoral]));
+      await assert.rejects(() => db.query(`insert into contributions(kind,amount,paid_on,competence,user_id,method,proof_path) values('Dízimo',40,'2026-11-01','2026-11',$1,'Dinheiro','x/y.jpg')`,[ids.admin]), /contributions_proof_only_pix/);
+      await assert.rejects(() => db.query(`insert into contributions(kind,amount,paid_on,competence,user_id,method) values('Dízimo',40,'2026-11-01','2026-11',$1,'Cheque')`,[ids.admin]), /check/);
+    });
   } finally {
     await db.close();
   }

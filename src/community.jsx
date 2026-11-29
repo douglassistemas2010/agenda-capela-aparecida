@@ -3,7 +3,7 @@ import Notifications from "./Notifications";
 import ParishionerImport from "./ParishionerImport";
 import MonthlyLaunch from "./MonthlyLaunch";
 import ParishionerDetail from "./ParishionerDetail";
-import QuickLaunch, { CodeLauncher, TitheReturn } from "./QuickLaunch";
+import QuickLaunch, { CodeLauncher, TitheReturn, MethodChoice } from "./QuickLaunch";
 import React, { useState, useEffect } from "react";
 import {
   Heart,
@@ -110,6 +110,7 @@ export default function Community({
     [detailId, setDetailId] = useState(null),
     [quickId, setQuickId] = useState(null),
     [returnId, setReturnId] = useState(null),
+    [payMethod, setPayMethod] = useState("Dinheiro"),
     [sort, setSort] = useState({ key: "name", dir: 1 }),
     [showImport, setShowImport] = useState(false),
     [accounts, setAccounts] = useState([]),
@@ -421,8 +422,10 @@ export default function Community({
       }
       if (form === "contribution") {
         const id = crypto.randomUUID();
+        // Equipe escolhe Dinheiro/Pix; o fiel pelo app é sempre Pix.
+        const method = finance ? payMethod : "Pix";
         let proof_path = null;
-        if (file) {
+        if (file && method === "Pix") {
           if (file.size > 10 * 1024 * 1024)
             throw Error("O comprovante deve ter até 10 MB.");
           if (
@@ -444,6 +447,7 @@ export default function Community({
           parishioner_id: f.get("person") || null,
           user_id: session.user.id,
           proof_path,
+          method,
           status: "Pendente",
         });
         if (result.error && proof_path)
@@ -591,8 +595,8 @@ export default function Community({
               Dizimistas<span className="greeting-dot">.</span>
             </h1>
             <p>
-              Botão verde: devolução do dízimo do mês (só o valor). Nome: ficha para
-              editar o cadastro, devolver e ver o histórico. Número: vários meses e comprovante.
+              Botão verde: lançar a devolução do mês (valor e forma). Nome: ficha com
+              cadastro e histórico. Número: vários meses, oferta ou comprovante do Pix.
             </p>
           </div>
         </section>
@@ -1153,29 +1157,25 @@ export default function Community({
           </p>
           {visiblePeople.length > 0 && (
             <div className="people-table-wrap">
-              <table className="people-table">
+              <table className="people-table compact">
                 <thead>
                   <tr>
                     <Sortable k="code">Nº</Sortable>
-                    <Sortable k="name">Nome</Sortable>
-                    {finance && <th>Devolução</th>}
-                    <th>Celular / telefone</th>
-                    <th>Nascimento</th>
-                    <th>Endereço</th>
-                    <Sortable k="status">Dízimo {monthLabel(monthNow).split("/")[0]}</Sortable>
-                    <Sortable k="last">Últ. contribuição</Sortable>
-                    <Sortable k="active">Situação</Sortable>
+                    <Sortable k="name">Dizimista</Sortable>
+                    <Sortable k="status">Dízimo de {monthLabel(monthNow).split("/")[0]}</Sortable>
+                    <Sortable k="last">Última devolução</Sortable>
+                    {finance && <th className="col-action">Lançar</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {visiblePeople.map((p) => (
-                    <tr key={p.id}>
+                    <tr key={p.id} className={p.active === false ? "inactive" : ""}>
                       <td className="code">
                         {finance ? (
                           <button
                             className="code-link"
                             onClick={() => setQuickId(p.id)}
-                            title="Lançar dízimo deste dizimista"
+                            title="Vários meses, oferta ou comprovante"
                           >
                             {p.external_code || "—"}
                           </button>
@@ -1183,62 +1183,55 @@ export default function Community({
                           p.external_code || "—"
                         )}
                       </td>
-                      <td>
+                      <td className="who">
                         <button
                           className="person-link"
                           onClick={() => (finance ? setDetailId(p.id) : openPerson(p))}
-                          title="Abrir ficha: editar cadastro, devolução e histórico"
+                          title="Abrir ficha: editar cadastro, lançar devolução e ver histórico"
                         >
                           {p.name}
                         </button>
-                        {p.email && <small>{p.email}</small>}
-                        {p.linked_user_id && (
-                          <small className="linked">● Conta no app vinculada</small>
-                        )}
-                      </td>
-                      {finance && (
-                        <td className="row-actions">
-                          {statusOf(p) === "aberto" ? (
-                            <button
-                              className="return-btn pulse-green"
-                              onClick={() => setReturnId(p.id)}
-                              aria-label={`Registrar devolução do dízimo de ${p.name}`}
-                              title="Registrar devolução do dízimo (só o valor)"
-                            >
-                              <HandCoins size={18} /> Devolver dízimo
-                            </button>
-                          ) : (
-                            <button
-                              className="return-done"
-                              onClick={() => setReturnId(p.id)}
-                              title="Já registrado neste mês. Clique para lançar um valor a mais."
-                            >
-                              <CircleCheck size={16} /> {money(monthPaid(p))}
-                            </button>
-                          )}
-                        </td>
-                      )}
-                      <td>
-                        {p.phone || <span className="empty-cell">—</span>}
-                        {p.secondary_phone && <small>{p.secondary_phone}</small>}
-                      </td>
-                      <td>{p.birthday ? br(p.birthday) : <span className="empty-cell">—</span>}</td>
-                      <td>
-                        {p.address || <span className="empty-cell">—</span>}
-                        {p.city && <small>{p.city}</small>}
+                        <small className="who-details">
+                          {[
+                            p.phone || "sem celular",
+                            p.birthday && "nasc. " + br(p.birthday),
+                            p.city || p.address,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          {p.active === false && <span className="tag off">Inativo</span>}
+                          {p.linked_user_id && <span className="tag on">App</span>}
+                        </small>
                       </td>
                       <td>
                         <TitheTag status={statusOf(p)} />
                         {monthPaid(p) > 0 && <small>{money(monthPaid(p))}</small>}
                       </td>
-                      <td>
+                      <td className="last">
                         {lastOf(p) ? br(lastOf(p)) : <span className="empty-cell">—</span>}
                       </td>
-                      <td>
-                        <span className={"tag " + (p.active === false ? "off" : "on")}>
-                          {p.active === false ? "Inativo" : "Ativo"}
-                        </span>
-                      </td>
+                      {finance && (
+                        <td className="col-action">
+                          {statusOf(p) === "aberto" ? (
+                            <button
+                              className="return-btn pulse-green"
+                              onClick={() => setReturnId(p.id)}
+                              aria-label={`Lançar devolução do dízimo de ${p.name}`}
+                              title="Lançar devolução do dízimo do mês (valor e forma)"
+                            >
+                              <HandCoins size={18} /> Lançar devolução
+                            </button>
+                          ) : (
+                            <button
+                              className="return-done"
+                              onClick={() => setReturnId(p.id)}
+                              title="Já lançado neste mês. Clique para lançar um valor a mais."
+                            >
+                              <CircleCheck size={16} /> Lançado
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -1755,6 +1748,8 @@ export default function Community({
                       <input type="hidden" name="person" value={personId} />
                     </label>
                   )}
+                  {finance && <MethodChoice value={payMethod} onChange={setPayMethod} />}
+                  {(!finance || payMethod === "Pix") && (
                   <label className="upload-control">
                     <Upload size={22} />
                     <b>{file ? file.name : "Selecionar comprovante"}</b>
@@ -1765,6 +1760,7 @@ export default function Community({
                       onChange={(e) => setFile(e.target.files[0])}
                     />
                   </label>
+                  )}
                   <p className="muted">
                     O registro será criado como pendente de conferência.
                   </p>
@@ -1781,6 +1777,7 @@ export default function Community({
   );
 }
 function Payment({ p, proof, action, person }) {
+  const method = p.method || "Pix";
   return (
     <div className="payment-row">
       <div className="payment-icon">
@@ -1798,6 +1795,7 @@ function Payment({ p, proof, action, person }) {
         </p>
       </div>
       <div className="payment-actions">
+        <span className={"tag method " + method.toLowerCase()}>{method}</span>
         <span className="tag">{p.status}</span>
         {p.proof_path && (
           <button className="text-button" onClick={() => proof(p)}>

@@ -1958,3 +1958,84 @@ button.launch-name:hover b { color: var(--bt-royal); text-decoration: underline;
   border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important; position: static !important;
 }
+
+/* Evangelho do dia dentro do app */
+.gospel-inline { display: grid; grid-template-columns: 1fr; gap: 8px; text-align: left; width: 100%; border: 0; }
+.gospel-inline:disabled { opacity: 0.85; }
+.gospel-top { display: flex; gap: 12px; align-items: center; }
+.gospel-top > i {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px;
+  background: #ffffff1f; color: var(--bt-gold);
+}
+.gospel-top span { display: grid; gap: 2px; }
+.gospel-top b { font-size: 1.1rem; }
+.gospel-top small { color: #c9d6ee; font-size: 0.8125rem; }
+.gospel-pre { font-size: 0.875rem; color: var(--bt-gold); font-style: italic; }
+.gospel-snippet {
+  margin: 0; font-size: 0.8125rem; line-height: 1.5; color: #dbe5f7;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.gospel-more { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 0.875rem; color: var(--bt-gold); }
+.gospel-reader {
+  position: fixed; inset: 0; z-index: 80; background: #fbfaf6; overflow-y: auto;
+  display: grid; grid-template-rows: auto 1fr;
+}
+.gospel-reader-bar {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: var(--bt-navy); color: #fff;
+}
+.gospel-reader-bar span { display: grid; }
+.gospel-reader-bar small { color: #c9d6ee; font-size: 0.8125rem; }
+.gospel-reader-bar .icon-btn { background: #ffffff1f; color: #fff; }
+.gospel-reader-body { max-width: 640px; width: 100%; margin: 0 auto; padding: 22px 20px 120px; display: grid; gap: 12px; }
+.gospel-reader-body h2 { margin: 0; font-size: 1.5rem; color: var(--bt-navy); }
+.gr-title { margin: 0; font-size: 0.9375rem; color: var(--bt-muted); font-weight: 600; }
+.gr-pre { margin: 0; font-style: italic; color: var(--bt-gold-deep); font-size: 1.05rem; }
+.gr-verse { margin: 0; font-size: 1.2rem; line-height: 1.7; color: #1f2937; font-family: Georgia, "Times New Roman", serif; }
+.gr-verse sup { font-family: inherit; font-size: 0.7rem; color: #b91c1c; margin-right: 4px; font-weight: 700; }
+.gr-footer { margin: 6px 0 0; font-weight: 700; color: var(--bt-navy); font-size: 1.1rem; }
+
+/* Lista de dizimistas sem rolagem lateral — 29/11/2026 */
+.people-table-wrap { overflow-x: visible; }
+.people-table.compact { width: 100%; table-layout: auto; }
+.people-table.compact th, .people-table.compact td { vertical-align: middle; }
+.people-table.compact td.code { width: 1%; white-space: nowrap; }
+.people-table.compact td.who { min-width: 0; max-width: 0; width: 100%; }
+.people-table.compact .person-link {
+  display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 0.9375rem;
+}
+.people-table.compact .who-details {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px;
+  color: var(--bt-muted); font-size: 0.75rem;
+}
+.people-table.compact .who-details .tag { font-size: 0.6875rem; padding: 1px 8px; }
+.people-table.compact td.last, .people-table.compact th:nth-child(4) { white-space: nowrap; width: 1%; }
+.people-table.compact td:nth-child(3) { white-space: nowrap; width: 1%; }
+.people-table.compact td:nth-child(3) small { display: block; margin-top: 3px; font-weight: 700; color: var(--bt-navy); }
+.people-table.compact .col-action { width: 1%; white-space: nowrap; text-align: right; }
+.people-table.compact tr.inactive td { opacity: 0.6; }
+.return-done { color: #1f7a45; }
+@media (max-width: 1100px) {
+  .people-table.compact th:nth-child(4), .people-table.compact td.last { display: none; }
+}
+@media (max-width: 820px) {
+  .people-table.compact .return-btn { padding: 0 12px; font-size: 0.8125rem; }
+}
+
+/* Forma: Dinheiro / Pix (botões com ícone) */
+.method-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.method-choice button {
+  display: flex; align-items: center; gap: 10px; text-align: left; min-height: 56px; padding: 8px 12px;
+  border-radius: 14px; border: 2px solid var(--bt-line); background: #fff; color: var(--bt-ink);
+}
+.method-choice button span { display: grid; line-height: 1.2; }
+.method-choice button b { font-size: 0.9375rem; }
+.method-choice button small { font-size: 0.6875rem; color: var(--bt-muted); }
+.method-choice button svg { flex-shrink: 0; color: var(--bt-muted); }
+.method-choice button.selected { border-color: #16a34a; background: #ecf8f0; }
+.method-choice button.selected svg { color: #16a34a; }
+.launch-tools .method-choice { min-width: 300px; }
+.tag.method.dinheiro { background: #ecf8f0; color: #1f7a45; }
+.tag.method.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
+.gospel-inline .gospel-more { display: inline-flex; align-items: center; gap: 4px; }
