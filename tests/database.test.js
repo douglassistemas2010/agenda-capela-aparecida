@@ -685,6 +685,11 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       assert.equal((await as('econ', () => db.query('select * from dizimista_accounts()'))).rows.length, 0);
       assert.ok((await as('pastoral', () => db.query('select * from dizimista_accounts()'))).rows.some(r=>r.id===ids.econ));
     });
+    await t.test('Contribuição: terceiro tipo aceito, tipos inventados recusados', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/010_contribuicao_tipo.sql', import.meta.url),'utf8'));
+      await db.exec(`insert into contributions(kind,amount,paid_on,competence,user_id) values('Contribuição',30,'2026-02-01','2026-02','${ids.admin}')`);
+      await assert.rejects(() => db.exec(`insert into contributions(kind,amount,paid_on,competence,user_id) values('Doação',30,'2026-02-01','2026-02','${ids.admin}')`), /check/);
+    });
   } finally {
     await db.close();
   }

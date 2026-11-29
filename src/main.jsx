@@ -38,7 +38,7 @@ import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
-import Celebrations, { CELEBRATION_TYPES } from "./Celebrations";
+import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
 const localPreview =
@@ -106,6 +106,22 @@ const reflections = [
     "Receba este dia com gratidão.",
     "Reconheça o bem nas pequenas coisas e compartilhe sua alegria. Este dia é uma nova oportunidade de amar.",
   ],
+];
+const demoNotices = [
+  {
+    id: "n1",
+    title: "Uma comunidade que caminha unida",
+    body: "Este é o espaço dos avisos da capela. Conteúdo ilustrativo.",
+    category: "Comunicado",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "n2",
+    title: "Festa da Padroeira",
+    body: "Venha celebrar conosco. Conteúdo ilustrativo.",
+    category: "Promoção",
+    created_at: new Date(Date.now() - 86400000).toISOString(),
+  },
 ];
 const demoEvents = [
   {
@@ -185,6 +201,8 @@ function App() {
   // Celebrações do fiel: vêm filtradas do banco (sem contato/observações).
   const [celebrations, setCelebrations] = useState([]);
   const [celebrationsLoading, setCelebrationsLoading] = useState(false);
+  // Mural do fiel na página inicial: somente leitura (RLS announcements_read).
+  const [notices, setNotices] = useState([]);
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -197,6 +215,11 @@ function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab, communityEntry, effectiveRole]);
+  useEffect(() => {
+    // Dizimista não abre telas da equipe (Agenda, Dizimistas, Pessoas).
+    if (effectiveRole === "dizimista" && !["Início", "Comunidade"].includes(tab))
+      setTab("Início");
+  }, [effectiveRole, tab]);
   const effectiveProfile = !configured
     ? { role: previewRole, approved: true }
     : profile && { ...profile, role: effectiveRole };
@@ -354,11 +377,21 @@ function App() {
             id, title, date, start_time, end_time, type,
           })),
       );
+      setNotices(demoNotices);
       return;
     }
     if (!db || !profile?.approved) return;
     let alive = true;
     setCelebrationsLoading(true);
+    db.from("announcements")
+      .select("id,title,body,category,created_at")
+      .order("created_at", { ascending: false })
+      .limit(40)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) notify("Não foi possível carregar os avisos.");
+        else setNotices(data || []);
+      });
     db.rpc("community_celebrations", { p_from: from, p_to: to }).then(
       ({ data, error }) => {
         if (!alive) return;
@@ -512,32 +545,17 @@ function App() {
         ...(web && ["admin", "agente_pastoral"].includes(effectiveRole)
           ? [["Dizimistas", Contact]]
           : []),
-        ...(effectiveRole === "dizimista" ? [["Avisos", BookOpen]] : []),
         ["Pessoas", Users],
       ]
         .filter(([t]) => t !== "Pessoas" || effectiveRole === "admin")
+        // Dizimista: só Início (avisos e celebrações) e Meu dízimo. Agenda é da equipe.
+        .filter(([t]) => t !== "Agenda" || effectiveRole !== "dizimista")
         .map(([t, I]) => (
           <button
             key={t}
-            className={
-              (
-                t === "Avisos"
-                  ? tab === "Comunidade" && communityEntry === "Mural"
-                  : tab === t &&
-                    !(
-                      effectiveRole === "dizimista" &&
-                      t === "Comunidade" &&
-                      communityEntry === "Mural"
-                    )
-              )
-                ? "active"
-                : ""
-            }
+            className={tab === t ? "active" : ""}
             onClick={() => {
-              setTab(t === "Avisos" ? "Comunidade" : t);
-              if (t === "Avisos") setCommunityEntry("Mural");
-              if (effectiveRole === "dizimista" && t === "Agenda")
-                setView("Dia");
+              setTab(t);
               if (t === "Comunidade") setCommunityEntry("Contribuir");
             }}
           >
@@ -545,8 +563,6 @@ function App() {
             <span>
               {effectiveRole === "dizimista" && t === "Comunidade"
                 ? "Meu dízimo"
-                : effectiveRole === "dizimista" && t === "Agenda"
-                  ? "Celebrações"
                 : t}
             </span>
           </button>
@@ -762,14 +778,15 @@ function App() {
                 <DizimistaHome
                   name={demo ? "Dizimista" : name}
                   reflection={reflection}
-                  next={celebrations[0]}
-                  onCelebrations={() => setTab("Agenda")}
+                  celebrations={celebrations}
+                  celebrationsLoading={celebrationsLoading}
+                  notices={notices}
                   onContribute={() => {
                     setCommunityEntry("Contribuir");
                     setTab("Comunidade");
                   }}
-                  onNotices={() => {
-                    setCommunityEntry("Mural");
+                  onHistory={() => {
+                    setCommunityEntry("Meu histórico");
                     setTab("Comunidade");
                   }}
                 />
@@ -1035,12 +1052,6 @@ function App() {
                     </aside>
                   </div>
                 </>
-              )}
-              {tab === "Agenda" && effectiveRole === "dizimista" && (
-                <Celebrations
-                  items={celebrations}
-                  loading={celebrationsLoading}
-                />
               )}
               {tab === "Agenda" && effectiveRole !== "dizimista" && (
                 <>

@@ -1225,3 +1225,101 @@ html:has(body.embed) {
 body.embed::-webkit-scrollbar {
   display: none;
 }
+
+/* Mural do fiel na página inicial (29/11/2026) — somente leitura */
+.home-feed {
+  margin-top: 22px;
+}
+.feed-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.feed-filters button {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bt-line);
+  background: var(--bt-card);
+  color: var(--bt-ink);
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+.feed-filters button.selected {
+  background: var(--bt-navy);
+  border-color: var(--bt-navy);
+  color: #fff;
+}
+.feed-notice {
+  background: var(--bt-card);
+  border: 1px solid var(--bt-line);
+  border-left: 4px solid var(--bt-royal);
+  border-radius: var(--bt-radius-sm);
+  box-shadow: var(--bt-shadow);
+  padding: 16px 18px;
+  margin-bottom: 10px;
+}
+.feed-notice.avisos { border-left-color: var(--bt-gold-deep); }
+.feed-notice.promoções { border-left-color: #c2410c; }
+.feed-notice.celebrações { border-left-color: var(--bt-navy); }
+.feed-notice header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.feed-notice header small { color: var(--bt-muted); font-size: 0.75rem; }
+.feed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bt-blue-soft);
+  color: var(--bt-royal);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.feed-notice.avisos .feed-tag { background: var(--bt-gold-soft); color: var(--bt-gold-deep); }
+.feed-notice.promoções .feed-tag { background: #ffedd5; color: #9a3412; }
+.feed-notice h3 { font-size: 1rem; font-weight: 650; margin: 0 0 4px; color: var(--bt-ink); }
+.feed-notice p { margin: 0; color: #4b5873; font-size: 0.875rem; line-height: 1.55; white-space: pre-line; }
+.home-reflection { margin-top: 18px; display: flex; gap: 14px; }
+
+/* Pix: chave para copiar e histórico do fiel */
+.pix-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px dashed var(--bt-royal);
+  border-radius: var(--bt-radius-sm);
+  background: var(--bt-blue-soft);
+}
+.pix-key > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.pix-key small { color: var(--bt-muted); font-size: 0.75rem; }
+.pix-key b { overflow-wrap: anywhere; color: var(--bt-navy); }
+.history-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+.history-totals div {
+  background: var(--bt-blue-soft);
+  border-radius: var(--bt-radius-sm);
+  padding: 12px;
+  display: grid;
+  gap: 3px;
+}
+.history-totals small { color: var(--bt-muted); font-size: 0.75rem; }
+.history-totals b { color: var(--bt-navy); font-size: 1rem; }
+
+.field-label { display: grid; gap: 8px; font-weight: 600; font-size: 0.875rem; }
+.field-label .segmented { flex-wrap: wrap; }

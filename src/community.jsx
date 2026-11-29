@@ -27,6 +27,10 @@ import { pixPayload } from "./pix";
 import { dateKey } from "./domain";
 import { canOrganize, canManageContributions, canConfirm } from "./roles";
 import { canNotify } from "./notification-domain";
+// Tipos de pagamento por Pix (banco: contributions_kind_check, migração 010).
+export const KINDS = ["Dízimo", "Oferta", "Contribuição"];
+// Categorias do mural: viram filtros na página inicial do fiel.
+export const NOTICE_CATEGORIES = ["Comunicado", "Aviso", "Celebração", "Promoção"];
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
@@ -54,6 +58,8 @@ export default function Community({
     [qr, setQr] = useState(""),
     [pix, setPix] = useState(""),
     [giving, setGiving] = useState("Dízimo"),
+    [historyKind, setHistoryKind] = useState("Todos"),
+    [noticeCategory, setNoticeCategory] = useState("Comunicado"),
     [amount, setAmount] = useState(""),
     [file, setFile] = useState(null),
     [personId, setPersonId] = useState(""),
@@ -378,6 +384,23 @@ export default function Community({
       p.paid_on >= dateKey(cutoff) &&
       p.paid_on <= dateKey(new Date()),
   );
+  const pixKey = settings?.pix_key || "uniao.mitra@hotmail.com";
+  const year = new Date().getFullYear();
+  const copy = (text, ok) =>
+    navigator.clipboard
+      .writeText(text)
+      .then(() => notify(ok))
+      .catch(() => notify("Não foi possível copiar. Selecione e copie o texto."));
+  // Pagamentos do próprio fiel (o banco já limita; na prévia da equipe, só os dela).
+  const myPayments = demo
+    ? []
+    : payments
+        .filter(
+          (p) =>
+            (profile?.role === "dizimista" && !readOnly) ||
+            p.user_id === session?.user?.id,
+        )
+        .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
   const total = (kind) =>
     confirmed
       .filter((p) => p.kind === kind)
@@ -408,7 +431,7 @@ export default function Community({
           (p) =>
             p.status === "Confirmado" &&
             p.paid_on.startsWith(key) &&
-            p.kind === "Oferta",
+            p.kind !== "Dízimo",
         )
         .reduce((s, p) => s + Number(p.amount), 0),
     };
@@ -454,13 +477,16 @@ export default function Community({
         )}
       </section>
       <div className="community-tabs">
-        {[
-          ...(profile?.role === "dizimista" ? [] : ["Visão geral"]),
-          "Contribuir",
-          ...(finance ? ["Financeiro"] : []),
-          "Mural",
-          "Notificações",
-        ].map((s) => (
+        {(profile?.role === "dizimista"
+          ? ["Contribuir", "Meu histórico", "Notificações"]
+          : [
+              "Visão geral",
+              "Contribuir",
+              ...(finance ? ["Financeiro"] : []),
+              "Mural",
+              "Notificações",
+            ]
+        ).map((s) => (
           <button
             className={section === s ? "selected" : ""}
             onClick={() => setSection(s)}
@@ -514,8 +540,8 @@ export default function Community({
                     <Gift />
                   </span>
                   <div>
-                    <b>{money(total("Oferta"))}</b>
-                    <span>Ofertas confirmadas</span>
+                    <b>{money(total("Oferta") + total("Contribuição"))}</b>
+                    <span>Ofertas e contribuições</span>
                   </div>
                 </div>
                 <div>
@@ -660,7 +686,7 @@ export default function Community({
             <h2>Faça parte desta missão.</h2>
             <p>Escolha como deseja contribuir para a nossa capela.</p>
             <div className="segmented">
-              {["Dízimo", "Oferta"].map((k) => (
+              {KINDS.map((k) => (
                 <button
                   className={giving === k ? "selected" : ""}
                   onClick={() => setGiving(k)}
@@ -681,6 +707,21 @@ export default function Community({
                 placeholder="0,00"
               />
             </label>
+            <div className="pix-key">
+              <div>
+                <small>Chave Pix da capela (e-mail)</small>
+                <b>{pixKey}</b>
+              </div>
+              <button
+                className="secondary small"
+                onClick={() => copy(pixKey, "Chave Pix copiada.")}
+              >
+                <Copy size={15} /> Copiar chave
+              </button>
+            </div>
+            <small className="muted">
+              No app do seu banco: Pix, Pagar com chave, cole o e-mail acima.
+            </small>
             {qr ? (
               <div className="qr">
                 <img src={qr} alt="QR Code Pix da comunidade" />
@@ -688,23 +729,18 @@ export default function Community({
                 <small>Confira o destinatário no app do seu banco.</small>
                 <button
                   className="secondary full"
-                  onClick={() =>
-                    navigator.clipboard
-                      .writeText(pix)
-                      .then(() => notify("Código Pix copiado."))
-                      .catch(() => notify("Não foi possível copiar o código."))
-                  }
+                  onClick={() => copy(pix, "Código Pix copiado.")}
                 >
-                  <Copy size={16} /> Copiar código Pix
+                  <Copy size={16} /> Copiar Pix copia e cola
                 </button>
               </div>
             ) : (
               <div className="pix-pending">
                 <ShieldCheck />
-                <h3>Pix em preparação</h3>
+                <h3>QR Code em preparação</h3>
                 <p>
-                  Chave informada: uniao.mitra@hotmail.com. Cidade: Palotina. O
-                  QR Code será liberado após confirmar o nome do beneficiário.
+                  Enquanto isso, use a chave Pix acima. O QR Code será liberado
+                  após confirmar o nome do beneficiário.
                 </p>
               </div>
             )}
@@ -722,6 +758,21 @@ export default function Community({
               QR Code não confirma o pagamento automaticamente.
             </small>
           </section>
+          {profile?.role === "dizimista" ? (
+          <section className="white-card">
+            <h3>Seu histórico</h3>
+            <p className="muted">
+              Veja todos os seus dízimos, ofertas e contribuições, com a
+              situação de cada um.
+            </p>
+            <button
+              className="secondary full"
+              onClick={() => setSection("Meu histórico")}
+            >
+              <FileCheck size={16} /> Abrir meu histórico
+            </button>
+          </section>
+          ) : (
           <section className="white-card">
             <h3>Minhas contribuições</h3>
             {demo ? (
@@ -752,7 +803,60 @@ export default function Community({
               </button>
             )}
           </section>
+          )}
         </div>
+      )}
+      {section === "Meu histórico" && (
+        <section className="white-card">
+          <span className="eyebrow">MEU HISTÓRICO</span>
+          <h2>Minhas contribuições</h2>
+          <div className="history-totals">
+            {KINDS.map((k) => (
+              <div key={k}>
+                <small>{k} · {year}</small>
+                <b>
+                  {money(
+                    myPayments
+                      .filter(
+                        (p) =>
+                          p.kind === k &&
+                          p.status === "Confirmado" &&
+                          p.paid_on.startsWith(String(year)),
+                      )
+                      .reduce((sum, p) => sum + Number(p.amount), 0),
+                  )}
+                </b>
+              </div>
+            ))}
+          </div>
+          <div className="segmented">
+            {["Todos", ...KINDS].map((k) => (
+              <button
+                key={k}
+                className={historyKind === k ? "selected" : ""}
+                onClick={() => setHistoryKind(k)}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          {demo && (
+            <p className="muted">
+              Entre com sua conta para acompanhar seus pagamentos.
+            </p>
+          )}
+          {!demo &&
+            myPayments
+              .filter((p) => historyKind === "Todos" || p.kind === historyKind)
+              .map((p) => <Payment key={p.id} p={p} proof={proof} />)}
+          {!demo &&
+            !myPayments.some(
+              (p) => historyKind === "Todos" || p.kind === historyKind,
+            ) && <p className="muted">Seus registros aparecerão aqui.</p>}
+          <small className="muted">
+            Os totais somam apenas pagamentos já confirmados pela equipe.
+          </small>
+        </section>
       )}
       {section === "Dizimistas" && (
         <>
@@ -1190,15 +1294,22 @@ export default function Community({
                     Título
                     <input name="title" required maxLength={150} />
                   </label>
-                  <label>
+                  <div className="field-label">
                     Categoria
-                    <input
-                      name="category"
-                      required
-                      placeholder="Comunicado, evento, promoção…"
-                      maxLength={40}
-                    />
-                  </label>
+                    <div className="segmented">
+                      {NOTICE_CATEGORIES.map((c) => (
+                        <button
+                          type="button"
+                          key={c}
+                          className={noticeCategory === c ? "selected" : ""}
+                          onClick={() => setNoticeCategory(c)}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                    <input type="hidden" name="category" value={noticeCategory} />
+                  </div>
                   <label>
                     Mensagem
                     <textarea name="body" required rows={5} maxLength={5000} />

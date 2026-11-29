@@ -1,28 +1,65 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Heart,
-  Bell,
-  BookOpen,
   Receipt,
   Sparkles,
   Church,
-  ChevronRight,
+  BookOpen,
+  Megaphone,
+  Bell,
+  Tag,
+  Clock,
 } from "lucide-react";
 import { parseDay } from "./domain";
+
+// Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
+// Mural com o que a equipe publica (comunicados, avisos, promoções) e as
+// próximas celebrações (já filtradas pelo banco, sem dados internos).
+// Nada aqui grava, compartilha ou abre a agenda da equipe.
+export const FEED_FILTERS = [
+  "Tudo",
+  "Comunicados",
+  "Avisos",
+  "Celebrações",
+  "Promoções",
+];
+export function noticeGroup(category = "") {
+  const c = category
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+  if (c.includes("promo")) return "Promoções";
+  if (c.includes("aviso")) return "Avisos";
+  if (c.includes("celebra") || c.includes("missa")) return "Celebrações";
+  return "Comunicados";
+}
+const groupIcon = {
+  Comunicados: Megaphone,
+  Avisos: Bell,
+  Celebrações: Church,
+  Promoções: Tag,
+};
 
 export default function DizimistaHome({
   name,
   reflection,
   onContribute,
-  onNotices,
-  next,
-  onCelebrations,
+  onHistory,
+  celebrations = [],
+  celebrationsLoading,
+  notices = [],
 }) {
+  const [filter, setFilter] = useState("Tudo");
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "numeric",
     month: "long",
   });
+  const showCelebrations = filter === "Tudo" || filter === "Celebrações";
+  const visibleNotices = notices.filter(
+    (n) => filter === "Tudo" || noticeGroup(n.category) === filter,
+  );
+  const upcoming = celebrations.slice(0, filter === "Celebrações" ? 20 : 4);
   return (
     <div className="faith-home bento-home">
       <section className="faith-welcome">
@@ -32,72 +69,117 @@ export default function DizimistaHome({
       </section>
       <div className="bento">
         <section className="bento-tile bento-hero">
-          <span className="bento-kicker">SEU DÍZIMO</span>
+          <span className="bento-kicker">DÍZIMO · OFERTA · CONTRIBUIÇÃO</span>
           <h2>Um gesto que faz bem.</h2>
-          <p>Seu dízimo ajuda a cuidar da nossa comunidade.</p>
+          <p>Contribua por Pix e ajude a cuidar da nossa comunidade.</p>
           <button className="bento-pill" onClick={onContribute}>
-            <Heart size={17} /> Contribuir com amor
+            <Heart size={17} /> Contribuir via Pix
           </button>
           <span className="bento-glow" aria-hidden="true" />
         </section>
-        <button
-          className="bento-tile bento-white bento-wide bento-next"
-          onClick={onCelebrations}
-        >
-          <i className="bento-icon blue">
-            <Church size={19} />
-          </i>
-          <div>
-            <span className="bento-kicker dark">PRÓXIMA CELEBRAÇÃO</span>
-            {next ? (
-              <>
-                <b>{next.title}</b>
-                <span>
-                  {parseDay(next.date).toLocaleDateString("pt-BR", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "short",
-                  })}{" "}
-                  · {next.start_time.slice(0, 5)}
-                </span>
-              </>
-            ) : (
-              <>
-                <b>Programação a confirmar</b>
-                <span>Veja as celebrações da capela</span>
-              </>
-            )}
-          </div>
-          <ChevronRight size={18} className="bento-go" />
-        </button>
-        <button className="bento-tile bento-white" onClick={onContribute}>
+        <button className="bento-tile bento-white bento-wide" onClick={onHistory}>
           <i className="bento-icon blue">
             <Receipt size={19} />
           </i>
           <b>Meu histórico</b>
-          <span>Minhas contribuições</span>
+          <span>Dízimos, ofertas e contribuições</span>
         </button>
-        <button className="bento-tile bento-gold" onClick={onNotices}>
-          <i className="bento-icon light">
-            <Bell size={19} />
-          </i>
-          <b>Avisos</b>
-          <span>Vida da comunidade</span>
-        </button>
-        <section className="bento-tile bento-white bento-wide">
-          <i className="bento-icon gold">
-            <Sparkles size={19} />
-          </i>
-          <div>
-            <span className="bento-kicker dark">
-              <BookOpen size={13} /> UM MOMENTO DE FÉ
-            </span>
-            <h2>{reflection[1]}</h2>
-            <p>{reflection[2]}</p>
-            <small>{reflection[0]} · Reflexão inspirada na Bíblia</small>
-          </div>
-        </section>
       </div>
+
+      <section className="home-feed" aria-label="Mural da capela">
+        <div className="faith-section-title">
+          <h2>Mural da capela</h2>
+        </div>
+        <div className="feed-filters" role="tablist">
+          {FEED_FILTERS.map((f) => (
+            <button
+              key={f}
+              role="tab"
+              aria-selected={filter === f}
+              className={filter === f ? "selected" : ""}
+              onClick={() => setFilter(f)}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+
+        {showCelebrations && (
+          <div className="feed-celebrations">
+            {celebrationsLoading && (
+              <p className="muted">Carregando celebrações…</p>
+            )}
+            {!celebrationsLoading && !upcoming.length && filter === "Celebrações" && (
+              <p className="faith-empty">
+                As próximas celebrações aparecerão aqui assim que confirmadas.
+              </p>
+            )}
+            {upcoming.map((e) => {
+              const d = parseDay(e.date);
+              return (
+                <div className="faith-event" key={e.id}>
+                  <div className="faith-date">
+                    <b>{d.getDate()}</b>
+                    <small>
+                      {d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}
+                    </small>
+                  </div>
+                  <div className="faith-event-copy">
+                    <small>
+                      {e.type} ·{" "}
+                      {d.toLocaleDateString("pt-BR", { weekday: "long" })}
+                    </small>
+                    <b>{e.title}</b>
+                    <span>
+                      <Clock size={13} /> {e.start_time.slice(0, 5)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {visibleNotices.map((n) => {
+          const g = noticeGroup(n.category);
+          const I = groupIcon[g];
+          return (
+            <article className={"feed-notice " + g.toLowerCase()} key={n.id}>
+              <header>
+                <span className="feed-tag">
+                  <I size={13} /> {n.category || g}
+                </span>
+                <small>
+                  {new Date(n.created_at).toLocaleDateString("pt-BR")}
+                </small>
+              </header>
+              <h3>{n.title}</h3>
+              <p>{n.body}</p>
+            </article>
+          );
+        })}
+        {!visibleNotices.length && filter !== "Celebrações" && (
+          <p className="faith-empty">
+            {filter === "Tudo"
+              ? "Em breve, novidades da capela por aqui."
+              : "Nada publicado nesta categoria por enquanto."}
+          </p>
+        )}
+      </section>
+
+      <section className="bento-tile bento-white bento-wide home-reflection">
+        <i className="bento-icon gold">
+          <Sparkles size={19} />
+        </i>
+        <div>
+          <span className="bento-kicker dark">
+            <BookOpen size={13} /> UM MOMENTO DE FÉ
+          </span>
+          <h2>{reflection[1]}</h2>
+          <p>{reflection[2]}</p>
+          <small>{reflection[0]} · Reflexão inspirada na Bíblia</small>
+        </div>
+      </section>
     </div>
   );
 }

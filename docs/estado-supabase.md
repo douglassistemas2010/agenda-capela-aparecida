@@ -68,3 +68,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Conta douglas_sistemas2010@hotmail.com criada pelo Douglas, confirmada, Administrador aprovado.
 - **170 dizimistas importados** no banco real a pedido do Douglas, como autor (sync_parishioners, lote 7cff8d69-0f1d-45e2-85a5-91ce5010d9d2): 170 inseridos, 0 ignorados, 170 códigos únicos, 140 com nascimento.
 - Telefones: 24 com celular completo; 24 sem DDD no PDF (preservados em Observações, DDD não inferido); 122 sem telefone no relatório.
+
+## Visão do fiel reorganizada — 29/11/2026
+
+- Pedido do Douglas: o Dizimista NÃO acessa agenda (só equipe). Menu do fiel = **Início** + **Meu dízimo**.
+- Início (somente leitura): mural com filtros Tudo/Comunicados/Avisos/Celebrações/Promoções (publicações da equipe em `announcements`) + próximas celebrações (`community_celebrations`). Sem compartilhar/notificar.
+- Publicar no mural: categoria agora é escolhida em botões (Comunicado, Aviso, Celebração, Promoção).
+- Meu dízimo: Dízimo, Oferta ou **Contribuição**, sempre via Pix; botão **Copiar chave** (e-mail uniao.mitra@hotmail.com, ou o salvo em community_settings) + copia e cola quando o QR for liberado. Aba **Meu histórico** com totais confirmados do ano por tipo e filtro.
+- **Migração 010** (`contributions_kind_check` com 'Contribuição'; aviso de recebimento de Contribuição usa recebimento_oferta) aplicada e conferida no banco real em 29/11. `community_settings` continua vazio: nome do recebedor do Pix ainda pendente.
