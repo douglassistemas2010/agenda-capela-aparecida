@@ -76,3 +76,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Publicar no mural: categoria agora é escolhida em botões (Comunicado, Aviso, Celebração, Promoção).
 - Meu dízimo: Dízimo, Oferta ou **Contribuição**, sempre via Pix; botão **Copiar chave** (e-mail uniao.mitra@hotmail.com, ou o salvo em community_settings) + copia e cola quando o QR for liberado. Aba **Meu histórico** com totais confirmados do ano por tipo e filtro.
 - **Migração 010** (`contributions_kind_check` com 'Contribuição'; aviso de recebimento de Contribuição usa recebimento_oferta) aplicada e conferida no banco real em 29/11. `community_settings` continua vazio: nome do recebedor do Pix ainda pendente.
+
+## Dízimo do mês + WhatsApp (fase 1) — 29/11/2026
+
+- Dizimistas (web, Adm/Pastoral): coluna **Dízimo <mês>** com tag Pago / Em conferência / Em aberto (competência do mês vigente, tipo Dízimo) e filtro com contagem. Botão de recibo na linha lança o pagamento já vinculado ao cadastro, com o comprovante recebido pelo WhatsApp.
+- Edição do dizimista mostra o histórico de contribuições (comprovante + Agradecer).
+- **Agradecer no WhatsApp**: link wa.me com mensagem pronta (src/whatsapp.js), abre o WhatsApp Web/celular da capela; nada é enviado sem a equipe tocar em Enviar. Exige celular com DDD (só 24 de 170 têm hoje).
+- Agente de Pastoral já tinha acesso: has_role mapeia agente_pastoral -> pastoral_dizimo. Confirmar pagamento continua só Administrador.
+- **Migração 011** (receipts_read_linked: fiel abre o comprovante dos próprios pagamentos lançados pela equipe) aplicada e conferida no banco real.
+- Fase 2 (automação via WhatsApp Cloud API da Meta: webhook recebe comprovante -> Edge Function -> pagamento pendente + agradecimento automático) aguardando decisões do Douglas: número, conta Meta.

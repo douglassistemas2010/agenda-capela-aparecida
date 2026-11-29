@@ -1,0 +1,54 @@
+// WhatsApp sem API: links wa.me abrem o WhatsApp (Web no computador da capela,
+// ou o app no celular da capela) com a mensagem pronta. Nada é enviado sozinho:
+// a equipe confere e toca em "Enviar".
+
+// Celular brasileiro -> "55DDDNUMERO". Sem DDD não dá para chamar: retorna null.
+export function waNumber(phone) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = d.replace(/^0+/, "");
+  if (d.length === 12 || d.length === 13) return d.startsWith("55") ? d : null;
+  if (d.length === 10 || d.length === 11) return "55" + d;
+  return null;
+}
+
+export function waLink(phone, text) {
+  const n = waNumber(phone);
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+}
+
+const MONTHS = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+export const monthLabel = (competence) => {
+  const [y, m] = String(competence || "").split("-");
+  return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]}/${y}` : "";
+};
+
+export function thanksMessage({ name, kind, amount, competence }) {
+  const first = String(name || "").trim().split(" ")[0] || "irmão(ã)";
+  const value =
+    amount != null
+      ? " no valor de " +
+        Number(amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+      : "";
+  const what =
+    kind === "Oferta" ? "sua oferta" : kind === "Contribuição" ? "sua contribuição" : "seu dízimo";
+  const ref = kind === "Dízimo" && competence ? ` de ${monthLabel(competence)}` : "";
+  return (
+    `Olá, ${first}! Recebemos ${what}${ref}${value}. ` +
+    "Muito obrigado pela sua generosidade com a Capela Nossa Senhora Aparecida. " +
+    "Que Deus abençoe você e sua família! 🙏"
+  );
+}
+
+// Situação do dízimo do mês vigente para um cadastro.
+// pago = confirmado pela equipe; conferencia = lançado, aguardando; aberto = nada.
+export function monthStatus(payments, personId, competence) {
+  const mine = payments.filter(
+    (p) => p.parishioner_id === personId && p.kind === "Dízimo" && p.competence === competence,
+  );
+  if (mine.some((p) => p.status === "Confirmado")) return "pago";
+  if (mine.length) return "conferencia";
+  return "aberto";
+}

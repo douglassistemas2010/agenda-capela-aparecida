@@ -690,6 +690,17 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await db.exec(`insert into contributions(kind,amount,paid_on,competence,user_id) values('Contribuição',30,'2026-02-01','2026-02','${ids.admin}')`);
       await assert.rejects(() => db.exec(`insert into contributions(kind,amount,paid_on,competence,user_id) values('Doação',30,'2026-02-01','2026-02','${ids.admin}')`), /check/);
     });
+    await t.test('Comprovante lançado pela equipe: só o fiel vinculado abre', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/011_comprovante_fiel.sql', import.meta.url),'utf8'));
+      const [pa] = (await db.query(`select id from parishioners where linked_user_id=$1`,[ids.econ])).rows;
+      const [pb] = (await db.query(`select id from parishioners where name='Fiel B'`)).rows;
+      await db.exec(`insert into storage.objects(bucket_id,name) values('receipts','${ids.admin}/wa-a.jpg'),('receipts','${ids.admin}/wa-b.jpg')`);
+      await db.exec(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,proof_path) values
+        ('Dízimo',40,'2026-02-02','2026-02','${pa.id}','${ids.admin}','${ids.admin}/wa-a.jpg'),
+        ('Dízimo',40,'2026-02-02','2026-02','${pb.id}','${ids.admin}','${ids.admin}/wa-b.jpg')`);
+      const seen = (await as('econ', () => db.query("select name from storage.objects where bucket_id='receipts'"))).rows.map(r=>r.name);
+      assert.deepEqual(seen, [`${ids.admin}/wa-a.jpg`]);
+    });
   } finally {
     await db.close();
   }

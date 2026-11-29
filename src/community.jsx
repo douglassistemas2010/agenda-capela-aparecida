@@ -21,9 +21,15 @@ import {
   Search,
   UserCheck,
   UserX,
+  CircleCheck,
+  Clock,
+  CircleDashed,
+  MessageCircle,
+  Receipt,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { pixPayload } from "./pix";
+import { waLink, thanksMessage, monthStatus, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
 import { canOrganize, canManageContributions, canConfirm } from "./roles";
 import { canNotify } from "./notification-domain";
@@ -31,6 +37,26 @@ import { canNotify } from "./notification-domain";
 export const KINDS = ["Dízimo", "Oferta", "Contribuição"];
 // Categorias do mural: viram filtros na página inicial do fiel.
 export const NOTICE_CATEGORIES = ["Comunicado", "Aviso", "Celebração", "Promoção"];
+// Filtro do dízimo do mês (Dizimistas, só equipe).
+const TITHE_KEYS = {
+  Todos: null,
+  Pagos: "pago",
+  "Em conferência": "conferencia",
+  "Em aberto": "aberto",
+};
+function TitheTag({ status }) {
+  const [I, label] =
+    status === "pago"
+      ? [CircleCheck, "Pago"]
+      : status === "conferencia"
+        ? [Clock, "Em conferência"]
+        : [CircleDashed, "Em aberto"];
+  return (
+    <span className={"tithe-tag " + status} title={"Dízimo do mês: " + label}>
+      <I size={14} /> {label}
+    </span>
+  );
+}
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
@@ -67,6 +93,7 @@ export default function Community({
     [personActive, setPersonActive] = useState(true),
     [peopleQuery, setPeopleQuery] = useState(""),
     [peopleStatus, setPeopleStatus] = useState("Todos"),
+    [tithe, setTithe] = useState("Todos"),
     [showImport, setShowImport] = useState(false),
     [accounts, setAccounts] = useState([]),
     [linkTo, setLinkTo] = useState("");
@@ -75,7 +102,11 @@ export default function Community({
       .toLowerCase()
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "");
+  const statusOf = (person) => monthStatus(payments, person.id, monthNow);
   const visiblePeople = people
+    .filter((p) =>
+      tithe === "Todos" ? true : statusOf(p) === TITHE_KEYS[tithe],
+    )
     .filter((p) =>
       peopleStatus === "Todos"
         ? true
@@ -103,6 +134,21 @@ export default function Community({
       );
     setPersonActive(p ? p.active !== false : true);
     setForm("person");
+  }
+  function registerFor(person) {
+    setPersonId(person?.id || "");
+    setGiving("Dízimo");
+    setFile(null);
+    setForm("contribution");
+  }
+  function thank(pay) {
+    const person = people.find((x) => x.id === pay.parishioner_id);
+    const link = person && waLink(person.phone || person.secondary_phone, thanksMessage({
+      name: person.name, kind: pay.kind, amount: pay.amount, competence: pay.competence,
+    }));
+    if (!link)
+      return notify("Cadastre o celular com DDD deste dizimista para agradecer pelo WhatsApp.");
+    window.open(link, "_blank", "noopener,noreferrer");
   }
   function closeForm() {
     setForm(null);
@@ -901,6 +947,25 @@ export default function Community({
               onImported={load}
             />
           )}
+          <div className="tithe-bar">
+            <span className="tithe-title">Dízimo de {monthLabel(monthNow)}</span>
+            <div className="segmented">
+              {Object.keys(TITHE_KEYS).map((k) => (
+                <button
+                  key={k}
+                  className={tithe === k ? "selected" : ""}
+                  onClick={() => setTithe(k)}
+                >
+                  {k}
+                  {k !== "Todos" && (
+                    <b className="tithe-count">
+                      {people.filter((x) => x.active !== false && statusOf(x) === TITHE_KEYS[k]).length}
+                    </b>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="people-count">
             {visiblePeople.length === people.length
               ? `${people.length} dizimista${people.length === 1 ? "" : "s"} cadastrado${people.length === 1 ? "" : "s"}`
@@ -918,6 +983,7 @@ export default function Community({
                     <th>Celular / telefone</th>
                     <th>Nascimento</th>
                     <th>Endereço</th>
+                    <th>Dízimo {monthLabel(monthNow).split("/")[0]}</th>
                     <th>Últ. contribuição</th>
                     <th>Situação</th>
                     <th aria-label="Ações" />
@@ -944,6 +1010,9 @@ export default function Community({
                         {p.city && <small>{p.city}</small>}
                       </td>
                       <td>
+                        <TitheTag status={statusOf(p)} />
+                      </td>
+                      <td>
                         {p.legacy_last_contribution
                           ? br(p.legacy_last_contribution)
                           : <span className="empty-cell">—</span>}
@@ -953,7 +1022,17 @@ export default function Community({
                           {p.active === false ? "Inativo" : "Ativo"}
                         </span>
                       </td>
-                      <td>
+                      <td className="row-actions">
+                        {finance && (
+                          <button
+                            className="icon-btn"
+                            onClick={() => registerFor(p)}
+                            aria-label={`Lançar pagamento de ${p.name}`}
+                            title="Lançar pagamento (comprovante do WhatsApp)"
+                          >
+                            <Receipt size={16} />
+                          </button>
+                        )}
                         <button
                           className="icon-btn edit-person"
                           onClick={() => openPerson(p)}
@@ -1028,6 +1107,11 @@ export default function Community({
                           }
                         >
                           <Bell size={15} /> Avisar recebimento
+                        </button>
+                      )}
+                      {p.status === "Confirmado" && p.parishioner_id && (
+                        <button className="text-button wa" onClick={() => thank(p)}>
+                          <MessageCircle size={15} /> Agradecer no WhatsApp
                         </button>
                       )}
                     </>
@@ -1231,6 +1315,47 @@ export default function Community({
                       />
                     </label>
                   )}
+                  {editing && finance && (
+                    <div className="person-history">
+                      <div className="person-history-head">
+                        <b>Histórico de contribuições</b>
+                        <TitheTag status={statusOf(editing)} />
+                      </div>
+                      {payments
+                        .filter((x) => x.parishioner_id === editing.id)
+                        .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
+                        .slice(0, 24)
+                        .map((x) => (
+                          <div className="person-history-row" key={x.id}>
+                            <span>
+                              {x.kind} · {monthLabel(x.competence)}
+                            </span>
+                            <b>{money(x.amount)}</b>
+                            <span className={"tag " + (x.status === "Confirmado" ? "on" : "")}>
+                              {x.status}
+                            </span>
+                            {x.proof_path && (
+                              <button type="button" className="text-button" onClick={() => proof(x)}>
+                                Comprovante
+                              </button>
+                            )}
+                            {x.status === "Confirmado" && (
+                              <button type="button" className="text-button wa" onClick={() => thank(x)}>
+                                <MessageCircle size={14} /> Agradecer
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      {!payments.some((x) => x.parishioner_id === editing.id) && (
+                        <small className="muted">Nenhum pagamento lançado neste cadastro.</small>
+                      )}
+                      {editing.legacy_last_contribution && (
+                        <small className="muted">
+                          Última contribuição no relatório da Cúria: {br(editing.legacy_last_contribution)}
+                        </small>
+                      )}
+                    </div>
+                  )}
                   {editing && (
                     <label>
                       Conta no app
@@ -1358,7 +1483,7 @@ export default function Community({
                     Tipo
                     <Select
                       value={giving}
-                      options={["Dízimo", "Oferta"]}
+                      options={KINDS}
                       onChange={setGiving}
                     />
                   </label>
