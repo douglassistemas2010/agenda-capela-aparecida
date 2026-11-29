@@ -53,6 +53,10 @@ const db = configured
   ? createClient(
       import.meta.env.VITE_SUPABASE_URL,
       import.meta.env.VITE_SUPABASE_ANON_KEY,
+      // Na moldura "App" (embed) só a janela principal renova o login.
+      new URLSearchParams(window.location.search).get("embed") === "1"
+        ? { auth: { autoRefreshToken: false } }
+        : undefined,
     )
   : null;
 const now = new Date();
@@ -267,10 +271,17 @@ function App() {
       db.auth
         .getSession()
         .then(({ data }) => alive && setSession(data.session));
+      // Renovação do token, foco da janela e a moldura "App" (outra cópia logada)
+      // disparam eventos o tempo todo. Só limpa o perfil se a PESSOA mudar;
+      // senão a tela piscava entre "entrar/aguardando" e o app.
       const { data } = db.auth.onAuthStateChange((event, s) => {
-        setSession(s);
-        setProfile(null);
-        setEvents([]);
+        setSession((old) => {
+          if (old?.user?.id !== s?.user?.id) {
+            setProfile(null);
+            setEvents([]);
+          }
+          return s;
+        });
         if (event === "PASSWORD_RECOVERY") setModal({ kind: "password" });
       });
       return () => {
@@ -302,7 +313,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [session?.user?.id]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6000);
