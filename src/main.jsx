@@ -27,6 +27,10 @@ import {
   Eye,
   Monitor,
   Smartphone,
+  LayoutDashboard,
+  Wallet,
+  Megaphone,
+  UserCog,
 } from "lucide-react";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
@@ -38,6 +42,8 @@ import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
+import { pushState, enablePush } from "./push";
+import StaffDashboard from "./StaffDashboard";
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
@@ -226,11 +232,37 @@ function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab, communityEntry, effectiveRole]);
+  // Perfis x telas: Dizimista = Início + Meu dízimo (app). Pastoral = gestão.
+  // Administrador = gestão + Agenda + Usuários (acessos).
+  const allowedTabs =
+    effectiveRole === "dizimista"
+      ? ["Início", "Comunidade"]
+      : effectiveRole === "admin"
+        ? ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
+        : ["Início", "Financeiro", "Dizimistas", "Comunicação"];
   useEffect(() => {
-    // Dizimista não abre telas da equipe (Agenda, Dizimistas, Pessoas).
-    if (effectiveRole === "dizimista" && !["Início", "Comunidade"].includes(tab))
-      setTab("Início");
+    if (effectiveRole && !allowedTabs.includes(tab)) setTab("Início");
   }, [effectiveRole, tab]);
+  const tabLabels = {
+    Início: effectiveRole === "dizimista" ? "Início" : "Painel",
+    Comunidade: "Meu dízimo",
+    Pessoas: "Usuários",
+  };
+  // Fiel (público de idade mais alta): letras maiores em todo o app.
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "large-text",
+      effectiveRole === "dizimista",
+    );
+  }, [effectiveRole]);
+  // Tipo escolhido no Início (Dízimo, Oferta, Contribuição) abre já marcado.
+  const [entryKind, setEntryKind] = useState("Dízimo");
+  // Push do fiel: recebe sempre; só precisa autorizar o aparelho uma vez.
+  const [push, setPush] = useState("checking");
+  useEffect(() => {
+    if (effectiveRole !== "dizimista") return;
+    pushState().then(setPush);
+  }, [effectiveRole]);
   const effectiveProfile = !configured
     ? { role: previewRole, approved: true }
     : profile && { ...profile, role: effectiveRole };
@@ -249,7 +281,7 @@ function App() {
   const notify = (m) => setToast(m);
   async function load(role = profile?.role) {
     if (!db) return;
-    if (!canOrganize(role)) {
+    if (role !== "admin") {
       setEvents([]);
       setLoading(false);
       return;
@@ -558,35 +590,40 @@ function App() {
   }
   const Nav = ({ web = false }) => (
     <>
-      {[
-        ["Início", House],
-        ["Agenda", CalendarDays],
-        ["Comunidade", Heart],
-        ...(web && ["admin", "agente_pastoral"].includes(effectiveRole)
-          ? [["Dizimistas", Contact]]
-          : []),
-        ["Pessoas", Users],
-      ]
-        .filter(([t]) => t !== "Pessoas" || effectiveRole === "admin")
-        // Dizimista: só Início (avisos e celebrações) e Meu dízimo. Agenda é da equipe.
-        .filter(([t]) => t !== "Agenda" || effectiveRole !== "dizimista")
-        .map(([t, I]) => (
-          <button
-            key={t}
-            className={tab === t ? "active" : ""}
-            onClick={() => {
-              setTab(t);
-              if (t === "Comunidade") setCommunityEntry("Contribuir");
-            }}
-          >
-            <I size={21} />
-            <span>
-              {effectiveRole === "dizimista" && t === "Comunidade"
-                ? "Meu dízimo"
-                : t}
-            </span>
-          </button>
-        ))}
+      {(effectiveRole === "dizimista"
+        ? [
+            ["Início", House],
+            ["Comunidade", Heart],
+          ]
+        : [
+            ["Início", LayoutDashboard],
+            ["Financeiro", Wallet],
+            ...(web ? [["Dizimistas", Contact]] : []),
+            ["Comunicação", Megaphone],
+            ...(effectiveRole === "admin"
+              ? [
+                  ["Agenda", CalendarDays],
+                  ["Pessoas", UserCog],
+                ]
+              : []),
+          ]
+      ).map(([t, I]) => (
+        <button
+          key={t}
+          className={tab === t ? "active" : ""}
+          aria-current={tab === t ? "page" : undefined}
+          onClick={() => {
+            setTab(t);
+            if (t === "Comunidade") {
+              setCommunityEntry("Contribuir");
+              setEntryKind("Dízimo");
+            }
+          }}
+        >
+          <I size={21} />
+          <span>{tabLabels[t] || t}</span>
+        </button>
+      ))}
     </>
   );
   const EventCard = ({ event: e }) => (
@@ -642,7 +679,9 @@ function App() {
             <small>CAPELA · BAIRRO UNIÃO</small>
           </span>
         </a>
-        <div className="side-label">NOSSA COMUNIDADE</div>
+        <div className="side-label">
+          {effectiveRole === "dizimista" ? "NOSSA COMUNIDADE" : "GESTÃO DA CAPELA"}
+        </div>
         {(demo || (session && profile?.approved)) && (
           <nav>
             <Nav web />
@@ -668,7 +707,7 @@ function App() {
               <b>Nossa Senhora Aparecida</b>
               <small>BAIRRO UNIÃO · PALOTINA</small>
             </div>
-            <span className="header-section">{tab}</span>
+            <span className="header-section">{tabLabels[tab] || tab}</span>
           </div>
           <div className="header-actions">
             <span className={"connection " + (!online ? "offline" : "")}>
@@ -765,8 +804,8 @@ function App() {
               <Church size={52} />
               <h1>Um lugar para nossos encontros.</h1>
               <p>
-                Entre para consultar e organizar a agenda da Capela Nossa
-                Senhora Aparecida.
+                Entre para acompanhar a vida da Capela Nossa Senhora Aparecida e
+                contribuir com o seu dízimo.
               </p>
               <button
                 className="primary"
@@ -785,8 +824,8 @@ function App() {
                   : "Seu acesso está em análise."}
               </h1>
               <p>
-                O administrador precisa aprovar seu cadastro antes de liberar a
-                agenda.
+                O administrador precisa aprovar seu cadastro antes de liberar o
+                app.
               </p>
               <button className="secondary" onClick={() => db.auth.signOut()}>
                 Sair
@@ -802,7 +841,16 @@ function App() {
                   celebrationsLoading={celebrationsLoading}
                   notices={notices}
                   titheStatus={titheStatus}
-                  onContribute={() => {
+                  push={push}
+                  onEnablePush={async () => {
+                    if (demo || previewing)
+                      return notify("Prévia: a ativação acontece no celular do fiel.");
+                    const r = await enablePush(db, session);
+                    notify(r.message);
+                    if (r.ok) setPush("on");
+                  }}
+                  onContribute={(kind = "Dízimo") => {
+                    setEntryKind(kind);
                     setCommunityEntry("Contribuir");
                     setTab("Comunidade");
                   }}
@@ -813,268 +861,18 @@ function App() {
                 />
               )}
               {tab === "Início" && effectiveRole !== "dizimista" && (
-                <>
-                  <section className="page-heading">
-                    <div>
-                      <p className="eyebrow">
-                        {fmt(now, {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                        })}
-                      </p>
-                      <h1>
-                        Olá, {name}
-                        <span className="greeting-dot">.</span>
-                      </h1>
-                      <p>
-                        Que bom ter você aqui. Vamos cuidar dos nossos
-                        encontros?
-                      </p>
-                    </div>
-                    {effectiveRole !== "dizimista" && (
-                      <button className="primary" onClick={newEvent}>
-                        <Plus size={19} /> Nova reserva
-                      </button>
-                    )}
-                  </section>
-                  <div className="home-spotlight">
-                    <section className="reflection">
-                      <div className="reflection-copy">
-                        <span className="reflection-label">
-                          <BookOpen size={17} /> PALAVRA PARA O DIA
-                        </span>
-                        <h2>{reflection[1]}</h2>
-                        <p>{reflection[2]}</p>
-                        <div className="reflection-reference">
-                          <span>{reflection[0]}</span>
-                          <span>Reflexão inspirada na Bíblia</span>
-                        </div>
-                      </div>
-                      <div className="reflection-art" aria-hidden="true">
-                        <svg
-                          className="marian-art"
-                          viewBox="0 0 260 300"
-                          fill="none"
-                        >
-                          <defs>
-                            <linearGradient
-                              id="mantle"
-                              x1="65"
-                              y1="100"
-                              x2="205"
-                              y2="285"
-                              gradientUnits="userSpaceOnUse"
-                            >
-                              <stop stopColor="#6196e0" stopOpacity=".5" />
-                              <stop
-                                offset="1"
-                                stopColor="#143d83"
-                                stopOpacity=".15"
-                              />
-                            </linearGradient>
-                            <linearGradient id="gold-stroke">
-                              <stop stopColor="#f6e4ae" />
-                              <stop offset="1" stopColor="#c29a4d" />
-                            </linearGradient>
-                          </defs>
-                          <path
-                            d="M35 270V119a95 95 0 0 1 190 0v151"
-                            stroke="#c7a15a"
-                            strokeOpacity=".24"
-                          />
-                          <path
-                            d="M48 270V120a82 82 0 0 1 164 0v150"
-                            stroke="#c7a15a"
-                            strokeOpacity=".12"
-                          />
-                          <circle
-                            cx="130"
-                            cy="114"
-                            r="51"
-                            stroke="#f1d791"
-                            strokeOpacity=".23"
-                          />
-                          <circle
-                            cx="130"
-                            cy="114"
-                            r="42"
-                            stroke="#f1d791"
-                            strokeOpacity=".12"
-                          />
-                          <path
-                            d="M109 85l-8-25 20 10 9-21 10 21 20-10-9 25z"
-                            fill="url(#gold-stroke)"
-                          />
-                          <path
-                            d="M109 92c-10 15-15 35-21 54L55 260q75 24 150 0l-33-114c-6-19-11-39-21-54"
-                            fill="url(#mantle)"
-                            stroke="url(#gold-stroke)"
-                            strokeWidth="1.7"
-                          />
-                          <path
-                            d="M114 96c4-8 28-8 32 0l-2 21c-2 14-24 14-27 0z"
-                            fill="#d9bf88"
-                            fillOpacity=".88"
-                          />
-                          <path
-                            d="M130 139l-12 18 12 23 12-23-12-18zm0 41v70m-12-93L88 248m54-91 30 91"
-                            stroke="#edd59a"
-                            strokeOpacity=".65"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                          />
-                          {[
-                            [-56, 39],
-                            [-35, 20],
-                            [0, 13],
-                            [35, 20],
-                            [56, 39],
-                          ].map(([x, y], i) => (
-                            <path
-                              key={i}
-                              d={`M${130 + x} ${y}v7m-3.5-3.5h7`}
-                              stroke="#ead296"
-                              strokeWidth="1.4"
-                              strokeLinecap="round"
-                            />
-                          ))}
-                          <path
-                            d="M67 273q63 18 126 0"
-                            stroke="#e4c47e"
-                            strokeOpacity=".45"
-                          />
-                        </svg>
-                        <span>
-                          <Sparkles size={12} /> Sob o manto do amor.
-                        </span>
-                      </div>
-                    </section>
-                    <WeekendCard
-                      events={events}
-                      onOpen={(day) => {
-                        setDate(parseDay(day));
-                        setView("Dia");
-                        setTab("Agenda");
-                      }}
-                    />
-                  </div>
-                  <div className="stats">
-                    <div>
-                      <span className="stat-icon green">
-                        <CalendarDays />
-                      </span>
-                      <div>
-                        <b>
-                          {
-                            events.filter(
-                              (e) =>
-                                e.date.slice(0, 7) ===
-                                  dateKey(now).slice(0, 7) &&
-                                e.status !== "Cancelado",
-                            ).length
-                          }
-                        </b>
-                        <span>Encontros neste mês</span>
-                      </div>
-                    </div>
-                    <div>
-                      <span className="stat-icon rose">
-                        <Heart />
-                      </span>
-                      <div>
-                        <b>
-                          {
-                            events.filter(
-                              (e) =>
-                                e.type === "Casamento" &&
-                                e.date >= dateKey(now) &&
-                                e.status !== "Cancelado",
-                            ).length
-                          }
-                        </b>
-                        <span>Casamentos por vir</span>
-                      </div>
-                    </div>
-                    <div>
-                      <span className="stat-icon gold">
-                        <Sun />
-                      </span>
-                      <div>
-                        <b>
-                          {
-                            events.filter(
-                              (e) =>
-                                e.date === dateKey(now) &&
-                                e.status !== "Cancelado",
-                            ).length
-                          }
-                        </b>
-                        <span>Encontros hoje</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="home-columns">
-                    <section>
-                      <div className="section-heading">
-                        <div>
-                          <h2>Próximos encontros</h2>
-                          <p>Momentos especiais que vamos viver juntos.</p>
-                        </div>
-                        <button
-                          className="text-button"
-                          onClick={() => setTab("Agenda")}
-                        >
-                          Ver agenda <ChevronRight size={16} />
-                        </button>
-                      </div>
-                      <div className="event-list">
-                        {loading ? (
-                          <p>Atualizando agenda…</p>
-                        ) : upcoming.length ? (
-                          upcoming
-                            .slice(0, 4)
-                            .map((e) => <EventCard key={e.id} event={e} />)
-                        ) : (
-                          <div className="empty">
-                            <CalendarDays />
-                            <h3>Novos encontros virão.</h3>
-                            <p>Nenhuma reserva agendada por enquanto.</p>
-                          </div>
-                        )}
-                      </div>
-                    </section>
-                    <aside className="home-aside">
-                      <MiniCalendar
-                        date={date}
-                        setDate={setDate}
-                        events={events}
-                        onPick={() => {
-                          setTab("Agenda");
-                          setView("Dia");
-                        }}
-                      />
-                      <div className="share-card">
-                        <span className="share-icon">
-                          <Share2 size={21} />
-                        </span>
-                        <h3>Leve a agenda com você</h3>
-                        <p>
-                          Compartilhe os encontros da comunidade no WhatsApp.
-                        </p>
-                        <button
-                          onClick={() =>
-                            share(upcoming.slice(0, 12), "Próximos encontros")
-                          }
-                        >
-                          Compartilhar agenda <Share2 size={16} />
-                        </button>
-                      </div>
-                    </aside>
-                  </div>
-                </>
+                                  <StaffDashboard
+                    db={db}
+                    demo={demo}
+                    role={effectiveRole}
+                    name={demo ? owner.name : name}
+                    notify={notify}
+                    events={effectiveRole === "admin" ? (demo ? demoEvents : events) : []}
+                    onNavigate={setTab}
+                    web={window.matchMedia("(min-width: 701px)").matches}
+                  />
               )}
-              {tab === "Agenda" && effectiveRole !== "dizimista" && (
+              {tab === "Agenda" && effectiveRole === "admin" && (
                 <>
                   <section className="page-heading">
                     <div>
@@ -1234,14 +1032,32 @@ function App() {
                   </section>
                 </>
               )}
-              {tab === "Comunidade" && (
+              {tab === "Comunidade" && effectiveRole === "dizimista" && (
                 <Community
                   db={db}
-                  key={effectiveRole + communityEntry}
-                  initialSection={
-                    effectiveRole === "dizimista"
-                      ? communityEntry
-                      : "Visão geral"
+                  key={effectiveRole + communityEntry + entryKind}
+                  initialSection={communityEntry}
+                  initialKind={entryKind}
+                  profile={effectiveProfile}
+                  session={session}
+                  demo={demo}
+                  readOnly={previewing}
+                  notify={notify}
+                  online={online}
+                  Select={CustomSelect}
+                />
+              )}
+              {["Financeiro", "Comunicação"].includes(tab) &&
+                effectiveRole !== "dizimista" && (
+                <Community
+                  db={db}
+                  key={tab + effectiveRole}
+                  area={tab}
+                  initialSection={tab === "Financeiro" ? "Financeiro" : "Mural"}
+                  only={
+                    tab === "Financeiro"
+                      ? ["Financeiro"]
+                      : ["Mural", "Notificações"]
                   }
                   profile={effectiveProfile}
                   session={session}
@@ -1291,9 +1107,9 @@ function App() {
                       <p>
                         Compartilhe o link do app. A pessoa se cadastra e você
                         aprova o acesso aqui. O Administrador gerencia acessos;
-                        confirma recebimentos e tem acesso completo. O Agente de
-                        Pastoral organiza agenda, comunicados e cadastros e
-                        acompanha contribuições. O Dizimista usa a visão de app
+                        confirma recebimentos, cuida da agenda e tem acesso completo.
+                        O Agente de Pastoral acompanha o painel, os dizimistas,
+                        o financeiro e a comunicação. O Dizimista usa a visão de app
                         e acompanha somente suas próprias contribuições.
                       </p>
                     </div>
@@ -1372,7 +1188,7 @@ function App() {
       {(demo || (session && profile?.approved)) && (
       <nav className="bottom-nav">
         <Nav />
-        {effectiveRole !== "dizimista" && (
+        {effectiveRole === "admin" && tab === "Agenda" && (
           <button className="nav-fab" aria-label="Nova reserva" onClick={newEvent}>
             <Plus size={22} />
             <span>Reservar</span>

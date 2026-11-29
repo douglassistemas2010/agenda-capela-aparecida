@@ -11,6 +11,10 @@ import {
   Clock,
   CircleCheck,
   CalendarClock,
+  Gift,
+  BellRing,
+  HandHeart,
+  ChevronRight,
 } from "lucide-react";
 import { parseDay } from "./domain";
 
@@ -51,6 +55,8 @@ export default function DizimistaHome({
   celebrationsLoading,
   notices = [],
   titheStatus,
+  push,
+  onEnablePush,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const [filter, setFilter] = useState("Tudo");
@@ -83,8 +89,8 @@ export default function DizimistaHome({
               envie o comprovante para conferirmos.
             </span>
           </div>
-          <button className="bento-pill small" onClick={onContribute}>
-            <Heart size={15} /> Contribuir
+          <button className="bento-pill small" onClick={() => onContribute("Dízimo")}>
+            <Heart size={15} /> Pagar agora
           </button>
         </section>
       )}
@@ -111,24 +117,63 @@ export default function DizimistaHome({
         </section>
       )}
       <div className="bento">
-        <section className="bento-tile bento-hero">
-          <span className="bento-kicker">DÍZIMO · OFERTA · CONTRIBUIÇÃO</span>
-          <h2>Um gesto que faz bem.</h2>
-          <p>Contribua por Pix e ajude a cuidar da nossa comunidade.</p>
-          <button className="bento-pill" onClick={onContribute}>
-            <Heart size={17} /> Contribuir via Pix
+        <section className="pay-actions" aria-label="Pagar via Pix">
+          <button className="pay-btn tithe pulse" onClick={() => onContribute("Dízimo")}>
+            <Heart size={26} />
+            <span>
+              <b>Pagar Dízimo</b>
+              <small>via Pix</small>
+            </span>
           </button>
-          <span className="bento-glow" aria-hidden="true" />
+          <button className="pay-btn offer" onClick={() => onContribute("Oferta")}>
+            <Gift size={26} />
+            <span>
+              <b>Fazer Oferta</b>
+              <small>via Pix</small>
+            </span>
+          </button>
+          <button className="pay-link" onClick={() => onContribute("Contribuição")}>
+            <HandHeart size={18} /> Outra contribuição
+          </button>
         </section>
-        <button className="bento-tile bento-white bento-wide" onClick={onHistory}>
+        <button className="history-tile" onClick={onHistory}>
           <i className="bento-icon blue">
-            <Receipt size={19} />
+            <Receipt size={20} />
           </i>
-          <b>Meu histórico</b>
-          <span>Dízimos, ofertas e contribuições</span>
+          <span>
+            <b>Meu histórico</b>
+            <small>Dízimos, ofertas e contribuições</small>
+          </span>
+          <ChevronRight size={20} />
         </button>
       </div>
 
+      {(push === "off" || push === "unsupported") && (
+        <section className="push-card">
+          <i>
+            <BellRing size={22} />
+          </i>
+          <div>
+            <b>Receba os avisos da capela</b>
+            <span>
+              {push === "unsupported"
+                ? "No iPhone: toque em Compartilhar e em Adicionar à Tela de Início. Depois abra o app por lá."
+                : "Missas, comunicados e lembretes direto no seu celular."}
+            </span>
+          </div>
+          {push === "off" && (
+            <button className="bento-pill small" onClick={onEnablePush}>
+              Ativar avisos
+            </button>
+          )}
+        </section>
+      )}
+      {push === "denied" && (
+        <p className="faith-empty">
+          Os avisos estão bloqueados neste celular. Para receber, libere as
+          notificações do app nas configurações do aparelho.
+        </p>
+      )}
       <section className="home-feed" aria-label="Mural da capela">
         <div className="faith-section-title">
           <h2>Mural da capela</h2>

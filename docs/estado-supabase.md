@@ -94,3 +94,13 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Migração 012** aplicada e conferida no banco real (competência 2026-11; authenticated não executa tithe_pending_users).
 - Agenda (Dia/Semana): linhas com caixa de data fixa, dia da semana alinhado e etiqueta Livre / N reservas.
 - Lembrete push automático mensal (ex.: dia 10) exige ativar pg_cron + segredo no Vault — não ativado.
+
+## Perfis reorganizados + painel gerencial + UX do fiel — 29/11/2026
+
+- **Menus** (menu + tela + banco): Administrador = Painel, Financeiro, Dizimistas (web), Comunicação, Agenda, Usuários. Agente de Pastoral = Painel, Financeiro, Dizimistas (web), Comunicação. Dizimista = só formato app (também no computador): Início + Meu dízimo.
+- **Migração 013**: events (agenda/reservas) só Administrador. Fiel segue vendo celebrações via community_celebrations. Aplicada e conferida.
+- **Migração 014**: Dizimista não recusa assuntos de notificação (recebe sempre); preferências só para a equipe; recusas antigas de fiéis apagadas. Aplicada e conferida. Fiel só autoriza o push do aparelho uma vez (cartão "Receba os avisos da capela" no Início).
+- **Painel** (src/StaffDashboard.jsx): KPIs (dízimo do mês confirmado até hoje x mês anterior completo, adesão, aguardando conferência, 12 meses), gráfico de 12 meses (dízimo x ofertas+contribuições, paleta validada), comparativo mensal, movimento de dizimistas, aniversariantes, próximas reservas (só Adm).
+- **Fiel**: letras 12,5% maiores; botões grandes "Pagar Dízimo" (pulsa; respeita "reduzir movimento") e "Fazer Oferta"; pagamento em 3 passos (copiar chave, pagar no banco, enviar comprovante); menu sempre com nome escrito.
+- Pix da capela (configuração) foi para Financeiro (Administrador).
+- Bugs corrigidos: estilo global de header vazando nos avisos; "do seu oferta"; textos que falavam em "agenda" para o fiel; pastoral carregava eventos sem precisar.

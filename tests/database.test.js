@@ -717,6 +717,22 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       assert.equal(await status(), 'pago');
       await db.query("insert into notification_campaigns(request_id,category,title,body,audience,created_by,creator_name) values(gen_random_uuid(),'lembrete_dizimo','t','b','dizimo_pendente',$1,'Adm')",[ids.admin]);
     });
+    await t.test('Agenda só do Administrador; fiel segue vendo celebrações', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/013_agenda_so_admin.sql', import.meta.url),'utf8'));
+      const n = async (who) => (await as(who, () => db.query('select count(*)::int n from events'))).rows[0].n;
+      assert.ok(await n('admin') > 0);
+      assert.equal(await n('pastoral'), 0);
+      await assert.rejects(() => as('pastoral', () => db.query(`insert into events(title,type,date,start_time,end_time,created_by) values('X','Missa','2030-05-01','10:00','11:00',$1)`,[ids.pastoral])), /row-level security/);
+      const cel = (await as('econ', () => db.query("select * from community_celebrations('2030-03-01','2030-03-31')"))).rows;
+      assert.ok(cel.length >= 1);
+    });
+    await t.test('Fiel não recusa assuntos; equipe mantém preferências', async () => {
+      await db.query("insert into notification_preferences(user_id,category,enabled) values($1,'comunicado',false) on conflict do nothing",[ids.econ]);
+      await db.exec(readFileSync(new URL('../supabase/migrations/014_fiel_recebe_sempre.sql', import.meta.url),'utf8'));
+      assert.equal((await db.query('select count(*)::int n from notification_preferences where user_id=$1',[ids.econ])).rows[0].n, 0);
+      await assert.rejects(() => as('econ', () => db.query("insert into notification_preferences(user_id,category,enabled) values($1,'promocao',false)",[ids.econ])), /row-level security/);
+      await as('pastoral', () => db.query("insert into notification_preferences(user_id,category,enabled) values($1,'promocao',false) on conflict (user_id,category) do update set enabled=false",[ids.pastoral]));
+    });
   } finally {
     await db.close();
   }

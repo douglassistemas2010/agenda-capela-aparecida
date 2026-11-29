@@ -1491,3 +1491,179 @@ body.embed::-webkit-scrollbar {
   .tithe-reminder { grid-template-columns: 40px 1fr; }
   .tithe-reminder .bento-pill { grid-column: 1 / -1; justify-self: stretch; justify-content: center; }
 }
+
+/* ====== 29/11/2026 — Painel gerencial (Adm/Pastoral) ====== */
+.dash { display: grid; gap: 18px; }
+.dash-heading { margin-bottom: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.kpi {
+  display: grid; gap: 6px; align-content: start; text-align: left;
+  background: var(--bt-card); border: 1px solid var(--bt-line);
+  border-radius: var(--bt-radius-sm); box-shadow: var(--bt-shadow); padding: 16px 18px;
+  color: var(--bt-ink);
+}
+.kpi small { color: var(--bt-muted); font-size: 0.8125rem; }
+.kpi > b { font-size: 1.5rem; font-weight: 700; color: var(--bt-navy); letter-spacing: -0.01em; }
+.kpi > b em { font-style: normal; font-size: 0.875rem; font-weight: 500; color: var(--bt-muted); }
+.kpi-icon {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+  background: var(--bt-blue-soft); color: var(--bt-royal);
+}
+.kpi-icon.warn { background: var(--bt-gold-soft); color: var(--bt-gold-deep); }
+.kpi-foot { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: #5b6478; }
+.kpi-action { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+.kpi-action:hover { transform: translateY(-2px); box-shadow: var(--bt-shadow-lg); }
+.kpi-action .kpi-foot { color: var(--bt-royal); font-weight: 600; }
+.kpi-bar { height: 8px; border-radius: 999px; background: #eef1f7; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; border-radius: 999px; background: var(--bt-royal); }
+.trend { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.trend.up { color: #1f7a45; }
+.trend.down { color: #b42318; }
+.trend.flat { color: var(--bt-muted); font-weight: 500; }
+.dash-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; align-items: flex-start; }
+.dash-chart-head h2, .dash-grid h2 { font-size: 1.05rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8125rem; color: #4b5873; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.sw.dizimo { background: #1c4f9c; }
+.sw.outras { background: #c9a24a; }
+.chart-wrap { position: relative; margin-top: 12px; }
+.chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-wrap .grid { stroke: #e9edf4; stroke-width: 1; }
+.chart-wrap .tick { fill: #76819a; font-size: 11px; }
+.chart-wrap .cap { fill: var(--bt-ink); font-size: 11px; font-weight: 700; }
+.chart-wrap .bar.dizimo { fill: #1c4f9c; }
+.chart-wrap .bar.outras { fill: #c9a24a; }
+.chart-wrap .hit { fill: transparent; }
+.chart-wrap .col { outline: none; cursor: default; }
+.chart-wrap .col.on .hit, .chart-wrap .col:focus .hit { fill: #0f29580a; }
+.chart-tip {
+  position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; z-index: 2;
+  display: grid; gap: 3px; min-width: 190px; padding: 10px 12px; border-radius: 12px;
+  background: #0f2958; color: #fff; font-size: 0.8125rem; box-shadow: var(--bt-shadow-lg);
+}
+.chart-tip span { display: inline-flex; align-items: center; gap: 6px; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.dash-grid > section { display: grid; gap: 10px; align-content: start; }
+.table-scroll { overflow-x: auto; }
+.dash-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.dash-table th { text-align: left; color: var(--bt-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--bt-line); white-space: nowrap; }
+.dash-table td { padding: 9px 8px; border-bottom: 1px solid #f0f2f7; white-space: nowrap; }
+.dash-table td small { color: var(--bt-muted); }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.moves > div { display: grid; gap: 6px; align-content: start; }
+.move-head { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 0.8125rem; }
+.move-head.down { color: #b42318; }
+.move-head.up { color: #1f7a45; }
+.move-name { font-size: 0.8125rem; color: #34405a; }
+.bday { display: flex; justify-content: space-between; gap: 10px; font-size: 0.875rem; padding: 6px 0; border-bottom: 1px dashed var(--bt-line); }
+.bday small { color: var(--bt-muted); white-space: nowrap; }
+.heading-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 520px) { .moves { grid-template-columns: 1fr; } }
+
+/* ====== Fiel: fácil para todas as idades ====== */
+html.large-text { font-size: 112.5%; }
+.pay-actions {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.pay-btn {
+  display: flex; align-items: center; gap: 14px; text-align: left;
+  min-height: 84px; padding: 16px 18px; border-radius: 22px;
+  font-size: 1rem; box-shadow: var(--bt-shadow-lg);
+}
+.pay-btn span { display: grid; gap: 2px; }
+.pay-btn b { font-size: 1.15rem; font-weight: 750; }
+.pay-btn small { font-size: 0.8125rem; opacity: 0.8; }
+.pay-btn.tithe { background: linear-gradient(135deg, #1c4f9c, #0f2958); color: #fff; }
+.pay-btn.tithe svg { color: var(--bt-gold); }
+.pay-btn.offer { background: var(--bt-gold); color: var(--bt-navy); }
+.pay-link {
+  grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; color: var(--bt-royal); font-weight: 650; font-size: 0.9375rem;
+}
+@media (max-width: 380px) { .pay-actions { grid-template-columns: 1fr; } }
+.pulse { position: relative; animation: pulse-ring 2.2s ease-out infinite; }
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(28, 79, 156, 0.45), var(--bt-shadow); }
+  70% { box-shadow: 0 0 0 16px rgba(28, 79, 156, 0), var(--bt-shadow); }
+  100% { box-shadow: 0 0 0 0 rgba(28, 79, 156, 0), var(--bt-shadow); }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+
+.give-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
+.give-kinds button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 56px; border-radius: 16px; border: 2px solid var(--bt-line);
+  background: #fff; color: var(--bt-ink); font-weight: 650; font-size: 0.9375rem;
+}
+.give-kinds button.selected { border-color: var(--bt-navy); background: var(--bt-navy); color: #fff; }
+@media (max-width: 400px) { .give-kinds { grid-template-columns: 1fr; } }
+.give-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
+.give-steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.give-steps li > div { display: grid; gap: 6px; }
+.give-steps b { font-size: 1.02rem; color: var(--bt-navy); }
+.give-steps span { color: #4b5873; font-size: 0.9375rem; line-height: 1.45; }
+.step-n {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--bt-gold); color: var(--bt-navy); font-weight: 800; font-size: 1.05rem;
+}
+.give-steps .pix-email {
+  display: block; padding: 10px 12px; border-radius: 12px; background: var(--bt-blue-soft);
+  color: var(--bt-navy); font-weight: 700; overflow-wrap: anywhere;
+}
+.primary.big, .secondary.big { min-height: 58px; font-size: 1.02rem; border-radius: 16px; gap: 10px; }
+.qr-more { margin: 6px 0 10px; }
+.qr-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--bt-royal); font-weight: 650; }
+.push-card {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+  margin-top: 16px; padding: 14px 16px; border-radius: var(--bt-radius-sm);
+  background: var(--bt-blue-soft); border: 1px solid #cfdcf3;
+}
+.push-card > i { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #fff; color: var(--bt-royal); }
+.push-card > div { display: grid; gap: 2px; }
+.push-card span { font-size: 0.875rem; color: #4b5873; }
+@media (max-width: 420px) {
+  .push-card { grid-template-columns: 44px 1fr; }
+  .push-card .bento-pill { grid-column: 1 / -1; justify-content: center; }
+}
+/* Menu do fiel: sempre com o nome escrito, botões grandes */
+.app.dizimista-app .bottom-nav > button > span { display: inline; font-size: 0.875rem; }
+.app.dizimista-app .bottom-nav > button { padding: 0 20px; }
+/* Fiel usa só o formato app, também no computador */
+@media (min-width: 701px) {
+  .app.dizimista-app .sidebar { display: none; }
+  .app.dizimista-app .shell { margin-left: 0; }
+  .app.dizimista-app main { max-width: 620px; margin: 0 auto; padding-bottom: 120px; }
+  .app.dizimista-app .bottom-nav {
+    display: flex; position: fixed; bottom: 18px; z-index: 30; align-items: center;
+  }
+}
+
+/* Correções 29/11: cabeçalho global não vale dentro dos avisos; cartões */
+.feed-notice header {
+  height: auto; padding: 0; background: none; border: 0; position: static;
+  box-shadow: none; backdrop-filter: none;
+}
+.history-tile {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 44px 1fr auto; align-items: center;
+  gap: 14px; text-align: left; padding: 16px 18px; min-height: 72px;
+  background: var(--bt-card); border: 1px solid var(--bt-line); border-radius: var(--bt-radius-sm);
+  box-shadow: var(--bt-shadow); color: var(--bt-ink);
+}
+.history-tile > span { display: grid; gap: 2px; }
+.history-tile b { font-size: 1.05rem; color: var(--bt-navy); }
+.history-tile small { color: var(--bt-muted); font-size: 0.875rem; }
+.history-tile > svg { color: var(--bt-muted); }
+@media (min-width: 1100px) {
+  .dash-grid { grid-template-columns: repeat(3, 1fr); }
+  .dash-grid > section:first-child { grid-column: span 2; }
+}
+@media (max-width: 700px) {
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { padding: 12px 14px; }
+  .kpi > b { font-size: 1.15rem; }
+  .kpi small, .kpi-foot, .trend { font-size: 0.75rem; }
+  .trend { white-space: normal; }
+}
+.feed-notice header { min-height: 0; margin: 0 0 8px; }

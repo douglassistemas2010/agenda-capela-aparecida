@@ -70,6 +70,9 @@ export default function Community({
   online,
   Select,
   initialSection = "Visão geral",
+  initialKind = "Dízimo",
+  only = null,
+  area = null,
   peopleOnly = false,
   readOnly = false,
 }) {
@@ -83,7 +86,7 @@ export default function Community({
     [range, setRange] = useState("Mês"),
     [qr, setQr] = useState(""),
     [pix, setPix] = useState(""),
-    [giving, setGiving] = useState("Dízimo"),
+    [giving, setGiving] = useState(initialKind),
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
     [amount, setAmount] = useState(""),
@@ -540,37 +543,42 @@ export default function Community({
       <>
       <section className="page-heading">
         <div>
-          <p className="eyebrow">FÉ QUE SE TRANSFORMA EM CUIDADO</p>
+          <p className="eyebrow">
+            {area === "Financeiro"
+              ? "GESTÃO FINANCEIRA"
+              : area === "Comunicação"
+                ? "FALAR COM A COMUNIDADE"
+                : "FÉ QUE SE TRANSFORMA EM CUIDADO"}
+          </p>
           <h1>
-            {profile?.role === "dizimista" ? "Meu dízimo" : "Nossa comunidade"}
+            {area || (profile?.role === "dizimista" ? "Meu dízimo" : "Nossa comunidade")}
             <span className="greeting-dot">.</span>
           </h1>
           <p>
-            {profile?.role === "dizimista"
-              ? "Sua partilha, seu histórico e nossa comunidade."
-              : "Generosidade, encontros e vida em comunhão."}
+            {area === "Financeiro"
+              ? "Contribuições, comprovantes e conferência."
+              : area === "Comunicação"
+                ? "Mural da página inicial do fiel e notificações no celular."
+                : profile?.role === "dizimista"
+                  ? "Pague por Pix e acompanhe seu histórico."
+                  : "Generosidade, encontros e vida em comunhão."}
           </p>
         </div>
-        {profile?.role !== "dizimista" && (
-          <button
-            className="secondary"
-            onClick={() => setSection("Notificações")}
-          >
-            <Bell size={17} /> Notificações
-          </button>
-        )}
       </section>
       <div className="community-tabs">
-        {(profile?.role === "dizimista"
-          ? ["Contribuir", "Meu histórico", "Notificações"]
+        {(only ||
+        (profile?.role === "dizimista"
+          ? ["Contribuir", "Meu histórico"]
           : [
               "Visão geral",
               "Contribuir",
               ...(finance ? ["Financeiro"] : []),
               "Mural",
               "Notificações",
-            ]
-        ).map((s) => (
+            ])
+        )
+          .filter((x, _, list) => list.length > 1)
+          .map((s) => (
           <button
             className={section === s ? "selected" : ""}
             onClick={() => setSection(s)}
@@ -766,80 +774,92 @@ export default function Community({
       {section === "Contribuir" && (
         <div className="community-grid">
           <section className="white-card">
-            <span className="eyebrow">CONTRIBUIÇÃO COM AMOR</span>
-            <h2>Faça parte desta missão.</h2>
-            <p>Escolha como deseja contribuir para a nossa capela.</p>
-            <div className="segmented">
+            <span className="eyebrow">CONTRIBUIR VIA PIX</span>
+            <h2>O que você deseja pagar?</h2>
+            <div className="give-kinds" role="radiogroup" aria-label="Tipo de contribuição">
               {KINDS.map((k) => (
                 <button
+                  role="radio"
+                  aria-checked={giving === k}
                   className={giving === k ? "selected" : ""}
                   onClick={() => setGiving(k)}
                   key={k}
                 >
-                  {k}
+                  {giving === k ? <Check size={20} /> : <Heart size={20} />} {k}
                 </button>
               ))}
             </div>
-            <label>
-              Valor da contribuição (R$)
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0,00"
-              />
-            </label>
-            <div className="pix-key">
-              <div>
-                <small>Chave Pix da capela (e-mail)</small>
-                <b>{pixKey}</b>
-              </div>
-              <button
-                className="secondary small"
-                onClick={() => copy(pixKey, "Chave Pix copiada.")}
-              >
-                <Copy size={15} /> Copiar chave
-              </button>
-            </div>
-            <small className="muted">
-              No app do seu banco: Pix, Pagar com chave, cole o e-mail acima.
-            </small>
-            {qr ? (
-              <div className="qr">
-                <img src={qr} alt="QR Code Pix da comunidade" />
-                <p>{settings.pix_name}</p>
-                <small>Confira o destinatário no app do seu banco.</small>
-                <button
-                  className="secondary full"
-                  onClick={() => copy(pix, "Código Pix copiado.")}
-                >
-                  <Copy size={16} /> Copiar Pix copia e cola
-                </button>
-              </div>
-            ) : (
-              <div className="pix-pending">
-                <ShieldCheck />
-                <h3>QR Code em preparação</h3>
-                <p>
-                  Enquanto isso, use a chave Pix acima. O QR Code será liberado
-                  após confirmar o nome do beneficiário.
-                </p>
-              </div>
+            <ol className="give-steps">
+              <li>
+                <span className="step-n">1</span>
+                <div>
+                  <b>Copie a chave Pix da capela</b>
+                  <span className="pix-email">{pixKey}</span>
+                  <button
+                    className="primary full big pulse"
+                    onClick={() => copy(pixKey, "Chave Pix copiada! Agora abra o app do seu banco.")}
+                  >
+                    <Copy size={20} /> Copiar chave Pix
+                  </button>
+                </div>
+              </li>
+              <li>
+                <span className="step-n">2</span>
+                <div>
+                  <b>Pague no app do seu banco</b>
+                  <span>
+                    Toque em Pix, depois em Pagar com chave. Cole a chave e
+                    digite o valor {giving === "Dízimo" ? "do seu dízimo" : giving === "Oferta" ? "da sua oferta" : "da sua contribuição"}.
+                  </span>
+                </div>
+              </li>
+              <li>
+                <span className="step-n">3</span>
+                <div>
+                  <b>Envie o comprovante</b>
+                  <span>Assim ele aparece no seu histórico.</span>
+                  <button
+                    className="secondary full big"
+                    onClick={() => {
+                      setFile(null);
+                      setForm("contribution");
+                    }}
+                  >
+                    <Upload size={20} /> Enviar comprovante
+                  </button>
+                </div>
+              </li>
+            </ol>
+            {qr && (
+              <details className="qr-more">
+                <summary>Prefere QR Code ou Pix copia e cola?</summary>
+                <label>
+                  Valor (R$)
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0,00"
+                  />
+                </label>
+                <div className="qr">
+                  <img src={qr} alt="QR Code Pix da comunidade" />
+                  <p>{settings.pix_name}</p>
+                  <small>Confira o destinatário no app do seu banco.</small>
+                  <button
+                    className="secondary full"
+                    onClick={() => copy(pix, "Código Pix copiado.")}
+                  >
+                    <Copy size={16} /> Copiar Pix copia e cola
+                  </button>
+                </div>
+              </details>
             )}
-            <button
-              className="primary full"
-              onClick={() => {
-                setFile(null);
-                setForm("contribution");
-              }}
-            >
-              <Upload size={18} /> Registrar pagamento e comprovante
-            </button>
             <small className="muted">
-              O envio do comprovante aguarda a conferência do Administrador. O
-              QR Code não confirma o pagamento automaticamente.
+              A equipe confere o comprovante e confirma no seu histórico.
             </small>
           </section>
           {profile?.role === "dizimista" ? (
@@ -1119,9 +1139,16 @@ export default function Community({
               <h2>Contribuições e comprovantes</h2>
               <p>Confirme somente após conferir o recebimento.</p>
             </div>
-            <button className="primary" onClick={() => setForm("contribution")}>
-              <Plus size={17} /> Registrar
-            </button>
+            <div className="heading-actions">
+              {admin && (
+                <button className="secondary" onClick={() => setForm("pix")}>
+                  <Settings size={16} /> Pix da capela
+                </button>
+              )}
+              <button className="primary" onClick={() => setForm("contribution")}>
+                <Plus size={17} /> Registrar
+              </button>
+            </div>
           </div>
           {payments
             .slice()
