@@ -157,30 +157,25 @@ export default function DizimistaHome({
         </button>
       </div>
 
-      {(push === "off" || push === "unsupported") && (
+      {push === "unsupported" && (
         <section className="push-card">
           <i>
             <BellRing size={22} />
           </i>
           <div>
-            <b>Receba os avisos da capela</b>
+            <b>Para receber os avisos no iPhone</b>
             <span>
-              {push === "unsupported"
-                ? "No iPhone: toque em Compartilhar e em Adicionar à Tela de Início. Depois abra o app por lá."
-                : "Missas, comunicados e lembretes direto no seu celular."}
+              Toque em Compartilhar e em “Adicionar à Tela de Início”. Depois
+              abra o app da capela por lá.
             </span>
           </div>
-          {push === "off" && (
-            <button className="bento-pill small" onClick={onEnablePush}>
-              Ativar avisos
-            </button>
-          )}
+
         </section>
       )}
       {push === "denied" && (
         <p className="faith-empty">
-          Os avisos estão bloqueados neste celular. Para receber, libere as
-          notificações do app nas configurações do aparelho.
+          Os avisos da capela estão bloqueados neste celular. Libere as
+          notificações nas configurações do aparelho para recebê-los.
         </p>
       )}
       <section className="home-feed" aria-label="Mural da capela">

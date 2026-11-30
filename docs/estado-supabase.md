@@ -158,3 +158,7 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Agenda**: "Repetir: toda semana / todo mês até…" ao criar (máx. 60 datas; pula conflitos).
 - **Performance**: telas da equipe em pacotes sob demanda no site (principal 705 → 624 KB); prévia em arquivo único usa build separado (`--mode preview-file`, pasta `dist-preview`).
 - **Pendências do Douglas**: SMTP próprio (ex.: Resend) para o código no e-mail e acabar o limite de ~2 e-mails/h; número do WhatsApp da capela; nome do recebedor do Pix.
+
+## Avisos sempre ativos para o fiel — 29/11/2026
+
+- Decisão do Douglas: o fiel não escolhe receber avisos. Removido o cartão "Ativar avisos". O app pede a permissão do sistema no 1º toque em qualquer lugar (exigência do celular) e, com permissão dada, reinscreve sozinho a cada abertura. Cartão só aparece para iPhone sem o app instalado na Tela de Início; aviso curto se as notificações estiverem bloqueadas no aparelho.

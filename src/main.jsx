@@ -279,10 +279,44 @@ function App() {
   const [entryKind, setEntryKind] = useState("Dízimo");
   // Push do fiel: recebe sempre; só precisa autorizar o aparelho uma vez.
   const [push, setPush] = useState("checking");
+  // Fiel recebe SEMPRE os avisos (decisão do Douglas): sem cartão de escolha.
+  // - Permissão já dada: reinscreve sozinho a cada abertura (mantém ativo).
+  // - Ainda não perguntado: no 1º toque em qualquer lugar, o próprio celular
+  //   pede a permissão (o sistema exige um toque; o app não oferece opção).
   useEffect(() => {
-    if (effectiveRole !== "dizimista") return;
-    pushState().then(setPush);
-  }, [effectiveRole]);
+    if (effectiveRole !== "dizimista" || demo || previewing || !session) return;
+    let alive = true;
+    let armed = null;
+    pushState().then(async (st) => {
+      if (!alive) return;
+      setPush(st);
+      if (st === "unsupported" || st === "denied") return;
+      if (Notification.permission === "granted") {
+        const r = await enablePush(db, session);
+        if (alive && r.ok) setPush("on");
+        return;
+      }
+      armed = async () => {
+        document.removeEventListener("pointerdown", armed, true);
+        document.removeEventListener("keydown", armed, true);
+        const r = await enablePush(db, session);
+        if (!alive) return;
+        if (r.ok) {
+          setPush("on");
+          notify("Avisos da capela ativados neste celular.");
+        } else setPush(await pushState());
+      };
+      document.addEventListener("pointerdown", armed, true);
+      document.addEventListener("keydown", armed, true);
+    });
+    return () => {
+      alive = false;
+      if (armed) {
+        document.removeEventListener("pointerdown", armed, true);
+        document.removeEventListener("keydown", armed, true);
+      }
+    };
+  }, [effectiveRole, session?.user?.id, previewing]);
   const effectiveProfile = !configured
     ? { role: previewRole, approved: true }
     : profile && { ...profile, role: effectiveRole };
