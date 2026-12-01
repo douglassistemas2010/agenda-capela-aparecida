@@ -1,3 +1,4 @@
+import { fetchAll } from "./fetch-all";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   TrendingUp,
@@ -111,7 +112,7 @@ export default function StaffDashboard({
     }
     let alive = true;
     Promise.all([
-      db.from("contributions").select("kind,amount,status,competence,paid_on,parishioner_id"),
+      fetchAll(db, "contributions", "kind,amount,status,competence,paid_on,parishioner_id"),
       db.from("parishioners").select("id,name,active,birthday,phone,secondary_phone,external_code,legacy_last_contribution"),
     ]).then(([c, p]) => {
       if (!alive) return;

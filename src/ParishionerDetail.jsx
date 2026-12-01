@@ -56,6 +56,7 @@ export default function ParishionerDetail({
   onSaved,
 }) {
   const [hover, setHover] = useState(null);
+  const [showAll, setShowAll] = useState(false);
   const [audit, setAudit] = useState([]);
   useEffect(() => {
     if (!db) return;
@@ -331,9 +332,11 @@ export default function ParishionerDetail({
         </section>
         <section className="white-card">
           <h2>Histórico de pagamentos</h2>
-          {mine.slice(0, 30).map((p) => <PaymentRow key={p.id} p={p} proof={proof} />)}
+          {(showAll ? mine : mine.slice(0, 30)).map((p) => <PaymentRow key={p.id} p={p} proof={proof} />)}
           {!mine.length && <p className="muted">Nenhum pagamento lançado para este dizimista.</p>}
-          {mine.length > 30 && <small className="muted">Mostrando os 30 mais recentes.</small>}
+          {mine.length > 30 && !showAll && (
+            <button className="secondary full" onClick={() => setShowAll(true)}>Ver todos os {mine.length} lançamentos</button>
+          )}
           {audit.length > 0 && (
             <>
               <b className="tr-title" style={{ marginTop: 12 }}>Alterações</b>

@@ -1,13 +1,12 @@
+import React, { useState, useEffect } from "react";
 import ResponsiveForm from "./ResponsiveForm";
 // Telas da equipe carregadas sob demanda (o app do fiel fica mais leve).
 const Notifications = React.lazy(() => import("./Notifications"));
 const ParishionerImport = React.lazy(() => import("./ParishionerImport"));
-const MonthlyLaunch = React.lazy(() => import("./MonthlyLaunch"));
-const CelebrationMode = React.lazy(() => import("./CelebrationMode"));
+const TitheMonth = React.lazy(() => import("./TitheMonth"));
 const Reports = React.lazy(() => import("./Reports"));
 const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
 import QuickLaunch, { CodeLauncher, TitheReturn, MethodChoice } from "./QuickLaunch";
-import React, { useState, useEffect } from "react";
 import {
   Heart,
   Users,
@@ -29,6 +28,7 @@ import {
   UserX,
   UserRound,
   HandCoins,
+  ArrowLeft,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -39,6 +39,7 @@ import {
   Receipt,
 } from "lucide-react";
 import QRCode from "qrcode";
+import { fetchAll } from "./fetch-all";
 import { pixPayload } from "./pix";
 import { waLink, waNumber, thanksMessage, monthStatus, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
@@ -68,7 +69,7 @@ function TitheTag({ status }) {
     </span>
   );
 }
-const SECTION_LABELS = { Financeiro: "Conferência", Contribuir: "Devolver e ofertar", Celebração: "Na celebração" };
+const SECTION_LABELS = { Contribuir: "Devolver e ofertar" };
 const STATUS_ORDER = { aberto: 0, conferencia: 1, pago: 2 };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -94,6 +95,8 @@ export default function Community({
     [payments, setPayments] = useState([]),
     [notices, setNotices] = useState([]),
     [settings, setSettings] = useState(null),
+    [closings, setClosings] = useState([]),
+    [closingItems, setClosingItems] = useState([]),
     [form, setForm] = useState(null),
     [busy, setBusy] = useState(false),
     [range, setRange] = useState("Mês"),
@@ -261,11 +264,13 @@ export default function Community({
     const tables = [
       "announcements",
       "community_settings",
-      ...(finance ? ["parishioners"] : []),
+      ...(finance ? ["parishioners", "month_closings", "month_closing_items"] : []),
       "contributions",
     ];
     const results = await Promise.all(
-      tables.map((t) => db.from(t).select("*")),
+      tables.map((t) =>
+        fetchAll(db, t, "*", t === "month_closing_items" ? "contribution_id" : "id"),
+      ),
     );
     results.forEach((r, i) => {
       if (r.error) return notify(r.error.message);
@@ -273,6 +278,8 @@ export default function Community({
       if (tables[i] === "community_settings") setSettings(r.data[0]);
       if (tables[i] === "parishioners") setPeople(r.data);
       if (tables[i] === "contributions") setPayments(r.data);
+      if (tables[i] === "month_closings") setClosings(r.data);
+      if (tables[i] === "month_closing_items") setClosingItems(r.data);
     });
   }
   useEffect(() => {
@@ -293,6 +300,9 @@ export default function Community({
           phone: "Exemplo",
           active: true,
         },
+        ...["Ana Exemplo", "Carlos Exemplo", "Helena Exemplo", "João Exemplo", "Lúcia Exemplo", "Paulo Exemplo", "Rita Exemplo"].map(
+          (name, i) => ({ id: String(i + 3), name, external_code: String(i + 3), active: true }),
+        ),
       ]);
       setPayments(
         // Ilustrativo: 12 meses para os 2 cadastros de exemplo.
@@ -307,9 +317,10 @@ export default function Community({
             kind,
             amount: kind === "Dízimo" ? [100, 80, 120][i % 3] : [30, 50, 20][i % 3],
             status: i === 0 ? "Pendente" : "Confirmado",
-            paid_on: comp + "-0" + ((i % 8) + 1),
+            paid_on: comp + "-" + String(((i * 7) % 28) + 1).padStart(2, "0"),
             competence: comp,
-            parishioner_id: i % 5 === 3 ? "2" : "1",
+            parishioner_id: i % 12 === 0 && i ? String(2 + i / 12) : i % 5 === 3 ? "2" : "1",
+            method: i % 24 === 12 || i === 0 ? "Pix" : "Dinheiro",
             user_id: "demo",
           };
         }).filter((p) => p.paid_on <= dateKey(new Date())),
@@ -345,7 +356,8 @@ export default function Community({
       .then(setQr)
       .catch(() => notify("Não foi possível gerar o QR Code."));
   }, [settings, amount]);
-  function guard() {
+  // offline: lançamentos que sabem esperar a internet (fila no aparelho).
+  function guard({ offline = false } = {}) {
     if (readOnly) {
       notify("Modo análise: somente visualização, nada foi gravado.");
       return false;
@@ -354,7 +366,7 @@ export default function Community({
       notify("Demonstração: ative o banco online para registrar dados reais.");
       return false;
     }
-    if (!online) {
+    if (!online && !offline) {
       notify("Esta operação exige conexão com a internet.");
       return false;
     }
@@ -637,7 +649,7 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
             </p>
           </div>
         </section>
-      ) : (
+      ) : ["Dízimos", "Relatórios"].includes(section) ? null : (
       <>
       <section className="page-heading">
         <div>
@@ -670,7 +682,6 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
           : [
               "Visão geral",
               "Contribuir",
-              ...(finance ? ["Financeiro"] : []),
               "Mural",
               "Notificações",
             ])
@@ -1315,101 +1326,32 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
         </>
       )}
       {section === "Relatórios" && finance && (
-        <Reports db={db} demo={demo} payments={payments} people={people} notify={notify} />
-      )}
-      {section === "Celebração" && finance && (
-        <CelebrationMode
-          db={db}
-          session={session}
-          people={people}
-          payments={payments}
-          guard={guard}
-          notify={notify}
-          onSaved={load}
-        />
-      )}
-      {section === "Lançar por mês" && finance && (
-        <MonthlyLaunch
-          onQuick={(p) => setQuickId(p.id)}
-          db={db}
-          session={session}
-          people={people}
-          payments={payments}
-          notify={notify}
-          guard={guard}
-          onSaved={load}
-          canConfirm={confirmPayments}
-        />
-      )}
-      {section === "Financeiro" && (
         <>
-          <div className="section-heading">
-            <div>
-              <h2>Contribuições e comprovantes</h2>
-              <p>Confirme somente após conferir o recebimento.</p>
-            </div>
-            <div className="heading-actions">
-              {admin && (
-                <button className="secondary" onClick={() => setForm("pix")}>
-                  <Settings size={16} /> Pix e WhatsApp
-                </button>
-              )}
-              <button className="primary" onClick={() => setForm("contribution")}>
-                <Plus size={17} /> Registrar
-              </button>
-            </div>
-          </div>
-          {payments
-            .slice()
-            .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
-            .map((p) => (
-              <Payment
-                key={p.id}
-                p={p}
-                proof={proof}
-                person={people.find((x) => x.id === p.parishioner_id)?.name}
-                action={
-                  confirmPayments && (
-                    <>
-                      <button
-                        className="secondary small"
-                        onClick={() => confirm(p)}
-                      >
-                        {p.status === "Confirmado" ? "Reabrir" : "Confirmar"}
-                      </button>
-                      {p.status === "Confirmado" && (
-                        <button
-                          className="text-button"
-                          onClick={() =>
-                            openNotifications({
-                              category:
-                                p.kind === "Dízimo"
-                                  ? "recebimento_dizimo"
-                                  : "recebimento_oferta",
-                              contribution_id: p.id,
-                            })
-                          }
-                        >
-                          <Bell size={15} /> Avisar recebimento
-                        </button>
-                      )}
-                      {p.status === "Confirmado" && p.parishioner_id && (
-                        <button className="text-button wa" onClick={() => thank(p)}>
-                          <MessageCircle size={15} /> Agradecer no WhatsApp
-                        </button>
-                      )}
-                    </>
-                  )
-                }
-              />
-            ))}
-          {!payments.length && (
-            <div className="empty">
-              <FileCheck />
-              <h3>Nenhuma contribuição registrada.</h3>
-            </div>
-          )}
+          <button className="text-button" onClick={() => setSection("Dízimos")}>
+            <ArrowLeft size={18} /> Voltar ao financeiro
+          </button>
+          <Reports db={db} demo={demo} payments={payments} people={people} notify={notify} />
         </>
+      )}
+      {section === "Dízimos" && finance && (
+        <TitheMonth
+          db={db}
+          session={session}
+          people={people}
+          payments={payments}
+          closings={closings}
+          items={closingItems}
+          percent={Number(settings?.parish_percent ?? 60)}
+          admin={admin}
+          canConfirm={confirmPayments}
+          guard={guard}
+          notify={notify}
+          reload={load}
+          onPerson={(p) => setQuickId(p.id)}
+          onProof={proof}
+          onReports={() => setSection("Relatórios")}
+          onSettings={() => setForm("pix")}
+        />
       )}
       {section === "Mural" && (
         <>

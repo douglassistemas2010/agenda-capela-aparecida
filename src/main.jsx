@@ -1184,15 +1184,11 @@ function App() {
                   key={tab + effectiveRole}
                   area={tab}
                   initialSection={
-                    tab === "Financeiro"
-                      ? effectiveRole === "admin"
-                        ? "Financeiro"
-                        : "Celebração"
-                      : "Mural"
+                    tab === "Financeiro" ? "Dízimos" : "Mural"
                   }
                   only={
                     tab === "Financeiro"
-                      ? ["Celebração", "Lançar por mês", "Financeiro", "Relatórios"]
+                      ? ["Dízimos"]
                       : ["Mural", "Notificações"]
                   }
                   profile={effectiveProfile}

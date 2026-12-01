@@ -162,3 +162,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 ## Avisos sempre ativos para o fiel — 29/11/2026
 
 - Decisão do Douglas: o fiel não escolhe receber avisos. Removido o cartão "Ativar avisos". O app pede a permissão do sistema no 1º toque em qualquer lugar (exigência do celular) e, com permissão dada, reinscreve sozinho a cada abertura. Cartão só aparece para iPhone sem o app instalado na Tela de Início; aviso curto se as notificações estiverem bloqueadas no aparelho.
+
+## Financeiro em uma tela + fechamento mensal — 30/11/2026
+
+- Quem/onde: Administrador e Agente de Pastoral, web e app. Dizimista não vê (menu, tela e RLS).
+- src/TitheMonth.jsx substitui Na celebração, Lançar por mês e Conferência: saldo do mês, divisão matriz 60% / capela 40%, quantos devolveram, dinheiro, Pix, fins de semana e lista de lançamento. Regras puras em src/tithe-month.js. Relatórios e Pix/WhatsApp ficam no botão "...".
+- Só Dízimo confirmado entra no saldo e na divisão. Conta pelo dia do recebimento (paid_on), não pela competência. Lançamento de mês já fechado entra no próximo mês aberto.
+- Migração **019**: month_closings, month_closing_items, close_month (Adm e Pastoral), reopen_month (só Adm), trava de lançamento fechado, community_settings.parish_percent (60) e exclusão de lançamento em mês aberto e sem comprovante (Adm; Pastoral só o que lançou). Exclusão fica no audit_log. **NÃO aplicada no banco real: aguardando OK do Douglas. Aplicar a 019 ANTES de publicar o site.**
+- Corrigido: o lançamento sem internet era bloqueado pelo guard() e não funcionava; leituras agora passam de 1.000 linhas (src/fetch-all.js); ficha do dizimista mostra todo o histórico.
+- Saiu da tela a coleta sem nome (oferta); a confirmar com o Douglas.

@@ -810,6 +810,45 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       const id = (await db.query('select queue_monthly_tithe_reminder() id')).rows[0].id;
       assert.equal((await db.query('select audience, creator_name from notification_campaigns where id=$1',[id])).rows[0].audience, 'dizimo_pendente');
     });
+    await t.test('019: fechamento do mês, 60/40, trava, atrasados e exclusão', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/019_fechamento_mensal.sql', import.meta.url),'utf8'));
+      const people = (await db.query(`insert into parishioners(name,created_by) values('F1',$1),('F2',$1) returning id`,[ids.admin])).rows;
+      const ins = async (who, person, amount, day, method='Dinheiro') => (await as(who, () => db.query(`insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,method,status) values('Dízimo',$1,$2,'2025-03',$3,$4,$5,$6) returning id`,[amount,day,person,ids[who],method,method==='Dinheiro'?'Confirmado':'Pendente']))).rows[0].id;
+      const a = await ins('pastoral', people[0].id, 33.33, '2025-03-09');
+      const b = await ins('pastoral', people[1].id, 0.02, '2025-03-16');
+      const px = await ins('pastoral', people[0].id, 99, '2025-03-16', 'Pix');
+      const close = (who, comp, total) => as(who, () => db.query('select close_month($1,$2) id',[comp,total]));
+      await assert.rejects(() => close('econ','2025-03',33.35), /permiss/);
+      await assert.rejects(() => close('pastoral','2025-03',33.34), /mudaram/);
+      await assert.rejects(() => close('pastoral','2099-01',1), /inválido/);
+      await assert.rejects(() => close('pastoral','2025-01',0), /Nenhuma/);
+      await close('pastoral','2025-03',33.35);
+      const c = (await db.query("select * from month_closings where competence='2025-03'")).rows[0];
+      assert.deepEqual([c.total,c.cash,c.pix,c.parish_amount,c.chapel_amount,c.givers].map(Number),[33.35,33.35,0,20.01,13.34,2]);
+      await assert.rejects(() => close('admin','2025-03',33.35), /já está fechado/);
+      // Fechado: ninguém altera nem exclui.
+      await assert.rejects(() => as('admin', () => db.query('update contributions set amount=1 where id=$1',[a])), /mês fechado/);
+      await assert.rejects(() => as('admin', () => db.query('delete from contributions where id=$1',[a])), /mês fechado/);
+      // Pix confirmado depois do fechamento entra em abril.
+      await as('admin', () => db.query("update contributions set status='Confirmado' where id=$1",[px]));
+      await close('admin','2025-04',99);
+      assert.equal((await db.query('select c.competence from month_closing_items i join month_closings c on c.id=i.closing_id where contribution_id=$1',[px])).rows[0].competence,'2025-04');
+      // Reabrir: só Administrador.
+      await assert.rejects(() => as('pastoral', () => db.query("select reopen_month('2025-03')")), /Administrador/);
+      await as('admin', () => db.query("select reopen_month('2025-03')"));
+      // Excluir: Pastoral só o que lançou; fiel nunca; fica no histórico.
+      const doAdmin = await ins('admin', people[0].id, 5, '2025-03-09');
+      const del = (who, id) => as(who, () => db.query('delete from contributions where id=$1 returning id',[id])).then(r=>r.rows.length);
+      assert.equal(await del('pastoral', doAdmin), 0);
+      assert.equal(await del('econ', b), 0);
+      assert.equal(await del('pastoral', b), 1);
+      assert.equal(await del('admin', doAdmin), 1);
+      assert.ok((await db.query("select 1 from audit_log where row_id=$1 and action='excluiu' and user_id=$2",[b,ids.pastoral])).rows.length);
+      // Fiel não vê fechamentos; ninguém grava direto nas tabelas do fechamento.
+      assert.equal((await as('econ', () => db.query('select * from month_closings'))).rows.length, 0);
+      await assert.rejects(() => as('admin', () => db.query("update month_closings set total=1")), /permission denied/);
+      await assert.rejects(() => as('admin', () => db.query('delete from month_closing_items')), /permission denied/);
+    });
   } finally {
     await db.close();
   }

@@ -1,0 +1,439 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, Lock, LockOpen, MoreHorizontal,
+  Plus, Printer, QrCode, Search, TriangleAlert, X,
+} from "lucide-react";
+import { dateKey } from "./domain";
+import { monthLabel } from "./whatsapp";
+import { insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
+import { giverOf, launchDate, monthRows, parseValue, shiftMonth, summary, weekendOf, weekends } from "./tithe-month";
+
+// Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
+// fins de semana, lista de lançamento e fechamento. Confirmar Pix e reabrir: só Adm.
+const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const br = (d) => d.split("-").reverse().join("/");
+const plain = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+export default function TitheMonth({
+  db, session, people, payments, closings, items, percent, admin, canConfirm,
+  guard, notify, reload, onPerson, onProof, onReports, onSettings,
+}) {
+  const today = dateKey(new Date());
+  const current = today.slice(0, 7);
+  const [comp, setComp] = useState(current);
+  const weeks = useMemo(() => weekends(comp), [comp]);
+  const [weekKey, setWeekKey] = useState(() => weekendOf(weekends(current), today).key);
+  const week = weeks.find((w) => w.key === weekKey) || weeks[0];
+  const [date, setDate] = useState(() => launchDate(weekendOf(weekends(current), today), today));
+  const [method, setMethod] = useState("Dinheiro");
+  const [filter, setFilter] = useState("Todos");
+  const [query, setQuery] = useState("");
+  const [values, setValues] = useState({});
+  const [more, setMore] = useState(null); // dizimista que já devolveu e vai lançar outro valor
+  const [saving, setSaving] = useState(null);
+  const [local, setLocal] = useState([]); // lançados agora (inclui os guardados sem internet)
+  const [gone, setGone] = useState([]);
+  const [queue, setQueue] = useState(queued().length);
+  const [refused, setRefused] = useState(rejected());
+  const [modal, setModal] = useState(null);
+  const [menu, setMenu] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const searchRef = useRef(null);
+  const inputs = useRef({});
+
+  const all = useMemo(() => {
+    const ids = new Set(payments.map((p) => p.id));
+    return [...local.filter((p) => !ids.has(p.id)), ...payments].filter((p) => !gone.includes(p.id));
+  }, [payments, local, gone]);
+  const closing = closings.find((c) => c.competence === comp);
+  const rows = useMemo(() => monthRows(all, closings, items, comp), [all, closings, items, comp]);
+  const pct = closing ? Number(closing.parish_percent) : percent;
+  const live = useMemo(() => summary(rows, people, pct), [rows, people, pct]);
+  const total = closing
+    ? { total: closing.total, cash: closing.cash, pix: closing.pix, parish: closing.parish_amount, chapel: closing.chapel_amount, givers: closing.givers }
+    : live;
+  const weekRows = rows.filter((p) => p.paid_on >= week.from && p.paid_on <= week.to);
+  const weekSum = summary(weekRows, people, pct);
+  const late = rows.filter((p) => p.paid_on.slice(0, 7) !== comp && p.status === "Confirmado");
+  // Tudo que espera conferência (também ofertas e meses anteriores), para nada ficar esquecido.
+  const waiting = all.filter((p) => p.status === "Pendente" && !p._queued);
+  const waitingMonth = rows.filter((p) => p.status === "Pendente");
+  const active = people.filter((p) => p.active !== false);
+  const byId = useMemo(() => Object.fromEntries(people.map((p) => [p.id, p])), [people]);
+
+  const given = useMemo(() => {
+    const m = {};
+    rows.forEach((p) => (m[giverOf(p, people)] ||= []).push(p));
+    return m;
+  }, [rows, people]);
+  const q = plain(query.trim());
+  const list = people
+    .filter((p) => p.active !== false || given[p.id])
+    .filter((p) => (closing ? given[p.id] : filter === "Todos" || (filter === "Falta") === !given[p.id]) || (q && !closing))
+    .filter((p) => !q || (/^\d+$/.test(q) ? String(p.external_code || "").startsWith(q) : plain(p.name).includes(q)))
+    .sort((a, b) =>
+      (q ? Number(String(b.external_code) === q) - Number(String(a.external_code) === q) : 0) ||
+      a.name.localeCompare(b.name, "pt-BR"));
+  const loose = Object.keys(given).filter((id) => !byId[id]).flatMap((id) => given[id]);
+
+  async function sync() {
+    if (!db || !queued().length) return;
+    const r = await flush(db);
+    setQueue(r.left);
+    setRefused(rejected());
+    if (r.sent) {
+      // O que foi recusado deixa de contar; o que foi enviado vem do banco.
+      const keep = new Set(queued().map((x) => x.id));
+      await reload();
+      setLocal((l) => l.filter((x) => !x._queued || keep.has(x.id)));
+      notify(`${r.sent} lançamento(s) guardado(s) sem internet foram enviados.`);
+    } else if (r.refused) {
+      const keep = new Set(queued().map((x) => x.id));
+      setLocal((l) => l.filter((x) => !x._queued || keep.has(x.id)));
+    }
+  }
+  useEffect(() => {
+    const kept = queued();
+    if (kept.length) setLocal((l) => [...kept.filter((r) => !l.some((x) => x.id === r.id)).map((r) => ({ ...r, _queued: true })), ...l]);
+    sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, []);
+
+  function pickWeek(w) {
+    const d = launchDate(w, today);
+    setWeekKey(w.key);
+    if (d) setDate(d);
+  }
+  function go(n) {
+    const next = shiftMonth(comp, n);
+    if (next > current) return;
+    const ws = weekends(next);
+    const w = next === current ? weekendOf(ws, today) : ws[ws.length - 1];
+    setComp(next);
+    setWeekKey(w.key);
+    setDate(launchDate(w, today));
+    setValues({});
+    setMore(null);
+  }
+
+  async function launch(person) {
+    const amount = Math.round(parseValue(values[person.id] || "") * 100) / 100;
+    if (!(amount > 0)) return notify("Digite o valor.");
+    if (saving || !guard({ offline: true })) return;
+    if (!date || date > today) return notify("A data não pode ser futura.");
+    setSaving(person.id);
+    const row = {
+      id: crypto.randomUUID(), kind: "Dízimo", amount, paid_on: date, competence: date.slice(0, 7),
+      parishioner_id: person.id, user_id: session.user.id, method,
+      status: method === "Dinheiro" ? "Confirmado" : "Pendente",
+    };
+    const r = await insertOrQueue(db, row);
+    setSaving(null);
+    if (r !== "ok" && r !== "fila") return notify(r);
+    setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
+    setQueue(queued().length);
+    setValues((v) => ({ ...v, [person.id]: "" }));
+    setMore(null);
+    setQuery("");
+    searchRef.current?.focus({ preventScroll: true });
+    notify(`${person.name.split(" ")[0]}: ${money(amount)}${r === "fila" ? " guardado no aparelho até a internet voltar." : " lançado."}`);
+    if (r === "ok") reload();
+  }
+
+  const canRemove = (p) =>
+    !closing && !p.proof_path && !p._queued && (admin || (p.user_id === session?.user?.id && p.parishioner_id));
+  async function remove(p) {
+    if (!guard()) return;
+    setBusy(true);
+    const { data, error } = await db.from("contributions").delete().eq("id", p.id).select("id");
+    setBusy(false);
+    setModal(null);
+    if (error) return notify(error.message);
+    if (!data?.length) return notify("Este lançamento só pode ser excluído por quem lançou ou pelo Administrador.");
+    setGone((g) => [...g, p.id]);
+    notify("Lançamento excluído. A exclusão ficou registrada no histórico.");
+    reload();
+  }
+  async function confirm(p) {
+    if (!guard()) return;
+    const { error } = await db.from("contributions").update({ status: "Confirmado" }).eq("id", p.id);
+    if (error) return notify(error.message);
+    notify("Recebimento confirmado.");
+    reload();
+  }
+  async function closeMonth() {
+    if (!guard()) return;
+    setBusy(true);
+    const { error } = await db.rpc("close_month", { p_competence: comp, p_total: live.total });
+    await reload();
+    setBusy(false);
+    if (error) return notify(error.message);
+    setModal(null);
+    notify(`${monthLabel(comp)} fechado.`);
+  }
+  async function reopen() {
+    if (!guard()) return;
+    setBusy(true);
+    const { error } = await db.rpc("reopen_month", { p_competence: comp });
+    await reload();
+    setBusy(false);
+    setModal(null);
+    notify(error ? error.message : `${monthLabel(comp)} reaberto.`);
+  }
+
+  function print() {
+    const w = window.open("", "_blank");
+    if (!w) return notify("Permita abrir janelas para imprimir.");
+    const ok = rows.filter((p) => p.status === "Confirmado");
+    const per = Object.values(ok.reduce((m, p) => {
+      const id = giverOf(p, people);
+      const r = (m[id] ||= { p: byId[id], cash: 0, pix: 0 });
+      r[p.method === "Dinheiro" ? "cash" : "pix"] += Math.round(Number(p.amount) * 100);
+      return m;
+    }, {})).sort((a, b) => (a.p?.name || "~").localeCompare(b.p?.name || "~", "pt-BR"));
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Dízimo ${esc(monthLabel(comp))}</title>
+<style>body{font-family:Arial,sans-serif;color:#152038;max-width:780px;margin:28px auto;padding:0 20px}h1{font-size:19px;margin:0}
+p{color:#5b6478;margin:4px 0 16px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px;border-bottom:1px solid #e6eaf2;text-align:left}
+.v{text-align:right}.s{margin-bottom:22px;font-size:15px}.s b{font-size:17px}.sign{display:flex;gap:40px;margin-top:64px}.sign div{flex:1;border-top:1px solid #152038;text-align:center;padding-top:6px;font-size:12px}
+button{margin:20px 0;padding:12px 20px}tr{break-inside:avoid}@media print{button{display:none}}</style></head><body>
+<h1>Capela Nossa Senhora Aparecida · Bairro União</h1>
+<p>Fechamento do dízimo · ${esc(monthLabel(comp))} · ${closing ? `fechado em ${new Date(closing.closed_at).toLocaleDateString("pt-BR")} por ${esc(closing.closer_name)}` : "PRÉVIA, mês ainda aberto"}</p>
+<table class="s"><tr><td>Total do mês</td><td class="v"><b>${money(total.total)}</b></td></tr>
+<tr><td>Dinheiro</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix</td><td class="v">${money(total.pix)}</td></tr>
+<tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v"><b>${money(total.chapel)}</b></td></tr>
+<tr><td>Dizimistas que devolveram</td><td class="v">${total.givers}</td></tr></table>
+<table><thead><tr><th>Nº</th><th>Dizimista</th><th class="v">Dinheiro</th><th class="v">Pix</th><th class="v">Total</th></tr></thead><tbody>
+${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || "Sem cadastro vinculado")}</td><td class="v">${r.cash ? money(r.cash / 100) : ""}</td><td class="v">${r.pix ? money(r.pix / 100) : ""}</td><td class="v">${money((r.cash + r.pix) / 100)}</td></tr>`).join("")}
+</tbody></table><div class="sign"><div>Capela</div><div>Secretaria paroquial</div></div>
+<button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
+    w.document.close();
+  }
+
+  const chip = (p) => (
+    <button
+      key={p.id}
+      className={"tm-chip" + (p.status === "Pendente" ? " wait" : "")}
+      disabled={!canRemove(p)}
+      onClick={() => setModal({ type: "remove", p })}
+      title={`${br(p.paid_on)} · ${p.method}${p.status === "Pendente" ? " · a conferir" : ""}${canRemove(p) ? " · toque para excluir" : ""}`}
+    >
+      {p._queued ? <CloudOff size={14} /> : p.method === "Dinheiro" ? <Banknote size={14} /> : <QrCode size={14} />}
+      {money(p.amount)}
+    </button>
+  );
+  const nameOf = (p) => byId[giverOf(p, people)]?.name || "Sem cadastro vinculado";
+
+  return (
+    <div className="tm">
+      <div className="tm-head">
+        <div className="month-switch">
+          <button className="icon-btn" onClick={() => go(-1)} aria-label="Mês anterior"><ChevronLeft size={20} /></button>
+          <b>{monthLabel(comp)}</b>
+          <button className="icon-btn" onClick={() => go(1)} disabled={comp >= current} aria-label="Próximo mês"><ChevronRight size={20} /></button>
+        </div>
+        <div className="tm-actions">
+          {closing ? (
+            <button className="primary" onClick={print}><Printer size={17} /> Imprimir</button>
+          ) : (
+            <button className="primary" disabled={!(live.total > 0)} onClick={() => setModal({ type: "close" })}><Lock size={17} /> Fechar mês</button>
+          )}
+          <div className="tm-menu">
+            <button className="icon-btn" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
+            {menu && (
+              <div className="tm-pop" onClick={() => setMenu(false)}>
+                {!closing && <button onClick={print}>Imprimir prévia</button>}
+                <button onClick={onReports}>Relatórios e alterações</button>
+                {admin && <button onClick={onSettings}>Pix e WhatsApp</button>}
+                {admin && closing && <button onClick={() => setModal({ type: "reopen" })}>Reabrir mês</button>}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <section className="tm-kpis" aria-label="Resumo do mês">
+        <div className="tm-main">
+          <small>{closing ? <><Lock size={13} /> Mês fechado em {new Date(closing.closed_at).toLocaleDateString("pt-BR")}</> : "Saldo do mês"}</small>
+          <b>{money(total.total)}</b>
+          <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
+          <div className="tm-shares">
+            <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
+            <span><small>Capela {100 - pct}%</small><b>{money(total.chapel)}</b></span>
+          </div>
+        </div>
+        <div className="tm-kpi"><small>Devolveram</small><b>{total.givers}</b><span>de {active.length} dizimistas</span></div>
+        <div className="tm-kpi"><small><Banknote size={15} /> Dinheiro</small><b>{money(total.cash)}</b></div>
+        <div className="tm-kpi"><small><QrCode size={15} /> Pix</small><b>{money(total.pix)}</b></div>
+      </section>
+
+      <nav className="tm-weeks" aria-label="Fins de semana">
+        {weeks.map((w) => {
+          const s = summary(rows.filter((p) => p.paid_on >= w.from && p.paid_on <= w.to), people, pct);
+          return (
+            <button key={w.key} className={w.key === week.key ? "selected" : ""} disabled={!launchDate(w, today)} onClick={() => pickWeek(w)}>
+              <small>{w.label}</small><b>{money(s.total).replace(/^R\$\s*/, "")}</b>
+            </button>
+          );
+        })}
+      </nav>
+      <p className="tm-week-line">
+        Fim de semana {week.label}: <b>{money(weekSum.total)}</b> · {weekSum.givers} dizimista{weekSum.givers === 1 ? "" : "s"} · dinheiro {money(weekSum.cash)} · Pix {money(weekSum.pix)}
+        {late.length > 0 && <> · inclui no mês {money(summary(late, people).total)} de mês já fechado</>}
+      </p>
+
+      {queue > 0 && (
+        <button className="cm-offline" onClick={sync}><CloudOff size={18} /> {queue} guardado(s) sem internet. Toque para enviar.</button>
+      )}
+      {refused.length > 0 && (
+        <div className="cm-offline warn">
+          <TriangleAlert size={18} />
+          <span>
+            Não gravado, lance de novo: {refused.map((r) => `${byId[r.parishioner_id]?.name || "Coleta"} ${money(r.amount)} (${br(r.paid_on)})`).join("; ")}
+          </span>
+          <button className="text-button" onClick={() => { clearRejected(); setRefused([]); }}>Já anotei</button>
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <details className="tm-wait">
+          <summary>{waiting.length} a conferir · {money(waiting.reduce((s, p) => s + Number(p.amount), 0))} <small>(só entra no saldo depois de confirmado)</small></summary>
+          {waiting.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on)).map((p) => (
+            <div key={p.id}>
+              <span><b>{nameOf(p)}</b><small>{p.kind} · {p.method} · {br(p.paid_on)}</small></span>
+              <strong>{money(p.amount)}</strong>
+              {p.proof_path && <button className="text-button" onClick={() => onProof(p)}>Comprovante</button>}
+              {canConfirm && <button className="secondary small" onClick={() => confirm(p)}><Check size={15} /> Confirmar</button>}
+              {!p.proof_path && (admin || (p.user_id === session?.user?.id && p.parishioner_id)) && (
+                <button className="icon-btn" aria-label="Excluir" onClick={() => setModal({ type: "remove", p })}><X size={16} /></button>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
+
+      <section className="tm-card">
+        <div className="tm-tools">
+          <label className="search">
+            <Search size={18} />
+            <input
+              ref={searchRef}
+              value={query}
+              placeholder="Nº do envelope ou nome"
+              aria-label="Nº do envelope ou nome"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || !list.length) return;
+                const exact = list.find((p) => String(p.external_code) === q);
+                const target = exact || (list.length === 1 ? list[0] : null);
+                if (!target || closing) return;
+                setMore(target.id);
+                setTimeout(() => inputs.current[target.id]?.focus(), 0);
+              }}
+            />
+          </label>
+          {!closing && (
+            <>
+              <div className="tm-method" role="radiogroup" aria-label="Forma">
+                {[["Dinheiro", Banknote], ["Pix", QrCode]].map(([m, I]) => (
+                  <button key={m} role="radio" aria-checked={method === m} className={method === m ? "selected" : ""} onClick={() => setMethod(m)}>
+                    <I size={17} /> {m}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="tm-date" type="date" aria-label="Data do recebimento" value={date || ""}
+                min={week.from} max={week.to < today ? week.to : today}
+                onChange={(e) => {
+                  const w = weekendOf(weeks, e.target.value);
+                  if (w && e.target.value <= today) { setDate(e.target.value); setWeekKey(w.key); }
+                }}
+              />
+              <div className="segmented">
+                {["Todos", "Falta", "Lançados"].map((f) => (
+                  <button key={f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>{f}</button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="tm-list">
+          {list.map((p) => {
+            const mine = given[p.id] || [];
+            const open = !closing && p.active !== false && (!mine.length || more === p.id);
+            return (
+              <div className={"tm-row" + (mine.length ? " done" : "")} key={p.id}>
+                <span className="tm-code">{p.external_code || "—"}</span>
+                <button className="tm-name" onClick={() => onPerson(p)} title="Vários meses, oferta ou comprovante">{p.name}</button>
+                <div className="tm-right">
+                  {mine.map(chip)}
+                  {open && (
+                    <>
+                      <input
+                        ref={(el) => { inputs.current[p.id] = el; }}
+                        inputMode="decimal" placeholder="R$" aria-label={`Valor de ${p.name}`}
+                        value={values[p.id] || ""}
+                        onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ""); setValues((s) => ({ ...s, [p.id]: v })); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") launch(p); if (e.key === "Escape") setMore(null); }}
+                      />
+                      <button className="tm-ok" aria-label={`Lançar ${method} de ${p.name}`} disabled={!values[p.id] || saving === p.id} onClick={() => launch(p)}><Check size={19} /></button>
+                    </>
+                  )}
+                  {!open && !closing && p.active !== false && (
+                    <button className="tm-plus" aria-label={`Lançar outro valor de ${p.name}`} onClick={() => { setMore(p.id); setTimeout(() => inputs.current[p.id]?.focus(), 0); }}><Plus size={17} /></button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {!q && loose.length > 0 && (
+            <div className="tm-row done"><span className="tm-code">—</span><span className="tm-name">Sem cadastro vinculado</span><div className="tm-right">{loose.map(chip)}</div></div>
+          )}
+          {!list.length && <p className="muted">Nenhum dizimista nesta lista.</p>}
+        </div>
+      </section>
+
+      {modal && (
+        <div className="modal-backdrop" onClick={() => !busy && setModal(null)}>
+          <section className="modal tm-modal" role="dialog" aria-modal="true" aria-label="Confirmar" onClick={(e) => e.stopPropagation()}>
+            {modal.type === "close" && (
+              <>
+                <h2>Fechar {monthLabel(comp)}</h2>
+                <dl>
+                  <div><dt>Total</dt><dd>{money(live.total)}</dd></div>
+                  <div><dt>Levar à matriz ({pct}%)</dt><dd>{money(live.parish)}</dd></div>
+                  <div><dt>Fica na capela ({100 - pct}%)</dt><dd>{money(live.chapel)}</dd></div>
+                  <div><dt>Dizimistas</dt><dd>{live.givers}</dd></div>
+                </dl>
+                {waitingMonth.filter((p) => !p._queued).length > 0 && (
+                  <p className="tm-alert"><TriangleAlert size={17} /> {waitingMonth.filter((p) => !p._queued).length} devolução(ões) a conferir ficam de fora e entram no próximo mês.</p>
+                )}
+                {queue > 0 ? (
+                  <p className="tm-alert"><CloudOff size={17} /> Há lançamentos guardados sem internet neste aparelho. Envie antes de fechar.</p>
+                ) : (
+                  <p className="muted">Depois de fechado, os lançamentos não mudam. Só o Administrador pode reabrir.</p>
+                )}
+                <button className="primary full big" disabled={busy || queue > 0} onClick={closeMonth}><Lock size={18} /> Confirmar fechamento</button>
+              </>
+            )}
+            {modal.type === "reopen" && (
+              <>
+                <h2>Reabrir {monthLabel(comp)}?</h2>
+                <p className="muted">Os lançamentos voltam a poder mudar e será preciso fechar de novo. A reabertura fica registrada.</p>
+                <button className="primary full big" disabled={busy} onClick={reopen}><LockOpen size={18} /> Reabrir mês</button>
+              </>
+            )}
+            {modal.type === "remove" && (
+              <>
+                <h2>Excluir lançamento?</h2>
+                <p>{nameOf(modal.p)} · <b>{money(modal.p.amount)}</b> · {modal.p.method} · {br(modal.p.paid_on)}</p>
+                <button className="primary full big" disabled={busy} onClick={() => remove(modal.p)}><X size={18} /> Excluir</button>
+              </>
+            )}
+            <button className="secondary full" disabled={busy} onClick={() => setModal(null)}>Voltar</button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
