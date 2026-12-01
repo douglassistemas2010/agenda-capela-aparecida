@@ -41,6 +41,9 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { fetchAll } from "./fetch-all";
+import { DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
+import { moneyNumber } from "./masks";
+import { shiftMonth } from "./tithe-month";
 import { pixPayload } from "./pix";
 import { waNumber, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
@@ -69,6 +72,7 @@ export default function Community({
   area = null,
   peopleOnly = false,
   readOnly = false,
+  entry = null,
 }) {
   const [section, setSection] = useState(initialSection),
     [people, setPeople] = useState([]),
@@ -86,6 +90,8 @@ export default function Community({
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
     [amount, setAmount] = useState(""),
+    [payDate, setPayDate] = useState(dateKey(new Date())),
+    [payComp, setPayComp] = useState(dateKey(new Date()).slice(0, 7)),
     [file, setFile] = useState(null),
     [personId, setPersonId] = useState(""),
     [editing, setEditing] = useState(null),
@@ -207,7 +213,7 @@ export default function Community({
       settings.pix_key,
       settings.pix_name,
       settings.pix_city,
-      Number(amount),
+      moneyNumber(amount),
     );
     setPix(payload);
     QRCode.toDataURL(payload, {
@@ -280,6 +286,7 @@ export default function Community({
         });
       }
       if (form === "contribution") {
+        if (!(Number(f.get("amount")) > 0)) throw Error("Digite o valor.");
         const id = crypto.randomUUID();
         // Equipe escolhe Dinheiro/Pix; o fiel pelo app é sempre Pix.
         const method = finance ? payMethod : "Pix";
@@ -794,19 +801,10 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
               </li>
             </ol>
             {qr && (
-              <details className="qr-more">
-                <summary>Prefere QR Code ou Pix copia e cola?</summary>
+              <Disclosure className="qr-more" summary="Prefere QR Code ou Pix copia e cola?">
                 <label>
-                  Valor (R$)
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0.01"
-                    step="0.01"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0,00"
-                  />
+                  Valor
+                  <MoneyInput value={amount} onChange={setAmount} />
                 </label>
                 <div className="qr">
                   <img src={qr} alt="QR Code Pix da comunidade" />
@@ -819,7 +817,7 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
                     <Copy size={16} /> Copiar Pix copia e cola
                   </button>
                 </div>
-              </details>
+              </Disclosure>
             )}
             <small className="muted">
               A equipe confere o comprovante e confirma no seu histórico.
@@ -988,6 +986,7 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
             guard={guard}
             notify={notify}
             reload={load}
+            initialFilter={entry}
             onOpen={(p) => setDetailId(p.id)}
             onNew={() => setDetailId("novo")}
             onImport={() => setShowImport((v) => !v)}
@@ -1010,6 +1009,7 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
           payments={payments}
           closings={closings}
           items={closingItems}
+          initialMonth={entry}
           percent={Number(settings?.parish_percent ?? 60)}
           admin={admin}
           canConfirm={confirmPayments}
@@ -1242,68 +1242,40 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
                     />
                   </label>
                   <label>
-                    Valor (R$)
-                    <input
-                      name="amount"
-                      type="number"
-                      min="0.01"
-                      max="999999.99"
-                      step="0.01"
-                      required
-                      defaultValue={amount}
-                    />
+                    Valor
+                    <MoneyInput name="amount" value={amount} onChange={setAmount} />
                   </label>
                   <label>
-                    Data do pagamento (AAAA-MM-DD)
-                    <input
-                      name="date"
-                      pattern="\d{4}-\d{2}-\d{2}"
-                      required
-                      defaultValue={dateKey(new Date())}
-                    />
+                    Data do pagamento
+                    <DateInput name="date" required value={payDate} max={dateKey(new Date())} onChange={setPayDate} />
                   </label>
                   <label>
-                    Competência (AAAA-MM)
-                    <input
-                      name="competence"
-                      pattern="\d{4}-\d{2}"
-                      required
-                      defaultValue={monthNow}
+                    Mês de referência
+                    <Select
+                      label="Mês de referência"
+                      value={payComp}
+                      options={Array.from({ length: 13 }, (_, i) => shiftMonth(monthNow, 1 - i)).map((c) => ({ value: c, label: monthLabel(c) }))}
+                      onChange={setPayComp}
                     />
+                    <input type="hidden" name="competence" value={payComp} />
                   </label>
                   {finance && (
                     <label>
                       Dizimista (opcional)
                       <Select
-                        value={
-                          people.find((p) => p.id === personId)?.name ||
-                          "Não vinculado"
-                        }
-                        options={[
-                          "Não vinculado",
-                          ...people.map((p) => p.name),
-                        ]}
-                        onChange={(name) =>
-                          setPersonId(
-                            people.find((p) => p.name === name)?.id || "",
-                          )
-                        }
+                        label="Dizimista"
+                        value={personId}
+                        options={[{ value: "", label: "Não vinculado" }, ...people.map((p) => ({ value: p.id, label: p.name }))]}
+                        onChange={setPersonId}
                       />
                       <input type="hidden" name="person" value={personId} />
                     </label>
                   )}
                   {finance && <MethodChoice value={payMethod} onChange={setPayMethod} />}
                   {(!finance || payMethod === "Pix") && (
-                  <label className="upload-control">
-                    <Upload size={22} />
-                    <b>{file ? file.name : "Selecionar comprovante"}</b>
-                    <small>JPG, PNG ou PDF · até 10 MB</small>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,application/pdf"
-                      onChange={(e) => setFile(e.target.files[0])}
-                    />
-                  </label>
+                  <FileButton accept="image/jpeg,image/png,application/pdf" onFile={setFile}>
+                    <Upload size={20} /> <span>{file ? file.name : "Selecionar comprovante"}<small>JPG, PNG ou PDF, até 10 MB</small></span>
+                  </FileButton>
                   )}
                   <p className="muted">
                     O registro será criado como pendente de conferência.

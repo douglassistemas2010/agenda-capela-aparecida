@@ -1,3 +1,4 @@
+import { DateInput, TimeInput } from "./ui";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Bell,
@@ -553,20 +554,12 @@ export default function Notifications({
                     <>
                       <div className="form-row">
                         <label>
-                          Data (AAAA-MM-DD)
-                          <input
-                            value={scheduleDate}
-                            onChange={(e) => setScheduleDate(e.target.value)}
-                            placeholder="2026-12-25"
-                          />
+                          Data
+                          <DateInput required value={scheduleDate} min={dateKey(new Date())} onChange={setScheduleDate} />
                         </label>
                         <label>
-                          Horário (HH:MM)
-                          <input
-                            value={scheduleTime}
-                            onChange={(e) => setScheduleTime(e.target.value)}
-                            placeholder="09:00"
-                          />
+                          Horário
+                          <TimeInput value={scheduleTime} onChange={setScheduleTime} />
                         </label>
                       </div>
                       <p className="privacy-caption">

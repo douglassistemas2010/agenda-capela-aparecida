@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dashboard } from "../src/dashboard-data.js";
+
+const pay = (id, over) => ({ id, kind: "Dízimo", amount: 100, status: "Confirmado", method: "Dinheiro", paid_on: "2026-11-08", competence: "2026-11", parishioner_id: "1", ...over });
+const people = [
+  { id: "1", name: "A", active: true, phone: "44998765432", birthday: "1970-12-02" },
+  { id: "2", name: "B", active: true, legacy_last_contribution: "2026-09-10", birthday: "1980-12-07" },
+  { id: "3", name: "C", active: true, legacy_last_contribution: "2026-01-10" },
+  { id: "4", name: "D", active: true },
+  { id: "5", name: "E", active: false, legacy_last_contribution: "2026-11-01" },
+];
+const run = (payments, closings = [], items = []) => dashboard({ payments, people, closings, items, percent: 60, today: "2026-11-30" });
+
+test("painel usa as regras do Financeiro: recebimento, 60/40 e ofertas 100% capela", () => {
+  const d = run([pay("a"), pay("o", { kind: "Oferta", amount: 30 }), pay("p", { status: "Pendente", amount: 70 }), pay("m", { paid_on: "2026-11-15", competence: "2026-08" })]);
+  assert.deepEqual([d.now.total, d.now.parish, d.now.chapel, d.now.other, d.now.all], [200, 120, 80, 30, 230]);
+  assert.deepEqual(d.waiting, { count: 1, total: 70 });
+  assert.deepEqual(d.weeks.map((w) => w.total), [0, 100, 100, 0, 0]);
+});
+test("mês anterior sem fechar aparece; fechado não; atrasado vai para o mês atual", () => {
+  const old = pay("a", { paid_on: "2026-10-11" });
+  assert.deepEqual(run([old]).openMonths, [{ comp: "2026-10", total: 100 }]);
+  const closings = [{ id: "c", competence: "2026-10", parish_percent: 60 }];
+  const d = run([old, pay("tarde", { paid_on: "2026-10-31" })], closings, [{ contribution_id: "a", closing_id: "c" }]);
+  assert.deepEqual(d.openMonths, []);
+  assert.equal(d.now.total, 100);
+  assert.deepEqual([d.months[10].total, d.months[10].closed], [100, true]);
+});
+test("pessoas: situação, celular, cuidado pastoral e aniversários (arquivado fora)", () => {
+  const d = run([pay("a")]);
+  assert.deepEqual(d.people, { total: 4, ativo: 2, anual: 1, parado: 1, cel: 1 });
+  assert.deepEqual(d.care.map((x) => x.p.id), ["2"]);
+  assert.deepEqual(d.birthdays.map((x) => x.p.id), ["1"]);
+});

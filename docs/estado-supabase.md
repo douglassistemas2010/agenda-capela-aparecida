@@ -170,7 +170,7 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Só Dízimo confirmado entra no saldo e na divisão. Conta pelo dia do recebimento (paid_on), não pela competência. Lançamento de mês já fechado entra no próximo mês aberto.
 - Migração **019**: month_closings, month_closing_items, close_month (Adm e Pastoral), reopen_month (só Adm), trava de lançamento fechado, community_settings.parish_percent (60) e exclusão de lançamento em mês aberto e sem comprovante (Adm; Pastoral só o que lançou). Exclusão fica no audit_log. **Aplicada e conferida no banco real em 30/11 com autorização do Douglas (cópia de segurança antes, em dados-privados/backups); site publicado.**
 - Corrigido: o lançamento sem internet era bloqueado pelo guard() e não funcionava; leituras agora passam de 1.000 linhas (src/fetch-all.js); ficha do dizimista mostra todo o histórico.
-- Douglas confirmou: 60/40 só no dízimo; ofertas e contribuições são 100% da capela (aparecem somadas na parte da capela). Os 4 lançamentos pendentes são fictícios (ele informou; não foram apagados). Coleta sem nome saiu da tela; sem resposta dele ainda.
+- Douglas confirmou: 60/40 só no dízimo; ofertas e contribuições são 100% da capela (aparecem somadas na parte da capela). Os 4 lançamentos pendentes são fictícios (apagados em 30/11 com OK dele, ver abaixo).
 
 ## Cadastro dos dizimistas — 30/11/2026
 
@@ -179,5 +179,13 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Ficha (src/ParishionerDetail.jsx): nome e celular na primeira linha, vida de dizimista (12 meses por tipo, total, meses devolvidos), dados do PDF editáveis, histórico completo. Salvar grava só os campos alterados.
 - Situação (src/parishioner-life.js), regra do Douglas: Ativo = dízimo confirmado (app ou data da matriz) nos últimos 3 meses; Anual = últimos 12; Sem devolver = acima disso. É calculada; a coluna active passou a significar "Em uso/Arquivado".
 - Celular = DDD + 9 dígitos. Fixo, sem DDD ou 10 dígitos contam como "Sem celular". DDD nunca é deduzido.
-- Migração **020** (avatar_emoji, photo_path, pasta privada people-photos só da equipe): criada e testada, **NÃO aplicada; aguardando OK do Douglas**. Sem ela, foto/emoji ficam escondidos no site.
-- Atenção: importar o PDF com "atualizar existentes" sobrescreve nome, telefone, endereço etc. com o que vier preenchido no PDF, inclusive celular corrigido pela equipe. A decidir com o Douglas.
+- Migração **020** (avatar_emoji, photo_path, pasta privada people-photos só da equipe): **aplicada e conferida em 30/11 com OK do Douglas**.
+- Importar o PDF com "atualizar existentes": resolvido pela migração 021 (abaixo).
+
+## Componentes próprios, painel novo e itens liberados — 30/11/2026
+
+- src/ui.jsx + src/masks.js: lista, calendário, hora, valor, caixa de marcar, arquivo, confirmação e dica próprios (no celular abrem como folha inferior). Regra permanente em AGENTS.md e barrada por teste. MoneyInput: digitar 50 vale R$ 50,00 (não R$ 0,50).
+- Painel (src/StaffDashboard.jsx + src/dashboard-data.js): pendências (fechar mês anterior, a conferir, sem celular), mês com 60/40, fins de semana, Ativos/Anuais/Sem devolver, 12 meses com tabela, cuidar de perto (ativos há mais de 2 meses sem devolver), aniversários e agenda. Conta por recebimento, igual ao Financeiro. Saíram comparativo mensal e movimento de dizimistas.
+- Migração **020** (foto/emoji) e **021** (campo corrigido pela equipe não é sobrescrito pelo PDF: parishioners.manual_fields) aplicadas e conferidas no banco real com OK do Douglas; cópia antes em dados-privados/backups.
+- Os 4 lançamentos fictícios (R$ 800,00) foram apagados com OK do Douglas; exclusões no audit_log. Banco com 0 lançamentos e 170 dizimistas.
+- Coleta sem nome voltou, discreta, no menu "..." do Financeiro (Adm e Pastoral): Oferta em dinheiro, 100% da capela. Excluir: só Administrador.

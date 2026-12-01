@@ -19,7 +19,7 @@ export function Avatar({ person, photos, size = 40 }) {
 }
 
 export function ActivityTag({ kind }) {
-  return <span className={"act " + kind} title={ACTIVITY[kind].hint}>{ACTIVITY[kind].label}</span>;
+  return <span className={"act " + kind} data-tip={ACTIVITY[kind].hint}>{ACTIVITY[kind].label}</span>;
 }
 
 // Celular que falta: digita na própria lista e salva com Enter.
@@ -55,10 +55,10 @@ function PhoneField({ person, db, guard, notify, reload }) {
   );
 }
 
-export default function Parishioners({ people, payments, photos, db, guard, notify, reload, onOpen, onNew, onImport }) {
+export default function Parishioners({ people, payments, photos, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport }) {
   const today = dateKey(new Date());
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("todos");
+  const [filter, setFilter] = useState(initialFilter || "todos");
   const [order, setOrder] = useState("nome");
   const rows = useMemo(
     () => people.map((p) => ({ p, act: activity(p, payments, today), last: lastTithe(p, payments), cel: mobile(p) })),
@@ -101,7 +101,7 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
       </div>
       <div className="pl-chips">
         {chips.map(([k, l]) => (
-          <button key={k} className={k + (filter === k ? " selected" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)} title={ACTIVITY[k]?.hint}>
+          <button key={k} className={k + (filter === k ? " selected" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)} data-tip={ACTIVITY[k]?.hint}>
             <b>{inUse.filter(tests[k]).length}</b> {l}
           </button>
         ))}
@@ -118,7 +118,7 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
               <small>Nº {p.external_code || "—"}{p.city ? " · " + p.city : ""}</small>
             </button>
             {cel ? (
-              <a className="pl-cel" href={waLink(cel, "")} target="_blank" rel="noopener noreferrer" title="Abrir no WhatsApp"><MessageCircle size={16} /> {formatPhone(cel)}</a>
+              <a className="pl-cel" href={waLink(cel, "")} target="_blank" rel="noopener noreferrer" data-tip="Abrir no WhatsApp"><MessageCircle size={16} /> {formatPhone(cel)}</a>
             ) : (
               <PhoneField person={p} db={db} guard={guard} notify={notify} reload={reload} />
             )}

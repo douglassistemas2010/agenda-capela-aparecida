@@ -1,470 +1,226 @@
-import { fetchAll } from "./fetch-all";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Wallet,
-  Users,
-  FileCheck,
-  CalendarRange,
-  UserMinus,
-  UserPlus,
-  Cake,
-  Megaphone,
-  CalendarDays,
-  ChevronRight,
-  MessageCircle,
-  HeartHandshake,
-} from "lucide-react";
+import { Banknote, Cake, CalendarDays, ChevronRight, FileCheck, HandCoins, HeartHandshake, Lock, MessageCircle, QrCode, Smartphone } from "lucide-react";
+import { fetchAll } from "./fetch-all";
 import { dateKey } from "./domain";
-import { waLink } from "./whatsapp";
+import { monthLabel, waLink } from "./whatsapp";
+import { dashboard } from "./dashboard-data";
+import { shiftMonth, weekends } from "./tithe-month";
 
-// Painel gerencial (Administrador e Agente de Pastoral, web e app).
-// Somente leitura: KPIs, evolução de 12 meses, comparativo mensal e
-// movimento de dizimistas. Dados limitados pelo banco (RLS) a esses perfis.
-const money = (n) =>
-  Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const moneyShort = (n) =>
-  n >= 1000
-    ? "R$ " + (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil"
-    : "R$ " + Math.round(n).toLocaleString("pt-BR");
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const label = (comp) => {
-  const [y, m] = comp.split("-");
-  return MONTHS[Number(m) - 1] + "/" + y.slice(2);
-};
-function lastCompetences(n) {
-  const d = new Date();
-  d.setDate(1);
-  const out = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
-    out.push(x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"));
-  }
-  return out;
-}
-function niceStep(max) {
-  const raw = max / 3 || 1;
-  const p = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw);
-}
+// Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
+// com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
+const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const short = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Dados ilustrativos para a prévia (sem banco).
 function demoData() {
+  const today = dateKey(new Date());
   const people = Array.from({ length: 48 }, (_, i) => ({
-    id: "p" + i,
-    name: ["Maria", "José", "Ana", "João", "Rita", "Pedro", "Lúcia", "Paulo"][i % 8] +
-      " " + ["Silva", "Souza", "Oliveira", "Santos", "Lima", "Costa"][i % 6],
-    active: i % 11 !== 0,
-    birthday: `1960-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`,
+    id: "p" + i, name: ["Maria", "José", "Ana", "João", "Rita", "Pedro", "Lúcia", "Paulo"][i % 8] + " Exemplo " + (i + 1), active: true,
+    phone: i % 3 ? null : "44998765432", birthday: i % 12 ? null : "1960" + today.slice(4),
+    legacy_last_contribution: i % 4 === 3 ? shiftMonth(today.slice(0, 7), -6) + "-08" : null,
   }));
-  const comps = lastCompetences(12);
-  const pays = [];
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  comps.forEach((c, mi) => {
+  const payments = [];
+  for (let back = 11; back >= 0; back--) {
+    const comp = shiftMonth(today.slice(0, 7), -back);
+    const days = weekends(comp).flatMap((w) => w.days).filter((d) => d <= today);
     people.forEach((p, i) => {
-      if (!p.active || rnd() > 0.45 + mi * 0.02) return;
-      pays.push({
-        kind: "Dízimo",
-        amount: [30, 50, 50, 80, 100, 150][i % 6],
-        status: mi === 11 && rnd() < 0.3 ? "Pendente" : "Confirmado",
-        competence: c,
-        paid_on: c + "-10",
-        parishioner_id: p.id,
-      });
+      if (days.length && i % 4 !== 3 && (i + back) % 5 !== 0 && (i % 9 || back > 2))
+        payments.push({ id: comp + i, kind: "Dízimo", amount: [30, 50, 80, 100][i % 4] , status: "Confirmado", method: i % 3 ? "Dinheiro" : "Pix", paid_on: days[i % days.length], competence: comp, parishioner_id: p.id });
     });
-    for (let k = 0; k < 6; k++)
-      pays.push({
-        kind: k % 3 ? "Oferta" : "Contribuição",
-        amount: 20 + Math.round(rnd() * 60),
-        status: "Confirmado",
-        competence: c,
-        paid_on: c + "-15",
-        parishioner_id: null,
-      });
+    if (days.length) payments.push({ id: comp + "o", kind: "Oferta", amount: 180 + back * 12, status: "Confirmado", method: "Dinheiro", paid_on: days[0], competence: comp });
+  }
+  const closings = Array.from({ length: 10 }, (_, i) => ({ id: "c" + i, competence: shiftMonth(today.slice(0, 7), -2 - i), parish_percent: 60 }));
+  const items = payments.filter((p) => p.kind === "Dízimo").flatMap((p) => {
+    const c = closings.find((x) => x.competence === p.competence);
+    return c ? [{ contribution_id: p.id, closing_id: c.id }] : [];
   });
-  return { people, pays };
+  return { people, payments, closings, items, percent: 60 };
 }
 
-export default function StaffDashboard({
-  db,
-  demo,
-  role,
-  name,
-  notify,
-  events = [],
-  onNavigate,
-  web,
-}) {
-  const [pays, setPays] = useState([]);
-  const [people, setPeople] = useState([]);
-  const [ready, setReady] = useState(false);
+export default function StaffDashboard({ db, demo, name, notify, events = [], onNavigate, web }) {
+  const [data, setData] = useState(null);
   const [hover, setHover] = useState(null);
+  const [table, setTable] = useState(false);
+  const today = dateKey(new Date());
   useEffect(() => {
-    if (demo || !db) {
-      const d = demoData();
-      setPeople(d.people);
-      setPays(d.pays);
-      setReady(true);
-      return;
-    }
+    if (demo || !db) return setData(demoData());
     let alive = true;
     Promise.all([
-      fetchAll(db, "contributions", "kind,amount,status,competence,paid_on,parishioner_id"),
-      db.from("parishioners").select("id,name,active,birthday,phone,secondary_phone,external_code,legacy_last_contribution"),
-    ]).then(([c, p]) => {
+      fetchAll(db, "contributions", "id,kind,amount,status,method,competence,paid_on,parishioner_id,user_id"),
+      fetchAll(db, "parishioners"),
+      fetchAll(db, "month_closings"),
+      fetchAll(db, "month_closing_items", "*", "contribution_id"),
+      db.from("community_settings").select("parish_percent").maybeSingle(),
+    ]).then(([c, p, m, i, s]) => {
       if (!alive) return;
-      if (c.error || p.error) notify("Não foi possível carregar o painel.");
-      setPays(c.data || []);
-      setPeople(p.data || []);
-      setReady(true);
+      // Com falha em qualquer parte, não mostra números pela metade.
+      if ([c, p, m, i, s].some((r) => r.error)) return setData("erro");
+      setData({ payments: c.data, people: p.data, closings: m.data, items: i.data, percent: Number(s.data?.parish_percent ?? 60) });
     });
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [db, demo]);
+  const d = useMemo(() => (data && data !== "erro" ? dashboard({ ...data, today }) : null), [data, today]);
 
-  const m = useMemo(() => {
-    const comps = lastCompetences(12);
-    const cur = comps[11],
-      prev = comps[10];
-    const rows = comps.map((c) => {
-      const inMonth = pays.filter((p) => p.competence === c);
-      const ok = inMonth.filter((p) => p.status === "Confirmado");
-      const tithe = ok.filter((p) => p.kind === "Dízimo");
-      return {
-        c,
-        dizimo: tithe.reduce((s, p) => s + Number(p.amount), 0),
-        outras: ok.filter((p) => p.kind !== "Dízimo").reduce((s, p) => s + Number(p.amount), 0),
-        givers: new Set(
-          inMonth.filter((p) => p.kind === "Dízimo" && p.parishioner_id).map((p) => p.parishioner_id),
-        ),
-      };
-    });
-    rows.forEach((r, i) => {
-      r.total = r.dizimo + r.outras;
-      const before = rows[i - 1];
-      r.delta = before && before.total > 0 ? (r.total - before.total) / before.total : null;
-    });
-    const now = rows[11],
-      last = rows[10];
-    const active = people.filter((p) => p.active !== false);
-    const byId = Object.fromEntries(people.map((p) => [p.id, p]));
-    const stopped = [...last.givers].filter((id) => !now.givers.has(id)).map((id) => byId[id]).filter(Boolean);
-    const joined = [...now.givers].filter((id) => !last.givers.has(id)).map((id) => byId[id]).filter(Boolean);
-    const pending = pays.filter((p) => p.status === "Pendente").length;
-    const total12 = rows.reduce((s, r) => s + r.total, 0);
-    const today = new Date();
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(today);
-      d.setDate(d.getDate() + i);
-      return dateKey(d).slice(5);
-    });
-    const birthdays = active
-      .filter((p) => p.birthday && week.includes(p.birthday.slice(5, 10)))
-      .sort((a, b) => week.indexOf(a.birthday.slice(5, 10)) - week.indexOf(b.birthday.slice(5, 10)));
-    const titheDelta = last.dizimo > 0 ? (now.dizimo - last.dizimo) / last.dizimo : null;
-    // Visita pastoral: última devolução (app ou relatório da Cúria) há 2+ meses.
-    const lastTithe = {};
-    pays.forEach((p) => {
-      if (p.kind === "Dízimo" && p.parishioner_id && (!lastTithe[p.parishioner_id] || p.paid_on > lastTithe[p.parishioner_id]))
-        lastTithe[p.parishioner_id] = p.paid_on;
-    });
-    const monthsSince = (d) => {
-      const x = new Date(d.slice(0, 10) + "T12:00:00");
-      return (today.getFullYear() - x.getFullYear()) * 12 + today.getMonth() - x.getMonth();
-    };
-    const away = active
-      .map((p) => {
-        const a = lastTithe[p.id] || "", b = p.legacy_last_contribution || "";
-        const lastDate = a > b ? a : b;
-        return { p, lastDate, months: lastDate ? monthsSince(lastDate) : null };
-      })
-      .filter((x) => x.months != null && x.months >= 2)
-      .sort((x, y) => y.months - x.months);
-    return {
-      away, rows, now, last, cur, prev, active, stopped, joined, pending, total12, birthdays, titheDelta };
-  }, [pays, people]);
+  const heading = (
+    <section className="page-heading dh-head">
+      <div>
+        <h1>Olá, {String(name || "").split(" ")[0]}<span className="greeting-dot">.</span></h1>
+        <p>{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+      </div>
+      <button className="primary" onClick={() => onNavigate("Financeiro")}><HandCoins size={18} /> Lançar dízimos</button>
+    </section>
+  );
+  if (data === "erro") return <div className="dh">{heading}<p className="white-card">Não foi possível carregar o painel. Confira a internet e abra de novo.</p></div>;
+  if (!d) return <div className="dh">{heading}<p className="muted">Carregando…</p></div>;
 
-  const max = Math.max(1, ...m.rows.map((r) => r.total));
-  const step = niceStep(max);
-  const top = Math.ceil(max / step) * step;
-  const ticks = [0, 1, 2, 3].map((i) => i * step).filter((t) => t <= top);
-  const H = 180,
-    W = 640,
-    padL = 56,
-    padB = 26,
-    band = (W - padL) / 12,
-    bw = Math.min(24, band * 0.55);
-  const y = (v) => 8 + (H - 8 - padB) * (1 - v / top);
-  const adesao = m.active.length ? m.now.givers.size / m.active.length : 0;
-  const upcoming = events
-    .filter((e) => e.date >= dateKey(new Date()) && e.status !== "Cancelado")
-    .slice(0, 3);
+  const { now, people } = d;
+  const pct = now.closed ? Number(data.closings.find((c) => c.competence === now.comp).parish_percent) : data.percent;
+  const upcoming = events.filter((e) => e.date >= today && e.status !== "Cancelado").sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)).slice(0, 4);
+  const noCel = people.total - people.cel;
+  const tasks = [
+    ...d.openMonths.map((m) => ({ key: m.comp, icon: Lock, text: `Fechar ${monthLabel(m.comp)}`, sub: `${money(m.total)} a dividir com a matriz`, to: ["Financeiro", m.comp] })),
+    ...(d.waiting.count ? [{ key: "w", icon: FileCheck, text: `${d.waiting.count} a conferir`, sub: money(d.waiting.total), to: ["Financeiro"] }] : []),
+    ...(noCel ? [{ key: "c", icon: Smartphone, text: `${plural(noCel, "dizimista", "dizimistas")} sem celular`, sub: "completar o cadastro", to: web ? ["Dizimistas", "semcel"] : null }] : []),
+  ];
+  const weekMax = Math.max(1, ...d.weeks.map((w) => w.total));
+
+  // Gráfico de 12 meses
+  const top = Math.max(1, ...d.months.map((m) => m.all));
+  const p10 = 10 ** Math.floor(Math.log10(top / 3 || 1));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((s) => s >= top / 3);
+  const max = Math.ceil(top / step) * step;
+  const ticks = [0, 1, 2, 3].map((i) => i * step).filter((t) => t <= max);
+  const given = d.months.filter((m) => m.all > 0);
+
+  const person = (x, extra, text) => {
+    const link = x.cel && waLink(x.cel, text);
+    return (
+      <li key={x.p.id}>
+        <span><b>{x.p.name}</b><small>{extra}</small></span>
+        {link ? <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Mensagem para ${x.p.name}`}><MessageCircle size={18} /></a> : <small className="dh-nocel">sem celular</small>}
+      </li>
+    );
+  };
 
   return (
-    <div className="dash">
-      <section className="page-heading dash-heading">
-        <div>
-          <p className="eyebrow">PAINEL DE GESTÃO · {label(m.cur).toUpperCase()}</p>
-          <h1>
-            Olá, {String(name || "").split(" ")[0]}
-            <span className="greeting-dot">.</span>
-          </h1>
-          <p>Acompanhe o dízimo, as contribuições e a comunidade.</p>
-        </div>
-      </section>
+    <div className="dh">
+      {heading}
 
-      {!ready && <p className="muted">Carregando indicadores…</p>}
+      {tasks.length > 0 && (
+        <nav className="dh-tasks" aria-label="Para fazer">
+          {tasks.map(({ key, icon: I, text, sub, to }) =>
+            to ? (
+              <button key={key} onClick={() => onNavigate(...to)}><I size={20} /><span><b>{text}</b><small>{sub}</small></span><ChevronRight size={17} /></button>
+            ) : (
+              <div key={key}><I size={20} /><span><b>{text}</b><small>{sub} no computador</small></span></div>
+            ),
+          )}
+        </nav>
+      )}
 
-      <div className="kpis">
-        <article className="kpi">
-          <span className="kpi-icon"><Wallet size={18} /></span>
-          <small>Dízimo de {label(m.cur)} · confirmado até hoje</small>
-          <b>{money(m.now.dizimo)}</b>
-          <Trend value={m.titheDelta} versus={label(m.prev) + " completo"} />
-        </article>
-        <article className="kpi">
-          <span className="kpi-icon"><Users size={18} /></span>
-          <small>Dizimistas que contribuíram no mês</small>
-          <b>
-            {m.now.givers.size}
-            <em> de {m.active.length} dizimistas</em>
-          </b>
-          <div className="kpi-bar" role="img" aria-label={`Adesão de ${Math.round(adesao * 100)}%`}>
-            <i style={{ width: Math.min(100, adesao * 100) + "%" }} />
+      <div className="dh-top">
+        <section className="dh-month">
+          <div className="dh-month-head"><span>Dízimo de {monthLabel(now.comp)}</span>{now.closed && <span><Lock size={14} /> fechado</span>}</div>
+          <b className="dh-hero">{money(now.total)}</b>
+          <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
+          <div className="tm-shares">
+            <span><small>Matriz {pct}%</small><b>{money(now.parish)}</b></span>
+            <span><small>Capela {100 - pct}%{now.other > 0 ? " + ofertas" : ""}</small><b>{money(now.chapel + now.other)}</b></span>
           </div>
-          <span className="kpi-foot">{Math.round(adesao * 100)}% de adesão</span>
-        </article>
-        <button className="kpi kpi-action" onClick={() => onNavigate("Financeiro")}>
-          <span className="kpi-icon warn"><FileCheck size={18} /></span>
-          <small>Aguardando conferência</small>
-          <b>{m.pending}</b>
-          <span className="kpi-foot">
-            Conferir comprovantes <ChevronRight size={14} />
-          </span>
-        </button>
-        <article className="kpi">
-          <span className="kpi-icon"><CalendarRange size={18} /></span>
-          <small>Arrecadado em 12 meses</small>
-          <b>{money(m.total12)}</b>
-          <span className="kpi-foot">Média de {money(m.total12 / 12)} por mês</span>
-        </article>
+          <div className="dh-facts">
+            <span><b>{now.givers}</b> de {people.total} devolveram</span>
+            <span><Banknote size={16} /> Dinheiro {money(now.cash)}</span>
+            <span><QrCode size={16} /> Pix {money(now.pix)}</span>
+          </div>
+        </section>
+
+        <section className="white-card dh-weeks">
+          <h2>Por fim de semana</h2>
+          {d.weeks.map((w) => (
+            <div key={w.key} className={w.from > today ? "later" : ""}>
+              <span>{w.label}</span><i><em style={{ width: (w.total / weekMax) * 100 + "%" }} /></i><b>{w.from > today ? "—" : money(w.total)}</b>
+            </div>
+          ))}
+        </section>
+
+        <section className="white-card dh-people">
+          <h2>Nossos dizimistas</h2>
+          <div className="dh-bar" role="img" aria-label={`${people.ativo} ativos, ${people.anual} anuais, ${people.parado} sem devolver`}>
+            {["ativo", "anual", "parado"].map((k) => people[k] > 0 && <i key={k} className={k} style={{ flexGrow: people[k] }} />)}
+          </div>
+          {[["ativo", "Ativos", "últimos 3 meses"], ["anual", "Anuais", "no último ano"], ["parado", "Sem devolver", "há mais de 1 ano"]].map(([k, l, h]) => {
+            const inside = <><i className={"dot " + k} /><span>{l} <small>{h}</small></span><b>{people[k]}</b></>;
+            return web ? <button key={k} onClick={() => onNavigate("Dizimistas", k)}>{inside}</button> : <div key={k}>{inside}</div>;
+          })}
+          <p><Smartphone size={16} /> <b>{people.cel}</b> de {people.total} com celular</p>
+        </section>
       </div>
 
-      <section className="white-card dash-chart">
+      <section className="white-card">
         <div className="dash-chart-head">
-          <div>
-            <h2>Evolução das contribuições</h2>
-            <p className="muted">Valores confirmados por mês de competência · últimos 12 meses</p>
-          </div>
-          <div className="legend">
-            <span><i className="sw dizimo" /> Dízimo</span>
-            <span><i className="sw outras" /> Ofertas e contribuições</span>
-          </div>
+          <h2>Últimos 12 meses</h2>
+          <div className="legend"><span><i className="sw dh-d" /> Dízimo</span><span><i className="sw dh-o" /> Ofertas e contribuições</span></div>
         </div>
-        <div className="chart-wrap" onMouseLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Contribuições confirmadas por mês, últimos 12 meses">
-            {ticks.map((t) => (
-              <g key={t}>
-                <line x1={padL} x2={W} y1={y(t)} y2={y(t)} className="grid" />
-                <text x={padL - 8} y={y(t) + 4} className="tick" textAnchor="end">
-                  {t >= 1000 ? (t / 1000).toLocaleString("pt-BR") + " mil" : t}
-                </text>
-              </g>
-            ))}
-            {m.rows.map((r, i) => {
-              const x = padL + band * i + (band - bw) / 2;
-              const yD = y(r.dizimo);
-              const yT = y(r.total);
-              const base = y(0);
-              const gap = r.dizimo > 0 && r.outras > 0 ? 2 : 0;
-              return (
-                <g
-                  key={r.c}
-                  className={"col" + (hover === i ? " on" : "")}
-                  onMouseEnter={() => setHover(i)}
-                  onFocus={() => setHover(i)}
-                  onBlur={() => setHover(null)}
-                  tabIndex={0}
-                  aria-label={`${label(r.c)}: dízimo ${money(r.dizimo)}, ofertas e contribuições ${money(r.outras)}`}
-                >
-                  <rect x={padL + band * i} y={0} width={band} height={H - padB} className="hit" />
-                  {r.dizimo > 0 && (
-                    <path className="bar dizimo" d={barPath(x, yD, bw, base - yD, r.outras > 0 ? 0 : 4)} />
-                  )}
-                  {r.outras > 0 && (
-                    <path className="bar outras" d={barPath(x, yT, bw, Math.max(0, yD - gap - yT), 4)} />
-                  )}
-                  <text x={x + bw / 2} y={H - 8} className="tick" textAnchor="middle">
-                    {label(r.c).split("/")[0]}
-                  </text>
-                  {i === 11 && r.total > 0 && (
-                    <text x={x + bw / 2} y={yT - 6} className="cap" textAnchor="middle">
-                      {moneyShort(r.total)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-          {hover != null && (
-            <div
-              className="chart-tip"
-              style={{ left: `${((padL + band * hover + band / 2) / W) * 100}%` }}
-            >
-              <b>{label(m.rows[hover].c)}</b>
-              <span><i className="sw dizimo" /> Dízimo {money(m.rows[hover].dizimo)}</span>
-              <span><i className="sw outras" /> Ofertas e contrib. {money(m.rows[hover].outras)}</span>
-              <span>Total {money(m.rows[hover].total)}</span>
+        {!given.length ? (
+          <p className="muted">O gráfico começa com o primeiro lançamento confirmado.</p>
+        ) : (
+          <>
+            <div className="dh-chart" onMouseLeave={() => setHover(null)}>
+              <div className="dh-axis" aria-hidden="true">{ticks.map((t) => <span key={t} style={{ bottom: (t / max) * 100 + "%" }}>{short(t)}</span>)}</div>
+              <div className="dh-plot">
+                {ticks.map((t) => <i className="dh-grid" key={t} style={{ bottom: (t / max) * 100 + "%" }} />)}
+                {d.months.map((m, i) => (
+                  <button type="button" key={m.comp} className={hover === i ? "on" : ""} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={() => setHover(i)}
+                    aria-label={`${monthLabel(m.comp)}: dízimo ${money(m.total)}, ofertas e contribuições ${money(m.other)}`}>
+                    {m.other > 0 && <i className="dh-o" style={{ height: (m.other / max) * 100 + "%" }} />}
+                    {m.total > 0 && <i className={"dh-d" + (m.other > 0 ? "" : " tip")} style={{ height: (m.total / max) * 100 + "%" }} />}
+                    <span>{monthLabel(m.comp).slice(0, 3)}</span>
+                  </button>
+                ))}
+                {hover != null && (
+                  <div className={"dh-tip" + (hover > 8 ? " right" : hover < 3 ? " left" : "")} style={{ left: ((hover + 0.5) / 12) * 100 + "%" }}>
+                    <b>{monthLabel(d.months[hover].comp)}</b>
+                    <span>Dízimo {money(d.months[hover].total)}</span>
+                    <span>Ofertas e contrib. {money(d.months[hover].other)}</span>
+                    <span>{plural(d.months[hover].givers, "dizimista", "dizimistas")}</span>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-        </div>
+            <button className="text-button" aria-expanded={table} onClick={() => setTable(!table)}>{table ? "Ocultar tabela" : "Ver em tabela"}</button>
+            {table && (
+              <div className="dh-table">
+                <div><b>Mês</b><b>Dízimo</b><b>Matriz</b><b>Capela</b><b>Ofertas</b></div>
+                {given.slice().reverse().map((m) => (
+                  <div key={m.comp}><span>{monthLabel(m.comp)} {m.closed && <Lock size={13} aria-label="fechado" />}</span><span>{money(m.total)}</span><span>{money(m.parish)}</span><span>{money(m.chapel)}</span><span>{money(m.other)}</span></div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </section>
 
-      <div className="dash-grid">
+      <div className="dh-lists">
         <section className="white-card">
-          <h2>Comparativo mensal</h2>
-          <div className="table-scroll">
-            <table className="dash-table">
-              <thead>
-                <tr>
-                  <th>Mês</th>
-                  <th>Dízimo</th>
-                  <th>Ofertas e contrib.</th>
-                  <th>Total</th>
-                  <th>Dizimistas</th>
-                  <th>Variação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.rows.slice(-6).reverse().map((r) => (
-                  <tr key={r.c}>
-                    <td>{label(r.c)}{r.c === m.cur && <small> em andamento</small>}</td>
-                    <td>{money(r.dizimo)}</td>
-                    <td>{money(r.outras)}</td>
-                    <td><b>{money(r.total)}</b></td>
-                    <td>{r.givers.size}</td>
-                    <td><Trend value={r.delta} compact /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <h2><HeartHandshake size={19} /> Cuidar de perto</h2>
+          <p className="muted">{d.care.length ? `${plural(d.care.length, "ativo está", "ativos estão")} há mais de 2 meses sem devolver.` : "Todos os ativos devolveram nos últimos 2 meses."}</p>
+          <ul>{d.care.slice(0, 5).map((x) => person(x, `última em ${x.last.split("-").reverse().join("/")}`, `Olá, ${x.p.name.split(" ")[0]}! Aqui é da Capela Nossa Senhora Aparecida. Sentimos sua falta e queremos saber como você está. Conte conosco! 🙏`))}</ul>
+          {d.care.length > 5 && <small className="muted">e mais {d.care.length - 5}</small>}
         </section>
-
-        <section className="white-card dash-moves">
-          <h2>Movimento de dizimistas</h2>
-          <p className="muted">{label(m.prev)} → {label(m.cur)}</p>
-          <div className="moves">
-            <div>
-              <span className="move-head down"><UserMinus size={16} /> Não contribuíram este mês ({m.stopped.length})</span>
-              {m.stopped.slice(0, 6).map((p) => <span className="move-name" key={p.id}>{p.name}</span>)}
-              {m.stopped.length > 6 && <small className="muted">e mais {m.stopped.length - 6}</small>}
-              {!m.stopped.length && <small className="muted">Ninguém deixou de contribuir.</small>}
-            </div>
-            <div>
-              <span className="move-head up"><UserPlus size={16} /> Novos ou retornaram ({m.joined.length})</span>
-              {m.joined.slice(0, 6).map((p) => <span className="move-name" key={p.id}>{p.name}</span>)}
-              {m.joined.length > 6 && <small className="muted">e mais {m.joined.length - 6}</small>}
-              {!m.joined.length && <small className="muted">Nenhum novo neste mês ainda.</small>}
-            </div>
-          </div>
-          {web && (
-            <button className="secondary full" onClick={() => onNavigate("Dizimistas")}>
-              Ver dizimistas em aberto <ChevronRight size={16} />
-            </button>
-          )}
-        </section>
-
         <section className="white-card">
-          <h2><HeartHandshake size={18} /> Visita pastoral</h2>
-          <p className="muted">
-            {m.away.length} dizimista{m.away.length === 1 ? "" : "s"} sem devolver há 2 meses ou mais.
-          </p>
-          {m.away.slice(0, 8).map(({ p, months }) => {
-            const link = waLink(p.phone || p.secondary_phone, `Olá, ${p.name.split(" ")[0]}! Aqui é da Capela Nossa Senhora Aparecida. Sentimos sua falta e queremos saber como você está. Conte conosco! 🙏`);
-            return (
-              <div className="bday" key={p.id}>
-                <span>{p.name}</span>
-                <small>{months} meses</small>
-                {link ? (
-                  <a className="wa-mini" href={link} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle size={15} /> Mensagem
-                  </a>
-                ) : (
-                  <small className="muted">sem celular</small>
-                )}
-              </div>
-            );
-          })}
-          {m.away.length > 8 && <small className="muted">e mais {m.away.length - 8} na lista de Dizimistas (ordene por “Última devolução”).</small>}
+          <h2><Cake size={19} /> Aniversários da semana</h2>
+          {!d.birthdays.length && <p className="muted">Nenhum nos próximos 7 dias.</p>}
+          <ul>{d.birthdays.slice(0, 6).map((x) => person(x, x.p.birthday.slice(5) === today.slice(5) ? "hoje" : x.p.birthday.slice(5).split("-").reverse().join("/"), `Feliz aniversário, ${x.p.name.split(" ")[0]}! A Capela Nossa Senhora Aparecida deseja um dia abençoado, cheio de fé e alegria. Deus abençoe você e sua família! 🎉🙏`))}</ul>
+          {d.birthdays.length > 6 && <small className="muted">e mais {d.birthdays.length - 6}</small>}
         </section>
-
         <section className="white-card">
-          <h2><Cake size={18} /> Aniversariantes da semana</h2>
-          {m.birthdays.slice(0, 8).map((p) => {
-            const link = waLink(p.phone || p.secondary_phone, `Feliz aniversário, ${p.name.split(" ")[0]}! A Capela Nossa Senhora Aparecida deseja um dia abençoado, cheio de fé e alegria. Deus abençoe você e sua família! 🎉🙏`);
-            return (
-              <div className="bday" key={p.id}>
-                <span>{p.name}</span>
-                <small>{p.birthday.slice(8, 10)}/{p.birthday.slice(5, 7)}</small>
-                {link ? (
-                  <a className="wa-mini" href={link} target="_blank" rel="noopener noreferrer" title="Parabéns no WhatsApp">
-                    <MessageCircle size={15} /> Parabéns
-                  </a>
-                ) : (
-                  <small className="muted">sem celular</small>
-                )}
-              </div>
-            );
-          })}
-          {!m.birthdays.length && <p className="muted">Nenhum aniversário nos próximos 7 dias.</p>}
-          <button className="secondary full" onClick={() => onNavigate("Comunicação")}>
-            <Megaphone size={16} /> Publicar aviso ou notificação
-          </button>
+          <h2><CalendarDays size={19} /> Próximos na agenda</h2>
+          {!upcoming.length && <p className="muted">Nada agendado.</p>}
+          <ul>{upcoming.map((e) => <li key={e.id}><span><b>{e.title}</b><small>{e.date.slice(5).split("-").reverse().join("/")} às {e.start_time.slice(0, 5)}</small></span></li>)}</ul>
+          <button className="text-button" onClick={() => onNavigate("Agenda")}>Abrir agenda <ChevronRight size={16} /></button>
         </section>
-
-        {(role === "admin" || role === "agente_pastoral") && (
-          <section className="white-card">
-            <h2><CalendarDays size={18} /> Próximas reservas</h2>
-            {upcoming.map((e) => (
-              <div className="bday" key={e.id}>
-                <span>{e.title}</span>
-                <small>
-                  {e.date.slice(8, 10)}/{e.date.slice(5, 7)} · {e.start_time.slice(0, 5)}
-                </small>
-              </div>
-            ))}
-            {!upcoming.length && <p className="muted">Nenhuma reserva próxima.</p>}
-            <button className="secondary full" onClick={() => onNavigate("Agenda")}>
-              Abrir agenda <ChevronRight size={16} />
-            </button>
-          </section>
-        )}
       </div>
     </div>
-  );
-}
-
-export function barPath(x, top, w, h, r) {
-  if (h <= 0) return "";
-  const rr = Math.min(r, h, w / 2);
-  return `M${x},${top + h}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + w - rr}Q${x + w},${top} ${x + w},${top + rr}V${top + h}Z`;
-}
-
-export function Trend({ value, versus, compact }) {
-  if (value == null)
-    return <span className="trend flat"><Minus size={14} /> {compact ? "—" : "sem base de comparação"}</span>;
-  const pct = Math.round(Math.abs(value) * 100);
-  if (pct === 0) return <span className="trend flat"><Minus size={14} /> estável</span>;
-  const up = value > 0;
-  const I = up ? TrendingUp : TrendingDown;
-  return (
-    <span className={"trend " + (up ? "up" : "down")}>
-      <I size={14} /> {up ? "+" : "−"}{pct}%{!compact && versus ? ` vs ${versus}` : ""}
-    </span>
   );
 }

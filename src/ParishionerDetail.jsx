@@ -4,6 +4,7 @@ import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
 import { ActivityTag, Avatar } from "./Parishioners";
+import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
@@ -46,12 +47,6 @@ export default function ParishionerDetail({
     db.from("audit_log").select("*").eq("person_id", person.id).order("at", { ascending: false }).limit(20)
       .then(({ data, error }) => !error && setAudit(data || []));
   }, [db, person?.id, payments.length]);
-  useEffect(() => {
-    if (!dirty) return;
-    const stop = (e) => e.preventDefault();
-    window.addEventListener("beforeunload", stop);
-    return () => window.removeEventListener("beforeunload", stop);
-  }, [dirty]);
   const l = useMemo(() => (person ? life(person, payments, today) : null), [person, payments, today]);
   const cel = mobile({ phone: f.phone, secondary_phone: f.secondary_phone });
   const hint = person && phoneHint(person);
@@ -110,8 +105,8 @@ export default function ParishionerDetail({
       setBusy(false);
     }
   }
-  function back() {
-    if (!dirty || window.confirm("Há alterações não salvas. Sair mesmo assim?")) onBack();
+  async function back() {
+    if (!dirty || (await askConfirm({ title: "Sair sem salvar?", text: "As alterações desta ficha serão perdidas.", ok: "Sair sem salvar" }))) onBack();
   }
   function thank(p) {
     const link = waLink(cel, thanksMessage({ name: person.name, kind: p.kind, amount: p.amount, competence: p.competence }));
@@ -153,7 +148,7 @@ export default function ParishionerDetail({
         )}
         {pick && (
           <div className="pf-pick">
-            <label className="secondary"><Camera size={17} /> Foto<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => e.target.files[0] && setAvatar(null, e.target.files[0])} /></label>
+            <FileButton className="secondary pf-photo" accept="image/*" disabled={busy} onFile={(file) => setAvatar(null, file)}><Camera size={17} /> Foto</FileButton>
             {EMOJIS.map((x) => (
               <button type="button" key={x} disabled={busy} aria-label={"Usar " + x} className={person.avatar_emoji === x ? "selected" : ""} onClick={() => setAvatar({ avatar_emoji: x, photo_path: null })}>{x}</button>
             ))}
@@ -174,7 +169,7 @@ export default function ParishionerDetail({
           </div>
           <div className="pf-months" role="img" aria-label={`Devolveu o dízimo em ${l.givenMonths} dos últimos 12 meses`}>
             {l.months.map((m) => (
-              <div key={m.comp} className={m.total ? "on" : ""} title={`${monthLabel(m.comp)}: ${m.total ? money(m.total) : "sem devolução"}`}>
+              <div key={m.comp} className={m.total ? "on" : ""} data-tip={`${monthLabel(m.comp)}: ${m.total ? money(m.total) : "sem devolução"}`}>
                 <span><i style={{ height: m.total ? Math.max(12, (m.total / max) * 100) + "%" : 0 }} /></span>
                 <small>{monthLabel(m.comp).slice(0, 3)}</small>
               </div>
@@ -193,7 +188,7 @@ export default function ParishionerDetail({
           {!person && <label>Nº do envelope (matriz)<input value={f.external_code} onChange={set("external_code")} maxLength={80} /></label>}
           <label className="two">Endereço<input value={f.address} onChange={set("address")} maxLength={500} /></label>
           <label>Cidade<input value={f.city} onChange={set("city")} maxLength={150} /></label>
-          <label>Nascimento<input type="date" value={f.birthday} max={today} onChange={set("birthday")} /></label>
+          <label>Nascimento<DateInput value={f.birthday} max={today} onChange={(v) => setF((x) => ({ ...x, birthday: v }))} /></label>
           <label>Fone residencial<input value={f.secondary_phone} onChange={set("secondary_phone")} inputMode="tel" maxLength={80} /></label>
           <label>E-mail<input type="email" value={f.email} onChange={set("email")} maxLength={254} /></label>
           <label className="all">Observações<textarea rows={2} value={f.notes} onChange={set("notes")} maxLength={2000} /></label>
@@ -219,22 +214,21 @@ export default function ParishionerDetail({
               <strong>{money(p.amount)}</strong>
               <span className="pf-pay-act">
                 {p.proof_path && <button type="button" className="text-button" onClick={() => onProof(p)}>Comprovante</button>}
-                {p.status === "Confirmado" && cel && <button type="button" className="text-button" aria-label="Agradecer no WhatsApp" title="Agradecer no WhatsApp" onClick={() => thank(p)}><MessageCircle size={17} /></button>}
+                {p.status === "Confirmado" && cel && <button type="button" className="text-button" aria-label="Agradecer no WhatsApp" data-tip="Agradecer no WhatsApp" onClick={() => thank(p)}><MessageCircle size={17} /></button>}
               </span>
             </div>
           ))}
           {!l.mine.length && <p className="muted">Nenhum lançamento ainda. Os lançamentos são feitos no Financeiro.</p>}
           {l.mine.length > 12 && !showAll && <button type="button" className="secondary full" onClick={() => setShowAll(true)}>Ver todos os {l.mine.length} lançamentos</button>}
           {audit.length > 0 && (
-            <details className="pf-audit">
-              <summary>Alterações registradas</summary>
+            <Disclosure className="pf-audit" summary="Alterações registradas">
               {audit.map((a) => (
                 <div className="audit-row" key={a.id}>
                   <small>{new Date(a.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
                   <span><b>{a.user_name}</b> {a.action} <small>· {a.summary}</small></span>
                 </div>
               ))}
-            </details>
+            </Disclosure>
           )}
         </section>
       )}

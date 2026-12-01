@@ -6,6 +6,8 @@ import {
 import { dateKey } from "./domain";
 import { monthLabel } from "./whatsapp";
 import { insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
+import { DateInput, Disclosure, MoneyInput } from "./ui";
+import { moneyNumber } from "./masks";
 import { giverOf, launchDate, monthRows, parseValue, shiftMonth, summary, weekendOf, weekends } from "./tithe-month";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
@@ -17,15 +19,17 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
-  guard, notify, reload, onPerson, onProof, onReports, onSettings,
+  initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
 }) {
   const today = dateKey(new Date());
   const current = today.slice(0, 7);
-  const [comp, setComp] = useState(current);
+  const startMonth = initialMonth && initialMonth < current ? initialMonth : current;
+  const startWeek = startMonth === current ? weekendOf(weekends(current), today) : weekends(startMonth).at(-1);
+  const [comp, setComp] = useState(startMonth);
   const weeks = useMemo(() => weekends(comp), [comp]);
-  const [weekKey, setWeekKey] = useState(() => weekendOf(weekends(current), today).key);
+  const [weekKey, setWeekKey] = useState(startWeek.key);
   const week = weeks.find((w) => w.key === weekKey) || weeks[0];
-  const [date, setDate] = useState(() => launchDate(weekendOf(weekends(current), today), today));
+  const [date, setDate] = useState(() => launchDate(startWeek, today));
   const [method, setMethod] = useState("Dinheiro");
   const [filter, setFilter] = useState("Todos");
   const [query, setQuery] = useState("");
@@ -38,6 +42,7 @@ export default function TitheMonth({
   const [refused, setRefused] = useState(rejected());
   const [modal, setModal] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [collect, setCollect] = useState({ value: "", note: "", date: today });
   const [busy, setBusy] = useState(false);
   const searchRef = useRef(null);
   const inputs = useRef({});
@@ -144,6 +149,28 @@ export default function TitheMonth({
     if (r === "ok") reload();
   }
 
+  // Coleta da celebração, sem dizimista: entra como Oferta em dinheiro (100% da capela).
+  async function saveCollect() {
+    const amount = moneyNumber(collect.value);
+    if (!(amount > 0)) return notify("Digite o valor da coleta.");
+    if (busy || !guard({ offline: true })) return;
+    setBusy(true);
+    const row = {
+      id: crypto.randomUUID(), kind: "Oferta", amount, paid_on: collect.date, competence: collect.date.slice(0, 7), parishioner_id: null,
+      user_id: session.user.id, method: "Dinheiro", status: "Confirmado", note: collect.note.trim().slice(0, 120) || "Coleta da celebração",
+    };
+    const r = await insertOrQueue(db, row);
+    setBusy(false);
+    if (r !== "ok" && r !== "fila") return notify(r);
+    setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
+    setQueue(queued().length);
+    setCollect((c) => ({ ...c, value: "" }));
+    notify(`Coleta de ${money(amount)} ${r === "fila" ? "guardada no aparelho até a internet voltar." : "lançada."}`);
+    if (r === "ok") reload();
+  }
+  const collections = all.filter((p) => p.kind === "Oferta" && !p.parishioner_id && p.note && p.paid_on.slice(0, 7) === comp)
+    .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+
   const canRemove = (p) =>
     !closing && !p.proof_path && !p._queued && (admin || (p.user_id === session?.user?.id && p.parishioner_id));
   async function remove(p) {
@@ -219,13 +246,13 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
       className={"tm-chip" + (p.status === "Pendente" ? " wait" : "")}
       disabled={!canRemove(p)}
       onClick={() => setModal({ type: "remove", p })}
-      title={`${br(p.paid_on)} · ${p.method}${p.status === "Pendente" ? " · a conferir" : ""}${canRemove(p) ? " · toque para excluir" : ""}`}
+      data-tip={`${br(p.paid_on)} · ${p.method}${p.status === "Pendente" ? " · a conferir" : ""}${canRemove(p) ? " · toque para excluir" : ""}`}
     >
       {p._queued ? <CloudOff size={14} /> : p.method === "Dinheiro" ? <Banknote size={14} /> : <QrCode size={14} />}
       {money(p.amount)}
     </button>
   );
-  const nameOf = (p) => byId[giverOf(p, people)]?.name || "Sem cadastro vinculado";
+  const nameOf = (p) => byId[giverOf(p, people)]?.name || p.note || "Sem cadastro vinculado";
 
   return (
     <div className="tm">
@@ -245,6 +272,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
             <button className="icon-btn" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
             {menu && (
               <div className="tm-pop" onClick={() => setMenu(false)}>
+                <button onClick={() => { setCollect({ value: "", note: "Coleta da celebração", date: date || today }); setModal({ type: "collect" }); }}>Coleta sem nome</button>
                 {!closing && <button onClick={print}>Imprimir prévia</button>}
                 <button onClick={onReports}>Relatórios e alterações</button>
                 {admin && <button onClick={onSettings}>Pix e WhatsApp</button>}
@@ -299,8 +327,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
         </div>
       )}
       {waiting.length > 0 && (
-        <details className="tm-wait">
-          <summary>{waiting.length} a conferir · {money(waiting.reduce((s, p) => s + Number(p.amount), 0))} <small>(só entra no saldo depois de confirmado)</small></summary>
+        <Disclosure className="tm-wait" summary={<>{waiting.length} a conferir · {money(waiting.reduce((s, p) => s + Number(p.amount), 0))} <small>(só entra no saldo depois de confirmado)</small></>}>
           {waiting.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on)).map((p) => (
             <div key={p.id}>
               <span><b>{nameOf(p)}</b><small>{p.kind} · {p.method} · {br(p.paid_on)}</small></span>
@@ -312,7 +339,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
               )}
             </div>
           ))}
-        </details>
+        </Disclosure>
       )}
 
       <section className="tm-card">
@@ -344,13 +371,10 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
                   </button>
                 ))}
               </div>
-              <input
-                className="tm-date" type="date" aria-label="Data do recebimento" value={date || ""}
-                min={week.from} max={week.to < today ? week.to : today}
-                onChange={(e) => {
-                  const w = weekendOf(weeks, e.target.value);
-                  if (w && e.target.value <= today) { setDate(e.target.value); setWeekKey(w.key); }
-                }}
+              <DateInput
+                className="tm-date" required label="Data do recebimento" value={date || ""}
+                min={comp + "-01"} max={weeks[weeks.length - 1].to < today ? weeks[weeks.length - 1].to : today}
+                onChange={(v) => { setDate(v); setWeekKey(weekendOf(weeks, v).key); }}
               />
               <div className="segmented">
                 {["Todos", "Falta", "Lançados"].map((f) => (
@@ -367,16 +391,16 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
             return (
               <div className={"tm-row" + (mine.length ? " done" : "")} key={p.id}>
                 <span className="tm-code">{p.external_code || "—"}</span>
-                <button className="tm-name" onClick={() => onPerson(p)} title="Vários meses, oferta ou comprovante">{p.name}</button>
+                <button className="tm-name" onClick={() => onPerson(p)} data-tip="Vários meses, oferta ou comprovante">{p.name}</button>
                 <div className="tm-right">
                   {mine.map(chip)}
                   {open && (
                     <>
-                      <input
+                      <MoneyInput
                         ref={(el) => { inputs.current[p.id] = el; }}
-                        inputMode="decimal" placeholder="R$" aria-label={`Valor de ${p.name}`}
+                        label={`Valor de ${p.name}`}
                         value={values[p.id] || ""}
-                        onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ""); setValues((s) => ({ ...s, [p.id]: v })); }}
+                        onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
                         onKeyDown={(e) => { if (e.key === "Enter") launch(p); if (e.key === "Escape") setMore(null); }}
                       />
                       <button className="tm-ok" aria-label={`Lançar ${method} de ${p.name}`} disabled={!values[p.id] || saving === p.id} onClick={() => launch(p)}><Check size={19} /></button>
@@ -418,6 +442,25 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
                 )}
                 <button className="primary full big" disabled={busy || queue > 0} onClick={closeMonth}><Lock size={18} /> Confirmar fechamento</button>
               </>
+            )}
+            {modal.type === "collect" && (
+              <div className="tm-collect">
+                <h2>Coleta sem nome</h2>
+                <label>Valor<MoneyInput autoFocus value={collect.value} onChange={(value) => setCollect((c) => ({ ...c, value }))} onKeyDown={(e) => e.key === "Enter" && saveCollect()} /></label>
+                <label>Data<DateInput required value={collect.date} max={today} onChange={(d) => setCollect((c) => ({ ...c, date: d }))} /></label>
+                <label>Descrição<input value={collect.note} maxLength={120} onChange={(e) => setCollect((c) => ({ ...c, note: e.target.value }))} /></label>
+                <button className="primary full big" disabled={busy || !moneyNumber(collect.value)} onClick={saveCollect}><Check size={18} /> Lançar coleta</button>
+                <small className="muted">Entra como oferta em dinheiro, 100% da capela.</small>
+                {collections.length > 0 && (
+                  <div className="tm-right">
+                    {collections.map((p) => (
+                      <button key={p.id} className="tm-chip" disabled={!admin || p._queued} data-tip={p.note + (admin ? " · toque para excluir" : "")} onClick={() => setModal({ type: "remove", p })}>
+                        {br(p.paid_on).slice(0, 5)} {money(p.amount)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             {modal.type === "reopen" && (
               <>

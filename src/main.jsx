@@ -43,6 +43,7 @@ import { owner, loginEmail } from "./owner";
 import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
 import ClaimLink from "./ClaimLink";
+import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
@@ -214,6 +215,8 @@ function App() {
     : null;
   const [previewRole, setPreviewRole] = useState(asParam || "admin");
   const [appFrame, setAppFrame] = useState(false);
+  // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
+  const [entryFilter, setEntryFilter] = useState(null);
   const [communityEntry, setCommunityEntry] = useState("Contribuir");
   // Celebrações do fiel: vêm filtradas do banco (sem contato/observações).
   const [celebrations, setCelebrations] = useState([]);
@@ -714,6 +717,7 @@ function App() {
           className={tab === t ? "active" : ""}
           aria-current={tab === t ? "page" : undefined}
           onClick={() => {
+            setEntryFilter(null);
             setTab(t);
             if (t === "Comunidade") {
               setCommunityEntry("Contribuir");
@@ -817,7 +821,7 @@ function App() {
                 onClick={() => setBigText((v) => !v)}
                 aria-pressed={bigText}
                 aria-label={bigText ? "Diminuir a letra" : "Aumentar a letra"}
-                title={bigText ? "Letra normal" : "Letra maior"}
+                data-tip={bigText ? "Letra normal" : "Letra maior"}
               >
                 A{bigText ? "−" : "+"}
               </button>
@@ -995,7 +999,10 @@ function App() {
                     name={demo ? owner.name : name}
                     notify={notify}
                     events={demo ? demoEvents : events}
-                    onNavigate={setTab}
+                    onNavigate={(to, filter = null) => {
+                      setEntryFilter(filter);
+                      setTab(to);
+                    }}
                     web={window.matchMedia("(min-width: 701px)").matches}
                   />
                 </React.Suspense>
@@ -1182,6 +1189,7 @@ function App() {
                 <Community
                   db={db}
                   key={tab + effectiveRole}
+                  entry={entryFilter}
                   area={tab}
                   initialSection={
                     tab === "Financeiro" ? "Dízimos" : "Mural"
@@ -1206,6 +1214,7 @@ function App() {
                     <Community
                       db={db}
                       key={"people-" + effectiveRole}
+                      entry={entryFilter}
                       initialSection="Dizimistas"
                       peopleOnly
                       profile={effectiveProfile}
@@ -1415,7 +1424,7 @@ function App() {
               <span className="iphone-island" aria-hidden="true" />
               <iframe
                 key={previewRole}
-                title={"Visão app · " + roleLabel(previewRole)}
+                aria-label={"Visão app · " + roleLabel(previewRole)}
                 src={window.location.pathname + "?embed=1&as=" + previewRole}
               />
             </div>
@@ -1701,26 +1710,15 @@ function App() {
                     </div>
                     {modal.event.type === "Casamento" && (
                       <div className="fee-box">
-                        <label className="checkbox">
-                          <input
-                            type="checkbox"
-                            name="contributor"
-                            checked={!!modal.event.contributor}
-                            onChange={(e) =>
-                              setModal({
-                                ...modal,
-                                event: {
-                                  ...modal.event,
-                                  contributor: e.target.checked,
-                                },
-                              })
-                            }
-                          />
-                          <span className="check-visual">
-                            {modal.event.contributor && <Check size={15} />}
-                          </span>
+                        <CheckBox
+                          name="contributor"
+                          checked={!!modal.event.contributor}
+                          onChange={(contributor) =>
+                            setModal({ ...modal, event: { ...modal.event, contributor } })
+                          }
+                        >
                           Contribuinte do dízimo na comunidade
-                        </label>
+                        </CheckBox>
                         <p>
                           Taxa do casamento{" "}
                           <b>
@@ -1766,16 +1764,18 @@ function App() {
                         {modal.event.repeat && (
                           <label>
                             Até
-                            <input
-                              type="date"
+                            <DateInput
                               name="repeat_until"
                               required
                               min={modal.event.date}
-                              defaultValue={(() => {
+                              value={modal.event.repeat_until || (() => {
                                 const d = parseDay(modal.event.date);
                                 d.setMonth(d.getMonth() + 3);
                                 return dateKey(d);
                               })()}
+                              onChange={(repeat_until) =>
+                                setModal({ ...modal, event: { ...modal.event, repeat_until } })
+                              }
                             />
                           </label>
                         )}
@@ -1933,53 +1933,13 @@ function App() {
             </section>
           </div>
         )}
+      <UiHost notify={notify} />
       {toast && (
         <div className="toast" role="status">
           {toast}
           <button aria-label="Fechar mensagem" onClick={() => setToast("")}>
             <X size={17} />
           </button>
-        </div>
-      )}
-    </div>
-  );
-}
-function CustomSelect({ value, options, onChange, label }) {
-  const [open, setOpen] = useState(false);
-  const choices = options.map((option) =>
-    typeof option === "string" ? { label: option, value: option } : option,
-  );
-  return (
-    <div
-      className="custom-select"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        aria-label={label || "Selecionar opção"}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {choices.find((option) => option.value === value)?.label || value}
-        <ChevronRight size={16} className="chevron" />
-      </button>
-      {open && (
-        <div className="select-options">
-          {choices.map((o) => (
-            <button
-              type="button"
-              key={o.value}
-              onClick={() => {
-                onChange(o.value);
-                setOpen(false);
-              }}
-            >
-              {o.label}
-              {o.value === value && <Check size={15} />}
-            </button>
-          ))}
         </div>
       )}
     </div>
@@ -2169,67 +2129,18 @@ function MonthGrid({ date, events, pick, pickDate }) {
   );
 }
 function DateField({ name, label, value, onChange }) {
-  const [open, setOpen] = useState(false),
-    [month, setMonth] = useState(parseDay(value));
   return (
     <label>
       {label}
-      <button
-        className="date-field"
-        type="button"
-        onClick={() => setOpen(!open)}
-      >
-        <CalendarDays size={18} />
-        {fmt(parseDay(value), {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        })}
-      </button>
-      <input type="hidden" name={name} value={value} />
-      {open && (
-        <MiniCalendar
-          date={month}
-          events={[]}
-          setDate={(d) => {
-            if (
-              d.getFullYear() !== month.getFullYear() ||
-              d.getMonth() !== month.getMonth()
-            ) {
-              setMonth(d);
-            } else {
-              onChange(dateKey(d));
-              setOpen(false);
-            }
-          }}
-        />
-      )}
+      <DateInput required name={name} value={value} onChange={onChange} />
     </label>
   );
 }
 function TimeField({ name, label, value, onChange }) {
-  const [h, m] = value.split(":");
   return (
     <label>
       {label}
-      <div className="time-field">
-        <CustomSelect
-          value={h}
-          options={Array.from({ length: 24 }, (_, i) =>
-            String(i).padStart(2, "0"),
-          )}
-          onChange={(v) => onChange(`${v}:${m}`)}
-        />
-        <span>:</span>
-        <CustomSelect
-          value={m}
-          options={Array.from({ length: 60 }, (_, i) =>
-            String(i).padStart(2, "0"),
-          )}
-          onChange={(v) => onChange(`${h}:${v}`)}
-        />
-      </div>
-      <input type="hidden" name={name} value={value} />
+      <TimeInput name={name} value={value} onChange={onChange} />
     </label>
   );
 }

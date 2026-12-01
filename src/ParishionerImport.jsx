@@ -1,3 +1,5 @@
+import { Upload } from "lucide-react";
+import { CheckBox, Disclosure, FileButton } from "./ui";
 import React, { useState } from "react";
 import { parseImport } from "./parishioner-import";
 import { readParishionerPdf } from './parishioner-pdf';
@@ -94,15 +96,9 @@ export default function ParishionerImport({
         Nascimento (DD/MM/AAAA), Observações. Preserve códigos e telefones como
         texto no Excel.
       </p>
-      <label>
-        Selecionar cadastros
-        <input
-          type="file"
-          accept=".pdf,application/pdf,.csv,text/csv"
-          disabled={busy}
-          onChange={read}
-        />
-      </label>
+      <FileButton accept=".pdf,application/pdf,.csv,text/csv" disabled={busy} onFile={(file) => read({ target: { files: [file], value: "" } })}>
+        <Upload size={20} /> Selecionar PDF da matriz ou planilha
+      </FileButton>
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -156,16 +152,16 @@ export default function ParishionerImport({
             com telefone/nascimento. Nomes iguais sem telefone e nascimento
             também são ignorados para revisão manual.
           </p>
-          <label><input type="checkbox" checked={updateExisting} onChange={e=>setUpdateExisting(e.target.checked)} />
-            Atualizar cadastros com o mesmo código. Campos vazios no arquivo preservam dados existentes; contas vinculadas, observações e pagamentos são mantidos.
-          </label>
+          <CheckBox checked={updateExisting} onChange={setUpdateExisting}>
+            Atualizar cadastros com o mesmo código. O que a equipe corrigiu aqui não é sobrescrito. Campos vazios no arquivo preservam dados existentes; contas vinculadas, observações e pagamentos são mantidos.
+          </CheckBox>
           {warnings.length > 0 && <>
-            <details><summary>{warnings.length} campos incompletos para revisão</summary>
+            <Disclosure summary={`${warnings.length} campos incompletos para revisão`}>
               {warnings.map((w,i)=><p key={i}>{w}</p>)}
-            </details>
-            <label><input type="checkbox" checked={acceptMissing} onChange={e=>setAcceptMissing(e.target.checked)} />
+            </Disclosure>
+            <CheckBox checked={acceptMissing} onChange={setAcceptMissing}>
               Conferi e aceito importar sem as datas e contatos ausentes; os telefones incompletos ficam preservados como referência.
-            </label>
+            </CheckBox>
           </>}
           <button
             className="primary"

@@ -863,6 +863,26 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await as('pastoral', () => db.query('update parishioners set photo_path=$1, avatar_emoji=$2 where id=$3',[path,'🙏',pp.id]));
       await assert.rejects(() => db.query("update parishioners set photo_path='http://x/y.jpg' where id=$1",[pp.id]), /check/);
     });
+    await t.test('021: PDF da matriz não sobrescreve o que a equipe corrigiu', async () => {
+      const mk = async (code) => (await db.query("insert into parishioners(name,external_code,phone,city,created_by) values('Pessoa '||$1,$1,'44911110000','Antiga',$2) returning id",[code,ids.admin])).rows[0].id;
+      const antes = await mk('8001');
+      await as('admin', () => db.query("update parishioners set city='Corrigida antes' where id=$1",[antes]));
+      await db.exec(readFileSync(new URL('../supabase/migrations/021_protege_edicoes.sql', import.meta.url),'utf8'));
+      const novo = await mk('8002'), livre = await mk('8003');
+      await as('pastoral', () => db.query("update parishioners set phone='44988887777' where id=$1",[novo]));
+      const rec = (c) => ({ external_code: c, name: 'Nome do PDF ' + c, phone: '44922220000', city: 'Cidade PDF', legacy_last_contribution: '2026-11-20' });
+      const run = () => as('admin', () => db.query('select sync_parishioners($1,$2,true) r',['pdf',JSON.stringify(['8001','8002','8003'].map(rec))]));
+      assert.equal((await run()).rows[0].r.updated, 3);
+      await run();
+      const get = async (id) => (await db.query('select name,phone,city,legacy_last_contribution::text d,manual_fields m from parishioners where id=$1',[id])).rows[0];
+      assert.deepEqual(await get(antes), { name: 'Nome do PDF 8001', phone: '44922220000', city: 'Corrigida antes', d: '2026-11-20', m: ['address','city'] });
+      assert.deepEqual(await get(novo), { name: 'Nome do PDF 8002', phone: '44988887777', city: 'Cidade PDF', d: '2026-11-20', m: ['phone'] });
+      assert.deepEqual(await get(livre), { name: 'Nome do PDF 8003', phone: '44922220000', city: 'Cidade PDF', d: '2026-11-20', m: [] });
+      // Depois de importar, editar volta a proteger; ninguém consegue limpar a proteção direto.
+      await as('admin', () => db.query("update parishioners set name='Certo', manual_fields='{}' where id=$1",[novo]));
+      assert.deepEqual((await get(novo)).m, ['name','phone']);
+      await assert.rejects(() => as('econ', () => db.query("select sync_parishioners('x','[]',true)")), /Acesso negado/);
+    });
   } finally {
     await db.close();
   }

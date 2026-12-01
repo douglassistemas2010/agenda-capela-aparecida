@@ -1,3 +1,5 @@
+import { DateInput } from "./ui";
+import { dateKey } from "./domain";
 import React, { useState } from "react";
 import { IdCard, CircleCheck } from "lucide-react";
 
@@ -62,7 +64,7 @@ export default function ClaimLink({ db, demo, notify, onLinked, title }) {
       </label>
       <label>
         Data de nascimento
-        <input type="date" value={birthday} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirthday(e.target.value)} />
+        <DateInput value={birthday} max={dateKey(new Date())} onChange={setBirthday} />
       </label>
       <button className="return-btn big" disabled={busy}>
         {busy ? "Conferindo…" : "Ligar meu cadastro"}
