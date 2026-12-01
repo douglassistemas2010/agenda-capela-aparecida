@@ -231,7 +231,7 @@ export default function StaffDashboard({
           <small>Dizimistas que contribuíram no mês</small>
           <b>
             {m.now.givers.size}
-            <em> de {m.active.length} ativos</em>
+            <em> de {m.active.length} dizimistas</em>
           </b>
           <div className="kpi-bar" role="img" aria-label={`Adesão de ${Math.round(adesao * 100)}%`}>
             <i style={{ width: Math.min(100, adesao * 100) + "%" }} />

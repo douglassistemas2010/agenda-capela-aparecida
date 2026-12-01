@@ -168,6 +168,16 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Quem/onde: Administrador e Agente de Pastoral, web e app. Dizimista não vê (menu, tela e RLS).
 - src/TitheMonth.jsx substitui Na celebração, Lançar por mês e Conferência: saldo do mês, divisão matriz 60% / capela 40%, quantos devolveram, dinheiro, Pix, fins de semana e lista de lançamento. Regras puras em src/tithe-month.js. Relatórios e Pix/WhatsApp ficam no botão "...".
 - Só Dízimo confirmado entra no saldo e na divisão. Conta pelo dia do recebimento (paid_on), não pela competência. Lançamento de mês já fechado entra no próximo mês aberto.
-- Migração **019**: month_closings, month_closing_items, close_month (Adm e Pastoral), reopen_month (só Adm), trava de lançamento fechado, community_settings.parish_percent (60) e exclusão de lançamento em mês aberto e sem comprovante (Adm; Pastoral só o que lançou). Exclusão fica no audit_log. **NÃO aplicada no banco real: aguardando OK do Douglas. Aplicar a 019 ANTES de publicar o site.**
+- Migração **019**: month_closings, month_closing_items, close_month (Adm e Pastoral), reopen_month (só Adm), trava de lançamento fechado, community_settings.parish_percent (60) e exclusão de lançamento em mês aberto e sem comprovante (Adm; Pastoral só o que lançou). Exclusão fica no audit_log. **Aplicada e conferida no banco real em 30/11 com autorização do Douglas (cópia de segurança antes, em dados-privados/backups); site publicado.**
 - Corrigido: o lançamento sem internet era bloqueado pelo guard() e não funcionava; leituras agora passam de 1.000 linhas (src/fetch-all.js); ficha do dizimista mostra todo o histórico.
-- Saiu da tela a coleta sem nome (oferta); a confirmar com o Douglas.
+- Douglas confirmou: 60/40 só no dízimo; ofertas e contribuições são 100% da capela (aparecem somadas na parte da capela). Os 4 lançamentos pendentes são fictícios (ele informou; não foram apagados). Coleta sem nome saiu da tela; sem resposta dele ainda.
+
+## Cadastro dos dizimistas — 30/11/2026
+
+- Quem/onde: Administrador e Agente de Pastoral, só web. A página cuida apenas do cadastro; lançamentos só no Financeiro.
+- Lista (src/Parishioners.jsx): filtros Todos, Ativos, Anuais, Sem devolver, Sem celular (destaque) e Arquivados; o celular que falta é digitado e salvo na própria lista. O lembrete push de quem está em aberto fica só em Comunicação > Notificações (público "Dizimistas com dízimo do mês em aberto").
+- Ficha (src/ParishionerDetail.jsx): nome e celular na primeira linha, vida de dizimista (12 meses por tipo, total, meses devolvidos), dados do PDF editáveis, histórico completo. Salvar grava só os campos alterados.
+- Situação (src/parishioner-life.js), regra do Douglas: Ativo = dízimo confirmado (app ou data da matriz) nos últimos 3 meses; Anual = últimos 12; Sem devolver = acima disso. É calculada; a coluna active passou a significar "Em uso/Arquivado".
+- Celular = DDD + 9 dígitos. Fixo, sem DDD ou 10 dígitos contam como "Sem celular". DDD nunca é deduzido.
+- Migração **020** (avatar_emoji, photo_path, pasta privada people-photos só da equipe): criada e testada, **NÃO aplicada; aguardando OK do Douglas**. Sem ela, foto/emoji ficam escondidos no site.
+- Atenção: importar o PDF com "atualizar existentes" sobrescreve nome, telefone, endereço etc. com o que vier preenchido no PDF, inclusive celular corrigido pela equipe. A decidir com o Douglas.

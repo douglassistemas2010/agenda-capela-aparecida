@@ -1,355 +1,243 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ArrowLeft,
-  Pencil,
-  Receipt,
-  Phone,
-  Mail,
-  MapPin,
-  Cake,
-  Heart,
-  Gift,
-  HandHeart,
-  CalendarCheck,
-  MessageCircle,
-  Save,
-  Settings2,
-} from "lucide-react";
-import { Trend, barPath } from "./StaffDashboard";
-import { monthStatus, monthLabel, waLink, thanksMessage } from "./whatsapp";
+import { Archive, ArrowLeft, Camera, MessageCircle, Save, Settings2, Trash2, UserCheck } from "lucide-react";
+import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
-import { TitheReturn } from "./QuickLaunch";
+import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
+import { ActivityTag, Avatar } from "./Parishioners";
 
-// Ficha do dizimista (Administrador e Agente de Pastoral, web).
-// Somente leitura + atalhos: editar dados, lançar pagamento, agradecer.
-// Considera pagamentos lançados no cadastro E os feitos pela conta vinculada.
-const KINDS = [
-  { k: "Dízimo", cls: "dizimo", Icon: Heart },
-  { k: "Oferta", cls: "oferta", Icon: Gift },
-  { k: "Contribuição", cls: "contrib", Icon: HandHeart },
-];
-const money = (n) =>
-  Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const short = (c) => MONTHS[Number(c.slice(5, 7)) - 1] + "/" + c.slice(2, 4);
+// Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
+// Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
+const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.slice(0, 10).split("-").reverse().join("/");
-function lastCompetences(n) {
-  const d = new Date();
-  return Array.from({ length: n }, (_, i) => {
-    const x = new Date(d.getFullYear(), d.getMonth() - (n - 1 - i), 1);
-    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
-  });
+const EMOJIS = ["🙂", "👨", "👩", "👴", "👵", "👦", "👧", "👪", "🙏", "❤️", "🌹", "🌻", "⭐", "🕊️", "⛪", "🎵"];
+const FIELDS = ["name", "phone", "secondary_phone", "birthday", "address", "city", "email", "notes"];
+const initial = (p) => ({
+  ...Object.fromEntries(FIELDS.map((k) => [k, p?.[k] || ""])),
+  phone: p?.phone ? formatPhone(p.phone) : "",
+  secondary_phone: p?.secondary_phone ? formatPhone(p.secondary_phone) : "",
+  external_code: "",
+  active: p ? p.active !== false : true,
+});
+
+// Corta em quadrado e reduz no aparelho; remove também os dados ocultos da foto (local, data).
+async function squarePhoto(file) {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas");
+  c.width = c.height = 360;
+  c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 360, 360);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(Error("Não foi possível ler a foto."))), "image/jpeg", 0.85));
 }
 
 export default function ParishionerDetail({
-  person,
-  payments,
-  onBack,
-  onEdit,
-  onRegister,
-  proof,
-  notify,
-  PaymentRow,
-  db,
-  session,
-  guard,
-  onSaved,
+  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof,
 }) {
-  const [hover, setHover] = useState(null);
+  const today = dateKey(new Date());
+  const [f, setF] = useState(() => initial(person));
+  const [saved, setSaved] = useState(() => initial(person));
+  const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [audit, setAudit] = useState([]);
+  const dirty = JSON.stringify(f) !== JSON.stringify(saved);
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   useEffect(() => {
-    if (!db) return;
+    if (!db || !person) return;
     db.from("audit_log").select("*").eq("person_id", person.id).order("at", { ascending: false }).limit(20)
       .then(({ data, error }) => !error && setAudit(data || []));
-  }, [db, person.id, payments.length]);
-  const [active, setActive] = useState(person.active !== false);
-  const [saving, setSaving] = useState(false);
-  // Edição direto na ficha: grava no cadastro oficial (parishioners).
-  async function savePerson(e) {
+  }, [db, person?.id, payments.length]);
+  useEffect(() => {
+    if (!dirty) return;
+    const stop = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", stop);
+    return () => window.removeEventListener("beforeunload", stop);
+  }, [dirty]);
+  const l = useMemo(() => (person ? life(person, payments, today) : null), [person, payments, today]);
+  const cel = mobile({ phone: f.phone, secondary_phone: f.secondary_phone });
+  const hint = person && phoneHint(person);
+
+  async function save(e) {
     e.preventDefault();
+    if (!f.name.trim()) return notify("Informe o nome do dizimista.");
+    if (f.phone.trim() && f.phone !== saved.phone && !mobile({ phone: f.phone }))
+      return notify("Celular com DDD: (44) 99999-9999. Telefone fixo vai em Fone residencial.");
     if (!guard()) return;
-    const f = new FormData(e.currentTarget);
-    const val = (k) => String(f.get(k) ?? "").trim() || null;
-    if (!val("name")) return notify("Informe o nome do dizimista.");
-    setSaving(true);
-    const { data, error } = await db
-      .from("parishioners")
-      .update({
-        name: val("name"),
-        phone: val("phone"),
-        secondary_phone: val("secondary_phone"),
-        email: val("email"),
-        birthday: val("birthday"),
-        address: val("address"),
-        city: val("city"),
-        notes: val("notes"),
-        active,
-      })
-      .eq("id", person.id)
-      .select("id");
-    setSaving(false);
-    if (error) return notify(error.message);
-    if (!data?.length) return notify("O cadastro não foi alterado. Confira sua permissão.");
-    notify("Cadastro atualizado.");
-    onSaved();
+    const row = Object.fromEntries(FIELDS.map((k) => [k, f[k].trim() || null]));
+    for (const k of ["phone", "secondary_phone"]) row[k] = waNumber(row[k])?.slice(2) || row[k];
+    row.active = f.active;
+    // Grava só o que mudou: não desfaz o que outra pessoa alterou na mesma ficha.
+    const change = Object.fromEntries(Object.entries(row).filter(([k]) => f[k] !== saved[k]));
+    setBusy(true);
+    const r = person
+      ? await db.from("parishioners").update(change).eq("id", person.id).select("id")
+      : await db.from("parishioners").insert({ ...row, external_code: f.external_code.trim() || null, created_by: session.user.id }).select("id");
+    if (!r.error && r.data?.length) await reload();
+    setBusy(false);
+    if (r.error)
+      return notify(/parishioners_external_code/.test(r.error.message) ? "Já existe um dizimista com este número." : r.error.message);
+    if (!r.data?.length) return notify("O cadastro não foi alterado. Confira sua permissão.");
+    const now = { ...f, phone: row.phone ? formatPhone(row.phone) : "", secondary_phone: row.secondary_phone ? formatPhone(row.secondary_phone) : "" };
+    setF(now);
+    setSaved(now);
+    notify("Cadastro salvo.");
+    if (!person) onCreated(r.data[0].id);
   }
-  const mine = useMemo(
-    () =>
-      payments
-        .filter(
-          (p) =>
-            p.parishioner_id === person.id ||
-            (person.linked_user_id && !p.parishioner_id && p.user_id === person.linked_user_id),
-        )
-        .sort((a, b) => b.paid_on.localeCompare(a.paid_on)),
-    [payments, person],
-  );
-  const comps = lastCompetences(12);
-  const cur = comps[11],
-    prev = comps[10];
-  const ok = mine.filter((p) => p.status === "Confirmado");
-  const sum = (kind, comp) =>
-    ok.filter((p) => p.kind === kind && (!comp || p.competence === comp)).reduce((s, p) => s + Number(p.amount), 0);
-  const rows = comps.map((c) => {
-    const r = { c };
-    KINDS.forEach(({ k }) => (r[k] = sum(k, c)));
-    r.total = KINDS.reduce((s, { k }) => s + r[k], 0);
-    return r;
-  });
-  rows.forEach((r, i) => {
-    const b = rows[i - 1];
-    r.delta = b && b.total > 0 ? (r.total - b.total) / b.total : null;
-  });
-  const in12 = (kind) => rows.reduce((s, r) => s + r[kind], 0);
-  const titheMonths = rows.filter((r) => r.Dízimo > 0).length;
-  const lastTithe = mine.find((p) => p.kind === "Dízimo");
-  const status = monthStatus(mine.map((p) => ({ ...p, parishioner_id: person.id })), person.id, cur);
-  const lastConfirmed = ok[0];
 
-  // gráfico
-  const max = Math.max(1, ...rows.map((r) => r.total));
-  const p10 = 10 ** Math.floor(Math.log10(max / 3 || 1));
-  const step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((s) => s >= max / 3);
-  const top = Math.ceil(max / step) * step;
-  const ticks = [0, 1, 2, 3].map((i) => i * step).filter((t) => t <= top);
-  const H = 170, W = 640, padL = 52, padB = 24, band = (W - padL) / 12, bw = Math.min(22, band * 0.55);
-  const y = (v) => 8 + (H - 8 - padB) * (1 - v / top);
-
-  function thank() {
-    if (!lastConfirmed) return;
-    const link = waLink(person.phone || person.secondary_phone, thanksMessage({
-      name: person.name, kind: lastConfirmed.kind, amount: lastConfirmed.amount, competence: lastConfirmed.competence,
-    }));
+  async function setAvatar(change, file) {
+    if (!guard()) return;
+    setBusy(true);
+    let path = null;
+    try {
+      if (file) {
+        const blob = await squarePhoto(file);
+        path = `${person.id}/${crypto.randomUUID()}.jpg`;
+        const up = await db.storage.from("people-photos").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        change = { photo_path: path, avatar_emoji: null };
+      }
+      const old = person.photo_path;
+      const { data, error } = await db.from("parishioners").update(change).eq("id", person.id).select("id");
+      if (error || !data?.length) {
+        if (path) await db.storage.from("people-photos").remove([path]);
+        throw error || Error("O cadastro não foi alterado. Confira sua permissão.");
+      }
+      if (old && old !== path) await db.storage.from("people-photos").remove([old]);
+      await reload();
+      setPick(false);
+    } catch (e) {
+      notify(e.message || "Não foi possível ler a foto.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function back() {
+    if (!dirty || window.confirm("Há alterações não salvas. Sair mesmo assim?")) onBack();
+  }
+  function thank(p) {
+    const link = waLink(cel, thanksMessage({ name: person.name, kind: p.kind, amount: p.amount, competence: p.competence }));
     if (!link) return notify("Cadastre o celular com DDD para agradecer pelo WhatsApp.");
     window.open(link, "_blank", "noopener,noreferrer");
   }
+  const max = Math.max(1, ...(l?.months || []).map((m) => m.total));
 
   return (
-    <div className="pdetail">
-      <button className="text-button back" onClick={onBack}>
-        <ArrowLeft size={18} /> Voltar para a lista
-      </button>
-
-      <section className="white-card pd-head">
-        <div className="pd-id">
-          <span className="pd-avatar">{person.name.slice(0, 1)}</span>
-          <div>
-            <h1>{person.name}</h1>
-            <div className="pd-tags">
-              {person.external_code && <span className="tag">Cód. {person.external_code}</span>}
-              <span className={"tag " + (person.active === false ? "off" : "on")}>
-                {person.active === false ? "Inativo" : "Ativo"}
-              </span>
-              <span className={"tithe-tag " + status}>
-                Dízimo de {monthLabel(cur).split("/")[0]}:{" "}
-                {status === "pago" ? "pago" : status === "conferencia" ? "em conferência" : "em aberto"}
-              </span>
-              {person.linked_user_id && <span className="tag on">Usa o app</span>}
-            </div>
-          </div>
-        </div>
-        <div className="pd-actions">
-          <button className="secondary" onClick={onRegister}>
-            <Receipt size={16} /> Vários meses / comprovante
-          </button>
-          <button className="secondary" onClick={onEdit} title="Vincular conta do app">
-            <Settings2 size={16} /> Conta no app
-          </button>
-          {lastConfirmed && (
-            <button className="secondary wa" onClick={thank}>
-              <MessageCircle size={16} /> Agradecer
-            </button>
-          )}
-        </div>
-        <div className="pd-edit-grid">
-          <form className="pd-form" key={person.id + (person.updated_at || "")} onSubmit={savePerson}>
-            <b className="tr-title">Dados do cadastro</b>
-            <label className="wide">Nome completo<input name="name" defaultValue={person.name} required maxLength={150} /></label>
-            <label>Celular (com DDD)<input name="phone" defaultValue={person.phone || ""} inputMode="tel" placeholder="(44) 99999-9999" /></label>
-            <label>Outro telefone<input name="secondary_phone" defaultValue={person.secondary_phone || ""} inputMode="tel" /></label>
-            <label>E-mail<input name="email" type="email" defaultValue={person.email || ""} /></label>
-            <label>Nascimento<input name="birthday" type="date" defaultValue={person.birthday || ""} /></label>
-            <label className="wide">Endereço<input name="address" defaultValue={person.address || ""} /></label>
-            <label>Cidade<input name="city" defaultValue={person.city || ""} /></label>
-            <div className="pd-active">
-              <span>Situação</span>
-              <div className="segmented">
-                <button type="button" className={active ? "selected" : ""} onClick={() => setActive(true)}>Ativo</button>
-                <button type="button" className={!active ? "selected" : ""} onClick={() => setActive(false)}>Inativo</button>
-              </div>
-            </div>
-            <label className="wide">Observações<textarea name="notes" rows={2} defaultValue={person.notes || ""} /></label>
-            <button className="primary wide" disabled={saving}>
-              <Save size={17} /> {saving ? "Salvando…" : "Salvar no cadastro"}
-            </button>
-          </form>
-          <div className="pd-return">
-            <TitheReturn
-              inline
-              person={person}
-              payments={payments}
-              db={db}
-              session={session}
-              guard={guard}
-              notify={notify}
-              onSaved={onSaved}
-            />
-          </div>
-        </div>
-        <div className="pd-contact" hidden>
-          <span><Phone size={15} /> {person.phone || <em>sem celular — clique em Editar para completar</em>}</span>
-          {person.email && <span><Mail size={15} /> {person.email}</span>}
-          {(person.address || person.city) && (
-            <span><MapPin size={15} /> {[person.address, person.city].filter(Boolean).join(" · ")}</span>
-          )}
-          {person.birthday && <span><Cake size={15} /> {br(person.birthday)}</span>}
-        </div>
-      </section>
-
-      <div className="kpis">
-        {KINDS.map(({ k, cls, Icon }) => (
-          <article className="kpi" key={k}>
-            <span className={"kpi-icon " + cls}><Icon size={18} /></span>
-            <small>{k} · {short(cur)}</small>
-            <b>{money(sum(k, cur))}</b>
-            <Trend
-              value={sum(k, prev) > 0 ? (sum(k, cur) - sum(k, prev)) / sum(k, prev) : null}
-              versus={short(prev)}
-            />
-            <span className="kpi-foot">
-              12 meses: {money(in12(k))} · média {money(in12(k) / 12)}
-            </span>
-          </article>
-        ))}
-        <article className="kpi">
-          <span className="kpi-icon"><CalendarCheck size={18} /></span>
-          <small>Fidelidade ao dízimo</small>
-          <b>{titheMonths}<em> de 12 meses</em></b>
-          <div className="kpi-bar"><i style={{ width: (titheMonths / 12) * 100 + "%" }} /></div>
-          <span className="kpi-foot">
-            {lastTithe ? `Último dízimo: ${br(lastTithe.paid_on)}` : person.legacy_last_contribution ? `Último (relatório): ${br(person.legacy_last_contribution)}` : "Sem dízimo lançado"}
-          </span>
-        </article>
+    <form className="pf" onSubmit={save}>
+      <div className="pf-bar">
+        <button type="button" className="text-button" onClick={back}><ArrowLeft size={18} /> Dizimistas</button>
+        <button className="primary" disabled={busy || !dirty}><Save size={17} /> {busy ? "Salvando…" : dirty ? "Salvar" : "Salvo"}</button>
       </div>
 
-      <section className="white-card dash-chart">
-        <div className="dash-chart-head">
-          <div>
-            <h2>Contribuições dos últimos 12 meses</h2>
-            <p className="muted">Valores confirmados por mês de competência</p>
+      <section className="white-card pf-top">
+        {person && hasAvatar ? (
+          <button type="button" className="pf-avatar" aria-label="Escolher foto ou emoji" aria-expanded={pick} onClick={() => setPick(!pick)}>
+            <Avatar person={person} photos={photos} size={76} /><i><Camera size={14} /></i>
+          </button>
+        ) : (
+          <Avatar person={{ ...person, name: f.name }} photos={photos} size={76} />
+        )}
+        <label className="pf-name">Nome<input value={f.name} onChange={set("name")} required maxLength={150} /></label>
+        <label className={"pf-cel" + (cel ? "" : " missing")}>
+          Celular {!cel && <em>· falta{hint ? ` · no PDF: ${hint} (sem DDD)` : ""}</em>}
+          <span>
+            <input value={f.phone} onChange={set("phone")} inputMode="tel" maxLength={30} placeholder="(44) 99999-9999" />
+            {cel && <a href={waLink(cel, "")} target="_blank" rel="noopener noreferrer" aria-label="Abrir no WhatsApp"><MessageCircle size={20} /></a>}
+          </span>
+        </label>
+        {person && (
+          <div className="pf-tags">
+            <ActivityTag kind={activity(person, payments, today)} />
+            <span>Nº {person.external_code || "—"}</span>
+            <span>{l.last ? `Última devolução ${br(l.last)}` : "Sem devolução registrada"}</span>
+            {person.linked_user_id && <span>Usa o app</span>}
           </div>
-          <div className="legend">
-            {KINDS.map(({ k, cls }) => (
-              <span key={k}><i className={"sw " + cls} /> {k}</span>
+        )}
+        {pick && (
+          <div className="pf-pick">
+            <label className="secondary"><Camera size={17} /> Foto<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => e.target.files[0] && setAvatar(null, e.target.files[0])} /></label>
+            {EMOJIS.map((x) => (
+              <button type="button" key={x} disabled={busy} aria-label={"Usar " + x} className={person.avatar_emoji === x ? "selected" : ""} onClick={() => setAvatar({ avatar_emoji: x, photo_path: null })}>{x}</button>
+            ))}
+            {(person.photo_path || person.avatar_emoji) && (
+              <button type="button" className="text-button" disabled={busy} onClick={() => setAvatar({ avatar_emoji: null, photo_path: null })}><Trash2 size={16} /> Tirar</button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {l && (
+        <section className="white-card pf-life" aria-label="Vida de dizimista">
+          <div className="pf-kpis">
+            <div><small>Dízimo · 12 meses</small><b>{money(l.tithe)}</b><span>{l.givenMonths ? `média ${money(l.average)} por mês devolvido` : "nenhum mês devolvido"}</span></div>
+            <div><small>Ofertas · 12 meses</small><b>{money(l.offer)}</b></div>
+            <div><small>Contribuições · 12 meses</small><b>{money(l.contrib)}</b></div>
+            <div><small>Total na caminhada</small><b>{money(l.total)}</b><span>{l.since ? "desde " + br(l.since) : "ainda sem lançamentos aqui"}</span></div>
+          </div>
+          <div className="pf-months" role="img" aria-label={`Devolveu o dízimo em ${l.givenMonths} dos últimos 12 meses`}>
+            {l.months.map((m) => (
+              <div key={m.comp} className={m.total ? "on" : ""} title={`${monthLabel(m.comp)}: ${m.total ? money(m.total) : "sem devolução"}`}>
+                <span><i style={{ height: m.total ? Math.max(12, (m.total / max) * 100) + "%" : 0 }} /></span>
+                <small>{monthLabel(m.comp).slice(0, 3)}</small>
+              </div>
             ))}
           </div>
-        </div>
-        <div className="chart-wrap" onMouseLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Contribuições de ${person.name} nos últimos 12 meses`}>
-            {ticks.map((t) => (
-              <g key={t}>
-                <line x1={padL} x2={W} y1={y(t)} y2={y(t)} className="grid" />
-                <text x={padL - 8} y={y(t) + 4} className="tick" textAnchor="end">{t}</text>
-              </g>
-            ))}
-            {rows.map((r, i) => {
-              const x = padL + band * i + (band - bw) / 2;
-              let acc = 0;
-              const segs = KINDS.filter(({ k }) => r[k] > 0);
-              return (
-                <g key={r.c} className={"col" + (hover === i ? " on" : "")} tabIndex={0}
-                  onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
-                  aria-label={`${short(r.c)}: ` + KINDS.map(({ k }) => `${k} ${money(r[k])}`).join(", ")}>
-                  <rect x={padL + band * i} y={0} width={band} height={H - padB} className="hit" />
-                  {segs.map(({ k, cls }, si) => {
-                    const yb = y(acc) - (si ? 2 : 0);
-                    acc += r[k];
-                    const yt = y(acc);
-                    return (
-                      <path key={k} className={"bar " + cls}
-                        d={barPath(x, yt, bw, Math.max(0, yb - yt), si === segs.length - 1 ? 4 : 0)} />
-                    );
-                  })}
-                  <text x={x + bw / 2} y={H - 7} className="tick" textAnchor="middle">{short(r.c).split("/")[0]}</text>
-                </g>
-              );
-            })}
-          </svg>
-          {hover != null && (
-            <div className="chart-tip" style={{ left: `${((padL + band * hover + band / 2) / W) * 100}%` }}>
-              <b>{short(rows[hover].c)}</b>
-              {KINDS.map(({ k, cls }) => (
-                <span key={k}><i className={"sw " + cls} /> {k} {money(rows[hover][k])}</span>
+          <p className="muted">
+            Devolveu em <b>{l.givenMonths} de 12 meses</b> no nosso controle.
+            {person.legacy_last_contribution && ` O relatório da matriz traz só a data da última: ${br(person.legacy_last_contribution)}.`}
+          </p>
+        </section>
+      )}
+
+      <section className="white-card">
+        <h2 className="rep-h2">Dados do cadastro</h2>
+        <div className="pf-fields">
+          {!person && <label>Nº do envelope (matriz)<input value={f.external_code} onChange={set("external_code")} maxLength={80} /></label>}
+          <label className="two">Endereço<input value={f.address} onChange={set("address")} maxLength={500} /></label>
+          <label>Cidade<input value={f.city} onChange={set("city")} maxLength={150} /></label>
+          <label>Nascimento<input type="date" value={f.birthday} max={today} onChange={set("birthday")} /></label>
+          <label>Fone residencial<input value={f.secondary_phone} onChange={set("secondary_phone")} inputMode="tel" maxLength={80} /></label>
+          <label>E-mail<input type="email" value={f.email} onChange={set("email")} maxLength={254} /></label>
+          <label className="all">Observações<textarea rows={2} value={f.notes} onChange={set("notes")} maxLength={2000} /></label>
+          <div className="pf-use">
+            <span>Cadastro</span>
+            <div className="tm-method" role="radiogroup" aria-label="Cadastro">
+              {[[true, "Em uso", UserCheck], [false, "Arquivado", Archive]].map(([v, t, I]) => (
+                <button type="button" key={t} role="radio" aria-checked={f.active === v} className={f.active === v ? "selected" : ""} onClick={() => setF((s) => ({ ...s, active: v }))}><I size={17} /> {t}</button>
               ))}
             </div>
-          )}
+          </div>
+          {person && <button type="button" className="text-button pf-account" onClick={onAccount}><Settings2 size={16} /> Conta no app</button>}
         </div>
       </section>
 
-      <div className="dash-grid">
+      {l && (
         <section className="white-card">
-          <h2>Comparativo com meses anteriores</h2>
-          <div className="table-scroll">
-            <table className="dash-table">
-              <thead>
-                <tr><th>Mês</th><th>Dízimo</th><th>Oferta</th><th>Contribuição</th><th>Total</th><th>Variação</th></tr>
-              </thead>
-              <tbody>
-                {rows.slice(-6).reverse().map((r) => (
-                  <tr key={r.c}>
-                    <td>{short(r.c)}{r.c === cur && <small> atual</small>}</td>
-                    <td>{money(r.Dízimo)}</td>
-                    <td>{money(r.Oferta)}</td>
-                    <td>{money(r.Contribuição)}</td>
-                    <td><b>{money(r.total)}</b></td>
-                    <td><Trend value={r.delta} compact /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section className="white-card">
-          <h2>Histórico de pagamentos</h2>
-          {(showAll ? mine : mine.slice(0, 30)).map((p) => <PaymentRow key={p.id} p={p} proof={proof} />)}
-          {!mine.length && <p className="muted">Nenhum pagamento lançado para este dizimista.</p>}
-          {mine.length > 30 && !showAll && (
-            <button className="secondary full" onClick={() => setShowAll(true)}>Ver todos os {mine.length} lançamentos</button>
-          )}
+          <h2 className="rep-h2">Histórico ({l.mine.length})</h2>
+          {(showAll ? l.mine : l.mine.slice(0, 12)).map((p) => (
+            <div className="pf-pay" key={p.id}>
+              <span>{br(p.paid_on)}</span>
+              <span><b>{p.kind}</b> <small>{monthLabel(p.competence)} · {p.method}{p.status === "Pendente" ? " · a conferir" : ""}</small></span>
+              <strong>{money(p.amount)}</strong>
+              <span className="pf-pay-act">
+                {p.proof_path && <button type="button" className="text-button" onClick={() => onProof(p)}>Comprovante</button>}
+                {p.status === "Confirmado" && cel && <button type="button" className="text-button" aria-label="Agradecer no WhatsApp" title="Agradecer no WhatsApp" onClick={() => thank(p)}><MessageCircle size={17} /></button>}
+              </span>
+            </div>
+          ))}
+          {!l.mine.length && <p className="muted">Nenhum lançamento ainda. Os lançamentos são feitos no Financeiro.</p>}
+          {l.mine.length > 12 && !showAll && <button type="button" className="secondary full" onClick={() => setShowAll(true)}>Ver todos os {l.mine.length} lançamentos</button>}
           {audit.length > 0 && (
-            <>
-              <b className="tr-title" style={{ marginTop: 12 }}>Alterações</b>
+            <details className="pf-audit">
+              <summary>Alterações registradas</summary>
               {audit.map((a) => (
                 <div className="audit-row" key={a.id}>
                   <small>{new Date(a.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
                   <span><b>{a.user_name}</b> {a.action} <small>· {a.summary}</small></span>
                 </div>
               ))}
-            </>
+            </details>
           )}
         </section>
-      </div>
-    </div>
+      )}
+    </form>
   );
 }

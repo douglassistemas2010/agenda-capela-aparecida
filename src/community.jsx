@@ -6,7 +6,8 @@ const ParishionerImport = React.lazy(() => import("./ParishionerImport"));
 const TitheMonth = React.lazy(() => import("./TitheMonth"));
 const Reports = React.lazy(() => import("./Reports"));
 const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
-import QuickLaunch, { CodeLauncher, TitheReturn, MethodChoice } from "./QuickLaunch";
+const Parishioners = React.lazy(() => import("./Parishioners"));
+import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import {
   Heart,
   Users,
@@ -41,7 +42,7 @@ import {
 import QRCode from "qrcode";
 import { fetchAll } from "./fetch-all";
 import { pixPayload } from "./pix";
-import { waLink, waNumber, thanksMessage, monthStatus, monthLabel } from "./whatsapp";
+import { waNumber, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
 import { canOrganize, canManageContributions, canConfirm } from "./roles";
 import { canNotify } from "./notification-domain";
@@ -49,28 +50,7 @@ import { canNotify } from "./notification-domain";
 export const KINDS = ["Dízimo", "Oferta", "Contribuição"];
 // Categorias do mural: viram filtros na página inicial do fiel.
 export const NOTICE_CATEGORIES = ["Comunicado", "Aviso", "Celebração", "Promoção"];
-// Filtro do dízimo do mês (Dizimistas, só equipe).
-const TITHE_KEYS = {
-  Todos: null,
-  Pagos: "pago",
-  "Em conferência": "conferencia",
-  "Em aberto": "aberto",
-};
-function TitheTag({ status }) {
-  const [I, label] =
-    status === "pago"
-      ? [CircleCheck, "Pago"]
-      : status === "conferencia"
-        ? [Clock, "Em conferência"]
-        : [CircleDashed, "Em aberto"];
-  return (
-    <span className={"tithe-tag " + status} title={"Dízimo do mês: " + label}>
-      <I size={14} /> {label}
-    </span>
-  );
-}
 const SECTION_LABELS = { Contribuir: "Devolver e ofertar" };
-const STATUS_ORDER = { aberto: 0, conferencia: 1, pago: 2 };
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const monthNow = dateKey(new Date()).slice(0, 7);
@@ -109,142 +89,24 @@ export default function Community({
     [file, setFile] = useState(null),
     [personId, setPersonId] = useState(""),
     [editing, setEditing] = useState(null),
-    [personActive, setPersonActive] = useState(true),
-    [peopleQuery, setPeopleQuery] = useState(""),
-    [peopleStatus, setPeopleStatus] = useState("Todos"),
-    [tithe, setTithe] = useState("Todos"),
+    [photos, setPhotos] = useState({}),
     [detailId, setDetailId] = useState(null),
     [quickId, setQuickId] = useState(null),
-    [returnId, setReturnId] = useState(null),
     [payMethod, setPayMethod] = useState("Dinheiro"),
-    [sort, setSort] = useState({ key: "name", dir: 1 }),
     [showImport, setShowImport] = useState(false),
     [accounts, setAccounts] = useState([]),
     [linkTo, setLinkTo] = useState("");
-  const plain = (t) =>
-    String(t || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "");
   const detailPerson = detailId ? people.find((x) => x.id === detailId) : null;
   const quickPerson = quickId ? people.find((x) => x.id === quickId) : null;
-  const monthPaid = (person) =>
-    payments
-      .filter((x) => x.parishioner_id === person.id && x.kind === "Dízimo" && x.competence === monthNow)
-      .reduce((s, x) => s + Number(x.amount), 0);
-  // Última contribuição: a mais recente entre o app e o relatório da Cúria.
-  const lastOf = (person) => {
-    const app = payments
-      .filter((x) => x.parishioner_id === person.id)
-      .reduce((m, x) => (x.paid_on > m ? x.paid_on : m), "");
-    const legacy = person.legacy_last_contribution || "";
-    return app > legacy ? app : legacy;
-  };
-  const Sortable = ({ k, children }) => (
-    <th aria-sort={sort.key === k ? (sort.dir > 0 ? "ascending" : "descending") : "none"}>
-      <button
-        className={"th-sort" + (sort.key === k ? " on" : "")}
-        onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : 1 }))}
-      >
-        {children}
-        {sort.key === k ? (sort.dir > 0 ? <ArrowUp size={13} /> : <ArrowDown size={13} />) : <ArrowUpDown size={13} />}
-      </button>
-    </th>
-  );
-  const statusOf = (person) => monthStatus(payments, person.id, monthNow);
-  const visiblePeople = people
-    .filter((p) =>
-      tithe === "Todos" ? true : statusOf(p) === TITHE_KEYS[tithe],
-    )
-    .filter((p) =>
-      peopleStatus === "Todos"
-        ? true
-        : peopleStatus === "Ativos"
-          ? p.active !== false
-          : p.active === false,
-    )
-    .filter((p) => {
-      const q = plain(peopleQuery.trim());
-      if (!q) return true;
-      return plain(
-        [p.name, p.external_code, p.phone, p.secondary_phone, p.email, p.city]
-          .filter(Boolean)
-          .join(" "),
-      ).includes(q);
-    })
-    .sort((a, b) => {
-      const by = {
-        code: () => (Number(a.external_code) || 1e9) - (Number(b.external_code) || 1e9),
-        status: () => STATUS_ORDER[statusOf(a)] - STATUS_ORDER[statusOf(b)],
-        month: () => monthPaid(a) - monthPaid(b),
-        last: () => (lastOf(a) || "").localeCompare(lastOf(b) || ""),
-        active: () => Number(a.active === false) - Number(b.active === false),
-      }[sort.key];
-      return (by ? by() * sort.dir : 0) || a.name.localeCompare(b.name, "pt-BR") * (sort.key === "name" ? sort.dir : 1);
-    });
-  function openPerson(p = null) {
+  // Vincular a conta do app ao cadastro (o banco também confere o perfil).
+  function openAccount(p) {
     setEditing(p);
-    setLinkTo(p?.linked_user_id || "");
-    // Contas de fiéis só para a equipe (RPC também bloqueia no banco).
-    if (p && db && !demo && staff)
+    setLinkTo(p.linked_user_id || "");
+    if (db && !demo && staff)
       db.rpc("dizimista_accounts").then(({ data, error }) =>
         error ? notify(error.message) : setAccounts(data || []),
       );
-    setPersonActive(p ? p.active !== false : true);
-    setForm("person");
-  }
-  async function remindOpen() {
-    if (!guard()) return;
-    if (
-      !window.confirm(
-        "Enviar notificação de lembrete do dízimo de " +
-          monthLabel(monthNow) +
-          " só para os dizimistas com conta no app que ainda não contribuíram?",
-      )
-    )
-      return;
-    setBusy(true);
-    try {
-      const { data, error } = await db.rpc("queue_notification", {
-        p_category: "lembrete_dizimo",
-        p_title: "Devolução do dízimo de " + monthLabel(monthNow).split("/")[0],
-        p_body:
-          "Sua devolução do dízimo deste mês ainda está em aberto. Faça pelo app via Pix e envie o comprovante. Obrigado!",
-        p_audience: "dizimo_pendente",
-        p_recipient: null,
-        p_contribution: null,
-        p_scheduled_at: null,
-        p_request_id: crypto.randomUUID(),
-      });
-      if (error) throw error;
-      const sent = await db.functions.invoke("send-push", {
-        body: { campaign_id: data },
-      });
-      notify(
-        sent.error
-          ? "Lembrete salvo na fila; o serviço de envio não respondeu."
-          : "Lembrete enviado. Veja aceites em Comunidade > Notificações.",
-      );
-    } catch (e) {
-      notify(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  function registerFor(person) {
-    setPersonId(person?.id || "");
-    setGiving("Dízimo");
-    setFile(null);
-    setForm("contribution");
-  }
-  function thank(pay) {
-    const person = people.find((x) => x.id === pay.parishioner_id);
-    const link = person && waLink(person.phone || person.secondary_phone, thanksMessage({
-      name: person.name, kind: pay.kind, amount: pay.amount, competence: pay.competence,
-    }));
-    if (!link)
-      return notify("Cadastre o celular com DDD deste dizimista para agradecer pelo WhatsApp.");
-    window.open(link, "_blank", "noopener,noreferrer");
+    setForm("account");
   }
   function closeForm() {
     setForm(null);
@@ -356,6 +218,17 @@ export default function Community({
       .then(setQr)
       .catch(() => notify("Não foi possível gerar o QR Code."));
   }, [settings, amount]);
+  useEffect(() => {
+    if (!peopleOnly || !finance || !db) return;
+    const missing = people.map((p) => p.photo_path).filter((x) => x && !photos[x]);
+    if (!missing.length) return;
+    db.storage.from("people-photos").createSignedUrls(missing, 3600).then(({ data }) =>
+      setPhotos((s) => ({
+        ...s,
+        ...Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl])),
+      })),
+    );
+  }, [people]);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
     if (readOnly) {
@@ -379,45 +252,11 @@ export default function Community({
     const f = new FormData(e.currentTarget);
     let result;
     try {
-      if (form === "person") {
-        // Campo apagado pelo usuário vira vazio (null) no banco.
-        const val = (k) => String(f.get(k) ?? "").trim() || null;
-        const data = {
-          name: val("name"),
-          email: val("email"),
-          phone: val("phone"),
-          birthday: val("birthday"),
-          notes: val("notes"),
-        };
-        if (!data.name) throw Error("Informe o nome do dizimista.");
-        if (editing) {
-          result = await db
-            .from("parishioners")
-            .update({
-              ...data,
-              secondary_phone: val("secondary_phone"),
-              address: val("address"),
-              city: val("city"),
-              active: personActive,
-            })
-            .eq("id", editing.id)
-            .select("id");
-          if (!result.error && !result.data?.length)
-            throw Error(
-              "O cadastro não foi alterado. Confira se seu perfil tem permissão.",
-            );
-          if (!result.error && linkTo !== (editing.linked_user_id || "")) {
-            const link = await db.rpc("link_parishioner_account", {
-              p_person_id: editing.id,
-              p_user_id: linkTo || null,
-            });
-            if (link.error) throw link.error;
-          }
-        } else
-          result = await db.from("parishioners").insert({
-            ...data,
-            created_by: session.user.id,
-          });
+      if (form === "account") {
+        result = await db.rpc("link_parishioner_account", {
+          p_person_id: editing.id,
+          p_user_id: linkTo || null,
+        });
       }
       if (form === "notice") {
         result = await db.from("announcements").insert({
@@ -474,10 +313,10 @@ export default function Community({
           await db.storage.from("receipts").remove([proof_path]);
       }
       if (result?.error) throw result.error;
-      const wasEditing = form === "person" && editing;
+      const linking = form === "account";
       closeForm();
       setFile(null);
-      notify(wasEditing ? "Cadastro atualizado no banco." : "Registro salvo online.");
+      notify(linking ? "Conta do app atualizada." : "Registro salvo online.");
       load();
     } catch (err) {
       notify(err.message);
@@ -637,16 +476,13 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
     <React.Suspense fallback={<p className="muted">Carregando…</p>}>
     <>
       {peopleOnly ? (
-        <section className="page-heading">
+        <section className="page-heading" hidden={!!detailId}>
           <div>
             <p className="eyebrow">CADASTRO DA COMUNIDADE</p>
             <h1>
               Dizimistas<span className="greeting-dot">.</span>
             </h1>
-            <p>
-              Botão verde: lançar a devolução do mês (valor e forma). Nome: ficha com
-              cadastro e histórico. Número: vários meses, oferta ou comprovante do Pix.
-            </p>
+            <p>Cadastro da nossa comunidade, com os dados do relatório da matriz.</p>
           </div>
         </section>
       ) : ["Dízimos", "Relatórios"].includes(section) ? null : (
@@ -1094,19 +930,6 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
           )}
         </section>
       )}
-      {returnId && finance && people.find((x) => x.id === returnId) && (
-        <TitheReturn
-          key={returnId}
-          person={people.find((x) => x.id === returnId)}
-          payments={payments}
-          db={db}
-          session={session}
-          guard={guard}
-          notify={notify}
-          onSaved={load}
-          onClose={() => setReturnId(null)}
-        />
-      )}
       {quickPerson && finance && (
         <QuickLaunch
           key={quickPerson.id}
@@ -1128,60 +951,27 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
           }
         />
       )}
-      {section === "Dizimistas" && detailPerson && (
+      {section === "Dizimistas" && finance && (detailPerson || detailId === "novo") && (
         <ParishionerDetail
+          key={detailId}
           person={detailPerson}
           payments={payments}
-          onBack={() => setDetailId(null)}
-          onEdit={() => openPerson(detailPerson)}
-          onRegister={() => setQuickId(detailPerson.id)}
-          proof={proof}
-          notify={notify}
-          PaymentRow={Payment}
+          photos={photos}
+          hasAvatar={people.length > 0 && "avatar_emoji" in people[0]}
           db={db}
           session={session}
           guard={guard}
-          onSaved={load}
+          notify={notify}
+          reload={load}
+          onBack={() => setDetailId(null)}
+          onCreated={setDetailId}
+          onAccount={() => openAccount(detailPerson)}
+          onProof={proof}
         />
       )}
-      {section === "Dizimistas" && !detailPerson && (
-        <>
-          {finance && (
-            <CodeLauncher people={people.filter((x) => x.active !== false)} onPick={(p) => setQuickId(p.id)} />
-          )}
-          <div className="people-toolbar">
-            <label className="search people-search">
-              <Search size={18} />
-              <input
-                placeholder="Buscar por nome, código, telefone ou cidade…"
-                value={peopleQuery}
-                onChange={(e) => setPeopleQuery(e.target.value)}
-              />
-            </label>
-            <div className="segmented people-filter">
-              {["Todos", "Ativos", "Inativos"].map((v) => (
-                <button
-                  key={v}
-                  className={peopleStatus === v ? "selected" : ""}
-                  onClick={() => setPeopleStatus(v)}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-            {finance && (
-              <button
-                className="secondary"
-                onClick={() => setShowImport((v) => !v)}
-              >
-                <Upload size={17} /> Importar PDF
-              </button>
-            )}
-            <button className="primary" onClick={() => openPerson()}>
-              <Plus size={17} /> Cadastrar
-            </button>
-          </div>
-          {finance && showImport && (
+      {section === "Dizimistas" && finance && (
+        <div hidden={!!detailPerson || detailId === "novo"}>
+          {showImport && (
             <ParishionerImport
               db={db}
               demo={demo || readOnly}
@@ -1190,140 +980,19 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
               onImported={load}
             />
           )}
-          <div className="tithe-bar">
-            <span className="tithe-title">Dízimo de {monthLabel(monthNow)}</span>
-            <div className="segmented">
-              {Object.keys(TITHE_KEYS).map((k) => (
-                <button
-                  key={k}
-                  className={tithe === k ? "selected" : ""}
-                  onClick={() => setTithe(k)}
-                >
-                  {k}
-                  {k !== "Todos" && (
-                    <b className="tithe-count">
-                      {people.filter((x) => x.active !== false && statusOf(x) === TITHE_KEYS[k]).length}
-                    </b>
-                  )}
-                </button>
-              ))}
-            </div>
-            {canNotify(profile?.role, "lembrete_dizimo") && (
-              <button
-                className="secondary small"
-                disabled={busy}
-                onClick={remindOpen}
-                title="Notificação push só para quem está em aberto"
-              >
-                <Bell size={15} /> Lembrar quem está em aberto
-              </button>
-            )}
-          </div>
-          <p className="people-count">
-            {visiblePeople.length === people.length
-              ? `${people.length} dizimista${people.length === 1 ? "" : "s"} cadastrado${people.length === 1 ? "" : "s"}`
-              : `${visiblePeople.length} de ${people.length} dizimistas`}
-            {" · "}
-            {people.filter((p) => p.active !== false).length} ativos
-          </p>
-          {visiblePeople.length > 0 && (
-            <div className="people-table-wrap">
-              <table className="people-table compact">
-                <thead>
-                  <tr>
-                    <Sortable k="code">Nº</Sortable>
-                    <Sortable k="name">Dizimista</Sortable>
-                    <Sortable k="status">Dízimo de {monthLabel(monthNow).split("/")[0]}</Sortable>
-                    <Sortable k="last">Última devolução</Sortable>
-                    {finance && <th className="col-action">Lançar</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visiblePeople.map((p) => (
-                    <tr key={p.id} className={p.active === false ? "inactive" : ""}>
-                      <td className="code">
-                        {finance ? (
-                          <button
-                            className="code-link"
-                            onClick={() => setQuickId(p.id)}
-                            title="Vários meses, oferta ou comprovante"
-                          >
-                            {p.external_code || "—"}
-                          </button>
-                        ) : (
-                          p.external_code || "—"
-                        )}
-                      </td>
-                      <td className="who">
-                        <button
-                          className="person-link"
-                          onClick={() => (finance ? setDetailId(p.id) : openPerson(p))}
-                          title="Abrir ficha: editar cadastro, lançar devolução e ver histórico"
-                        >
-                          {p.name}
-                        </button>
-                        <small className="who-details">
-                          {[
-                            p.phone || "sem celular",
-                            p.birthday && "nasc. " + br(p.birthday),
-                            p.city || p.address,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                          {p.active === false && <span className="tag off">Inativo</span>}
-                          {p.linked_user_id && <span className="tag on">App</span>}
-                        </small>
-                      </td>
-                      <td>
-                        <TitheTag status={statusOf(p)} />
-                        {monthPaid(p) > 0 && <small>{money(monthPaid(p))}</small>}
-                      </td>
-                      <td className="last">
-                        {lastOf(p) ? br(lastOf(p)) : <span className="empty-cell">—</span>}
-                      </td>
-                      {finance && (
-                        <td className="col-action">
-                          {statusOf(p) === "aberto" ? (
-                            <button
-                              className="return-btn pulse-green"
-                              onClick={() => setReturnId(p.id)}
-                              aria-label={`Lançar devolução do dízimo de ${p.name}`}
-                              title="Lançar devolução do dízimo do mês (valor e forma)"
-                            >
-                              <HandCoins size={18} /> Lançar devolução
-                            </button>
-                          ) : (
-                            <button
-                              className="return-done"
-                              onClick={() => setReturnId(p.id)}
-                              title="Já lançado neste mês. Clique para lançar um valor a mais."
-                            >
-                              <CircleCheck size={16} /> Lançado
-                            </button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {people.length > 0 && !visiblePeople.length && (
-            <div className="empty">
-              <Search />
-              <h3>Nenhum dizimista encontrado.</h3>
-              <p>Confira a busca ou o filtro de situação.</p>
-            </div>
-          )}
-          {!people.length && (
-            <div className="empty">
-              <Users />
-              <h3>Nenhum dizimista cadastrado ainda.</h3>
-              <p>Use "Importar PDF" para trazer o relatório da Cúria.</p>
-            </div>
-          )}
-        </>
+          <Parishioners
+            people={people}
+            payments={payments}
+            photos={photos}
+            db={db}
+            guard={guard}
+            notify={notify}
+            reload={load}
+            onOpen={(p) => setDetailId(p.id)}
+            onNew={() => setDetailId("novo")}
+            onImport={() => setShowImport((v) => !v)}
+          />
+        </div>
       )}
       {section === "Relatórios" && finance && (
         <>
@@ -1454,10 +1123,8 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
               <X size={20} />
             </button>
             <h2>
-              {form === "person"
-                ? editing
-                  ? "Editar dizimista"
-                  : "Cadastrar dizimista"
+              {form === "account"
+                ? "Conta no app"
                 : form === "notice"
                   ? "Novo comunicado"
                   : form === "pix"
@@ -1465,179 +1132,29 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
                     : "Registrar contribuição"}
             </h2>
             <ResponsiveForm onSubmit={submit}>
-              {form === "person" && (
-                <>
-                  {editing?.external_code && (
-                    <p className="muted">
-                      Código {editing.external_code} · o código vem do
-                      relatório da Cúria e não é alterado aqui.
-                    </p>
-                  )}
-                  <label>
-                    Nome completo
-                    <input
-                      name="name"
-                      required
-                      maxLength={150}
-                      defaultValue={editing?.name || ""}
-                    />
-                  </label>
-                  <label>
-                    Celular / telefone
-                    <input
-                      name="phone"
-                      type="tel"
-                      maxLength={30}
-                      placeholder="(44) 99999-9999"
-                      defaultValue={editing?.phone || ""}
-                    />
-                  </label>
-                  {editing && (
-                    <label>
-                      Outro telefone
-                      <input
-                        name="secondary_phone"
-                        type="tel"
-                        maxLength={30}
-                        defaultValue={editing.secondary_phone || ""}
-                      />
-                    </label>
-                  )}
-                  <label>
-                    E-mail
-                    <input
-                      name="email"
-                      type="email"
-                      maxLength={150}
-                      defaultValue={editing?.email || ""}
-                    />
-                  </label>
-                  <label>
-                    Data de nascimento
-                    <input
-                      name="birthday"
-                      type="date"
-                      max={dateKey(new Date())}
-                      defaultValue={editing?.birthday || ""}
-                    />
-                  </label>
-                  {editing && (
-                    <label>
-                      Endereço
-                      <input
-                        name="address"
-                        maxLength={200}
-                        defaultValue={editing.address || ""}
-                      />
-                    </label>
-                  )}
-                  {editing && (
-                    <label>
-                      Cidade
-                      <input
-                        name="city"
-                        maxLength={80}
-                        defaultValue={editing.city || ""}
-                      />
-                    </label>
-                  )}
-                  {editing && finance && (
-                    <div className="person-history">
-                      <div className="person-history-head">
-                        <b>Histórico de contribuições</b>
-                        <TitheTag status={statusOf(editing)} />
-                      </div>
-                      {payments
-                        .filter((x) => x.parishioner_id === editing.id)
-                        .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
-                        .slice(0, 24)
-                        .map((x) => (
-                          <div className="person-history-row" key={x.id}>
-                            <span>
-                              {x.kind} · {monthLabel(x.competence)}
-                            </span>
-                            <b>{money(x.amount)}</b>
-                            <span className={"tag " + (x.status === "Confirmado" ? "on" : "")}>
-                              {x.status}
-                            </span>
-                            {x.proof_path && (
-                              <button type="button" className="text-button" onClick={() => proof(x)}>
-                                Comprovante
-                              </button>
-                            )}
-                            {x.status === "Confirmado" && (
-                              <button type="button" className="text-button wa" onClick={() => thank(x)}>
-                                <MessageCircle size={14} /> Agradecer
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      {!payments.some((x) => x.parishioner_id === editing.id) && (
-                        <small className="muted">Nenhum pagamento lançado neste cadastro.</small>
-                      )}
-                      {editing.legacy_last_contribution && (
-                        <small className="muted">
-                          Última contribuição no relatório da Cúria: {br(editing.legacy_last_contribution)}
-                        </small>
-                      )}
-                    </div>
-                  )}
-                  {editing && (
-                    <label>
-                      Conta no app
-                      <Select
-                        label="Conta no app"
-                        value={linkTo}
-                        options={[
-                          { value: "", label: "Sem conta vinculada" },
-                          ...(linkTo && !accounts.some((a) => a.id === linkTo)
-                            ? [{ value: linkTo, label: "Conta vinculada atual" }]
-                            : []),
-                          ...accounts.map((a) => ({
-                            value: a.id,
-                            label: a.name + (a.email ? " · " + a.email : ""),
-                          })),
-                        ]}
-                        onChange={setLinkTo}
-                      />
-                      <small className="muted">
-                        Confira a identidade. A pessoa passa a ver no app o
-                        histórico lançado neste cadastro.
-                      </small>
-                    </label>
-                  )}
-                  {editing && (
-                    <div className="choice-field">
-                      <span>Situação</span>
-                      <div className="choice-buttons">
-                        <button
-                          type="button"
-                          className={personActive ? "selected" : ""}
-                          aria-pressed={personActive}
-                          onClick={() => setPersonActive(true)}
-                        >
-                          <UserCheck size={18} /> Ativo
-                        </button>
-                        <button
-                          type="button"
-                          className={!personActive ? "selected off" : ""}
-                          aria-pressed={!personActive}
-                          onClick={() => setPersonActive(false)}
-                        >
-                          <UserX size={18} /> Inativo
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <label>
-                    Observações
-                    <textarea
-                      name="notes"
-                      maxLength={2000}
-                      defaultValue={editing?.notes || ""}
-                    />
-                  </label>
-                </>
+              {form === "account" && (
+                <label>
+                  Conta no app de {editing?.name}
+                  <Select
+                    label="Conta no app"
+                    value={linkTo}
+                    options={[
+                      { value: "", label: "Sem conta vinculada" },
+                      ...(linkTo && !accounts.some((a) => a.id === linkTo)
+                        ? [{ value: linkTo, label: "Conta vinculada atual" }]
+                        : []),
+                      ...accounts.map((a) => ({
+                        value: a.id,
+                        label: a.name + (a.email ? " · " + a.email : ""),
+                      })),
+                    ]}
+                    onChange={setLinkTo}
+                  />
+                  <small className="muted">
+                    Confira a identidade. A pessoa passa a ver no app o
+                    histórico lançado neste cadastro.
+                  </small>
+                </label>
               )}
               {form === "notice" && (
                 <>

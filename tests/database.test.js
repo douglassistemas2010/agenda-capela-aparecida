@@ -849,6 +849,20 @@ test("PostgreSQL: migrações, RLS, confirmação e fila de notificações", asy
       await assert.rejects(() => as('admin', () => db.query("update month_closings set total=1")), /permission denied/);
       await assert.rejects(() => as('admin', () => db.query('delete from month_closing_items')), /permission denied/);
     });
+    await t.test('020: foto do dizimista só para a equipe', async () => {
+      await db.exec(readFileSync(new URL('../supabase/migrations/020_foto_emoji_dizimista.sql', import.meta.url),'utf8'));
+      const [pp] = (await db.query(`insert into parishioners(name,created_by) values('Foto',$1) returning id`,[ids.admin])).rows;
+      const path = pp.id + '/' + ids.admin + '.jpg';
+      const put = (who, name) => as(who, () => db.query("insert into storage.objects(bucket_id,name) values('people-photos',$1)",[name]));
+      await put('pastoral', path);
+      await assert.rejects(() => put('econ', path), /row-level security/);
+      await assert.rejects(() => put('admin', ids.admin + '/' + ids.admin + '.jpg'), /row-level security/);
+      const see = (who) => as(who, () => db.query("select 1 from storage.objects where bucket_id='people-photos'")).then(r=>r.rows.length);
+      assert.equal(await see('admin'), 1);
+      assert.equal(await see('econ'), 0);
+      await as('pastoral', () => db.query('update parishioners set photo_path=$1, avatar_emoji=$2 where id=$3',[path,'🙏',pp.id]));
+      await assert.rejects(() => db.query("update parishioners set photo_path='http://x/y.jpg' where id=$1",[pp.id]), /check/);
+    });
   } finally {
     await db.close();
   }

@@ -46,6 +46,8 @@ export default function TitheMonth({
     const ids = new Set(payments.map((p) => p.id));
     return [...local.filter((p) => !ids.has(p.id)), ...payments].filter((p) => !gone.includes(p.id));
   }, [payments, local, gone]);
+  // Ofertas e contribuições não entram na divisão: ficam 100% na capela.
+  const extras = summary(all.filter((p) => p.kind !== "Dízimo" && p.paid_on.slice(0, 7) === comp), people).total;
   const closing = closings.find((c) => c.competence === comp);
   const rows = useMemo(() => monthRows(all, closings, items, comp), [all, closings, items, comp]);
   const pct = closing ? Number(closing.parish_percent) : percent;
@@ -257,10 +259,11 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
         <div className="tm-main">
           <small>{closing ? <><Lock size={13} /> Mês fechado em {new Date(closing.closed_at).toLocaleDateString("pt-BR")}</> : "Saldo do mês"}</small>
           <b>{money(total.total)}</b>
+          {extras > 0 && <p className="tm-extra">+ {money(extras)} em ofertas e contribuições, 100% da capela</p>}
           <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
           <div className="tm-shares">
             <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
-            <span><small>Capela {100 - pct}%</small><b>{money(total.chapel)}</b></span>
+            <span><small>Capela {100 - pct}%{extras > 0 ? " + ofertas" : ""}</small><b>{money(Number(total.chapel) + extras)}</b></span>
           </div>
         </div>
         <div className="tm-kpi"><small>Devolveram</small><b>{total.givers}</b><span>de {active.length} dizimistas</span></div>
