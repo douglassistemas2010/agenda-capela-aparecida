@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Copy, Gift, HandHeart, Heart, Landmark, Share2, UserPlus } from "lucide-react";
+import { Check, Copy, HandCoins, HandHeart, Heart, Landmark, Share2, UserPlus } from "lucide-react";
 import { monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
 import { saveContact, CONTACT_NAME } from "./contact";
@@ -9,7 +9,7 @@ import { saveContact, CONTACT_NAME } from "./contact";
 // Sem QR Code (não dá para ler a tela do próprio celular) e sem envio de arquivo pelo app.
 const KINDS = [
   { k: "Dízimo", label: "Dízimo", Icon: Heart, mine: "minha devolução do dízimo" },
-  { k: "Oferta", label: "Oferta", Icon: Gift, mine: "minha oferta" },
+  { k: "Oferta", label: "Oferta", Icon: HandCoins, mine: "minha oferta" },
   { k: "Contribuição", label: "Contribuição", Icon: HandHeart, mine: "minha contribuição" },
 ];
 

@@ -11,7 +11,7 @@ import {
   Clock,
   CircleCheck,
   CalendarClock,
-  Gift,
+  HandCoins,
   BellRing,
   HandHeart,
   ChevronRight,
@@ -66,6 +66,8 @@ export default function DizimistaHome({
   claim,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
+  const now = new Date();
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const [filter, setFilter] = useState("Tudo");
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -98,11 +100,24 @@ export default function DizimistaHome({
 
       <section className="h2-sec" aria-label="Meu dízimo">
         <h2 className="h2-title">Meu dízimo</h2>
-        <p className={"h2-status " + (titheStatus || "")}>
-          {titheStatus === "conferencia" || titheStatus === "pago" ? <CircleCheck size={16} /> : <i aria-hidden="true" />}
-          Dízimo de {month}:{" "}
-          <b>{titheStatus === "aberto" ? "em aberto" : titheStatus === "conferencia" ? "recebido, em conferência" : titheStatus === "pago" ? "devolvido. Obrigado!" : "devolva por Pix"}</b>
-        </p>
+        {titheStatus === "aberto" && (
+          <button type="button" className="h2-remind open" onClick={() => onContribute("Dízimo")}>
+            <span className="h2-bell"><BellRing size={22} /></span>
+            <span className="h2-remind-text">
+              <b>Lembrete: devolução do dízimo de {month}</b>
+              <small>Ainda não recebemos a sua devolução deste mês.{left > 0 ? ` Faltam ${left} dia${left > 1 ? "s" : ""} para fechar ${month}.` : " Hoje é o último dia do mês."}</small>
+            </span>
+          </button>
+        )}
+        {(titheStatus === "conferencia" || titheStatus === "pago") && (
+          <div className="h2-remind ok" role="status">
+            <span className="h2-bell"><CircleCheck size={22} /></span>
+            <span className="h2-remind-text">
+              <b>{titheStatus === "pago" ? `Devolução de ${month} confirmada` : `Recebemos sua devolução de ${month}`}</b>
+              <small>{titheStatus === "pago" ? "Deus abençoe você e sua família!" : "A equipe está conferindo. Obrigado!"}</small>
+            </span>
+          </div>
+        )}
         <div className="h2-main">
           <button className="tithe" onClick={() => onContribute("Dízimo")}>
             <span className="h2-ring" aria-hidden="true" />
@@ -111,7 +126,7 @@ export default function DizimistaHome({
             <small>via Pix</small>
           </button>
           <button className="offer" onClick={() => onContribute("Oferta")}>
-            <i><Gift size={24} /></i>
+            <i><HandCoins size={24} /></i>
             <b>Quero fazer oferta</b>
             <small>via Pix</small>
           </button>

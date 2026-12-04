@@ -559,7 +559,7 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
                 </div>
                 <div>
                   <span className="stat-icon gold">
-                    <Gift />
+                    <HandCoins />
                   </span>
                   <div>
                     <b>{money(total("Oferta") + total("Contribuição"))}</b>

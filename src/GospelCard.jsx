@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BookOpenText, ChevronRight, X } from "lucide-react";
 import { fetchGospel } from "./gospel";
 import { GOSPEL_URL } from "./daily-messages";
 
 // Evangelho do dia no Início do fiel: trecho curto em letra menor;
-// ao tocar, abre o texto completo em tela de leitura (letra grande).
+// ao tocar, abre o texto completo numa janela do próprio app (sobe de baixo).
 export default function GospelCard() {
   const [g, setG] = useState(undefined); // undefined = carregando; null = falhou
   const [open, setOpen] = useState(false);
@@ -60,34 +61,35 @@ export default function GospelCard() {
           </>
         )}
       </button>
-      {open && g && (
-        <div className="gospel-reader" role="dialog" aria-modal="true" aria-label="Evangelho do dia">
-          <div className="gospel-reader-bar">
-            <span>
-              <b>Evangelho do dia</b>
-              <small>{g.liturgia}</small>
-            </span>
-            <button className="icon-btn" aria-label="Fechar" onClick={() => setOpen(false)}>
-              <X />
-            </button>
-          </div>
-          <article className="gospel-reader-body">
-            <p className="gr-title">{g.title}</p>
-            <h2>{ref}</h2>
-            {g.pre && <p className="gr-pre">“{g.pre}”</p>}
-            {g.verses.map((v, i) => (
-              <p key={i} className="gr-verse">
-                {v.v && <sup>{v.v}</sup>}
-                {v.t}
-              </p>
-            ))}
-            <p className="gr-footer">{g.footer}</p>
-            <small className="muted">Fonte: {g.source}</small>
-            <button className="primary full big" onClick={() => setOpen(false)}>
-              Amém · Voltar
-            </button>
-          </article>
-        </div>
+      {open && g && createPortal(
+        <div className="gospel-sheet-bg" onClick={() => setOpen(false)}>
+          <section className="gospel-sheet" role="dialog" aria-modal="true" aria-label="Evangelho do dia" onClick={(e) => e.stopPropagation()}>
+            <span className="gospel-grab" aria-hidden="true" />
+            <header className="gospel-sheet-head">
+              <i><BookOpenText size={22} /></i>
+              <span>
+                <b>Evangelho do dia</b>
+                <small>{g.liturgia}</small>
+              </span>
+              <button type="button" aria-label="Fechar" onClick={() => setOpen(false)}><X size={20} /></button>
+            </header>
+            <article className="gospel-sheet-body">
+              <p className="gr-title">{g.title}</p>
+              <h2>{ref}</h2>
+              {g.pre && <p className="gr-pre">“{g.pre}”</p>}
+              {g.verses.map((v, i) => (
+                <p key={i} className="gr-verse">
+                  {v.v && <sup>{v.v}</sup>}
+                  {v.t}
+                </p>
+              ))}
+              <p className="gr-footer">{g.footer}</p>
+              <small className="gr-source">Fonte: {g.source}</small>
+              <button type="button" className="gospel-amen" onClick={() => setOpen(false)}>Amém</button>
+            </article>
+          </section>
+        </div>,
+        document.body,
       )}
     </>
   );

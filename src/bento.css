@@ -2783,3 +2783,45 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
   30% { transform: scale(1.02); box-shadow: 0 10px 24px #f3dc9d40, 0 0 0 12px #f3dc9d00; }
 }
 @keyframes copy-wiggle { 0%, 40%, 100% { transform: none; } 10% { transform: rotate(-14deg); } 20% { transform: rotate(12deg); } 30% { transform: rotate(-6deg); } }
+/* Lembrete do dízimo forte */
+.h2-remind { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 12px; padding: 14px 16px; border: 0; border-radius: 20px; text-align: left; }
+.h2-remind.open { background: linear-gradient(120deg, #fff1d6, #ffe0ad); box-shadow: 0 10px 24px #f59e0b33, inset 0 0 0 1.5px #f5b74e; color: #7a3d00; }
+.h2-remind.ok { background: linear-gradient(120deg, #e8fbef, #d2f5df); box-shadow: inset 0 0 0 1.5px #86e0a8; color: #14532d; }
+.h2-bell { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: 15px; background: #f59e0b; color: #fff; box-shadow: 0 6px 14px #f59e0b55; }
+.h2-remind.ok .h2-bell { background: #22c55e; box-shadow: 0 6px 14px #22c55e55; }
+.h2-remind-text { display: grid; gap: 2px; min-width: 0; }
+.h2-remind-text b { color: inherit; font-size: 0.9375rem; line-height: 1.25; text-wrap: balance; }
+.h2-remind-text small { color: inherit; opacity: 0.85; font-size: 0.8125rem; line-height: 1.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .h2-remind.open .h2-bell svg { animation: bell-ring 2.6s 0.6s ease-in-out infinite; transform-origin: 50% 10%; }
+  .h2-remind.open { animation: screen-in 0.5s var(--ease-out) backwards, remind-glow 2.6s 0.6s ease-in-out infinite; }
+  .h2-remind.ok .h2-bell svg { animation: pop 0.6s var(--ease-spring); }
+}
+@keyframes bell-ring { 0%, 50%, 100% { transform: rotate(0); } 5% { transform: rotate(18deg); } 10% { transform: rotate(-16deg); } 15% { transform: rotate(12deg); } 20% { transform: rotate(-8deg); } 25% { transform: rotate(4deg); } }
+@keyframes remind-glow { 0%, 100% { box-shadow: 0 10px 24px #f59e0b33, inset 0 0 0 1.5px #f5b74e; } 50% { box-shadow: 0 10px 28px #f59e0b55, 0 0 0 5px #f59e0b1f, inset 0 0 0 1.5px #f5b74e; } }
+/* Evangelho: leitura numa janela do app (não em tela cheia) */
+.gospel-sheet-bg { position: fixed; inset: 0; z-index: 115; display: grid; align-items: end; justify-items: center; background: #0b1a3873; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); color: var(--bt-ink); font-family: inherit; }
+html.large-text .gospel-sheet-bg { font-size: inherit; }
+.gospel-sheet { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); max-height: 88vh; border-radius: 28px 28px 0 0; background: #fff; box-shadow: 0 -20px 50px #0f295833; overflow: hidden; }
+.gospel-grab { align-self: center; width: 42px; height: 5px; margin: 10px 0 2px; border-radius: 99px; background: #d4dbe8; }
+.gospel-sheet-head { display: flex; align-items: center; gap: 12px; padding: 10px 18px 14px; border-bottom: 1px solid var(--bt-line); }
+.gospel-sheet-head i { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: var(--bt-navy); color: var(--bt-gold); }
+.gospel-sheet-head span { display: grid; flex: 1; min-width: 0; }
+.gospel-sheet-head b { color: var(--bt-navy); font-size: 1.0625rem; }
+.gospel-sheet-head small { color: #5b6478; font-size: 0.8125rem; }
+.gospel-sheet-head button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--bt-bg); color: #5b6478; cursor: pointer; }
+.gospel-sheet-body { display: grid; gap: 12px; padding: 18px 22px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.gospel-sheet-body h2 { margin: 0; color: var(--bt-navy); font-size: 1.375rem; }
+.gospel-sheet-body .gr-verse { font-family: inherit; font-size: 1.125rem; line-height: 1.7; color: #1f2937; }
+.gr-source { color: #5b6478; font-size: 0.8125rem; }
+.gospel-amen { min-height: 54px; margin-top: 6px; border: 0; border-radius: 16px; background: var(--bt-navy); color: #fff; font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; box-shadow: 0 10px 24px #0f295840; }
+@media (min-width: 701px) {
+  .gospel-sheet-bg { align-items: center; padding: 24px; }
+  .gospel-sheet { border-radius: 28px; max-height: 86vh; }
+  .gospel-grab { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gospel-sheet-bg { animation: fade 0.25s ease both; }
+  .gospel-sheet { animation: sheet-up 0.38s var(--ease-out) both; }
+  .gospel-amen:active { transform: scale(0.97); }
+}
