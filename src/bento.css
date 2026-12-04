@@ -2475,3 +2475,66 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .app footer.app-footer svg { color: var(--bt-gold-deep); margin-bottom: 4px; }
 .app footer.app-footer b { color: var(--bt-navy); font-weight: 650; font-size: 0.875rem; }
 @media (max-width: 700px) { .app footer.app-footer { margin-top: 24px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); } }
+
+/* ===== Topo do fiel: fim de semana (cards animados) ===== */
+.wk { display: grid; gap: 10px; margin: 18px 0 6px; }
+.wk-kicker { margin: 0 2px; color: #5b6478; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.wk-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.wk-card { position: relative; overflow: hidden; display: grid; align-content: start; gap: 2px; min-height: 150px; padding: 16px 16px 14px; border-radius: 22px; color: #fff; box-shadow: 0 10px 26px #0f295830; isolation: isolate; }
+.wk-card.mass { background: linear-gradient(150deg, #1c4f9c, #0f2958 70%); }
+.wk-card.word { background: linear-gradient(150deg, #3a6fb8, #1c3f7a 70%); }
+.wk-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, #ffffff26 50%, transparent 65%); transform: translateX(-120%); }
+.wk-type { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-bottom: 8px; padding: 4px 10px; border-radius: 99px; background: #ffffff1f; color: var(--bt-gold); font-size: 0.8125rem; font-weight: 700; }
+.wk-day { font-size: 1.375rem; line-height: 1.15; letter-spacing: -0.01em; }
+.wk-date { color: #c9d6ee; font-size: 0.9375rem; }
+.wk-time { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wk-time svg { color: var(--bt-gold); }
+.wk-when { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 8px; padding: 3px 10px; border-radius: 99px; background: var(--bt-gold); color: var(--bt-navy); font-size: 0.75rem; font-weight: 800; }
+.wk-when i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.wk-title { color: #c9d6ee; font-size: 0.8125rem; margin-top: 6px; overflow-wrap: anywhere; }
+.wk-empty { display: flex; align-items: center; gap: 12px; min-height: 0; padding: 16px 18px; background: #fff; color: #4b5873; box-shadow: var(--bt-shadow); }
+.wk-empty svg { color: var(--bt-royal); flex-shrink: 0; }
+.wk-skeleton { min-height: 150px; background: linear-gradient(90deg, #e6ebf3, #f2f5fa, #e6ebf3); background-size: 200% 100%; box-shadow: none; }
+.wk-more { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; padding: 0 4px; background: none; color: var(--bt-royal); font-weight: 650; }
+.wk-more svg { transition: transform 0.2s; }
+.wk-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wk-list { list-style: none; margin: 0; padding: 4px 16px; background: #fff; border-radius: 18px; box-shadow: var(--bt-shadow); }
+.wk-list li { display: flex; align-items: center; gap: 14px; min-height: 60px; border-bottom: 1px solid #f0f2f7; }
+.wk-list li:last-child { border-bottom: 0; }
+.wk-list li > span:last-child { display: grid; }
+.wk-list small { color: #5b6478; }
+.wk-list-date { display: grid; justify-items: center; width: 44px; padding: 4px 0; border-radius: 12px; background: var(--bt-blue-soft); color: var(--bt-navy); font-size: 0.75rem; text-transform: uppercase; }
+.wk-list-date b { font-size: 1.125rem; line-height: 1.1; }
+@media (prefers-reduced-motion: no-preference) {
+  .wk-card { animation: wk-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+  .wk-card::after { animation: wk-shine 1.4s ease-out both; animation-delay: calc(0.5s + var(--i, 0) * 120ms); }
+  .wk-when i { animation: wk-dot 1.6s ease-in-out infinite; }
+  .wk-skeleton { animation: wk-load 1.2s linear infinite; }
+}
+@keyframes wk-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes wk-shine { to { transform: translateX(120%); } }
+@keyframes wk-dot { 50% { box-shadow: 0 0 0 6px #16a34a33; } }
+@keyframes wk-load { to { background-position: -200% 0; } }
+
+/* ===== Mural do fiel: uma linha de filtros, texto sem quebras estranhas ===== */
+.app .feed-filters { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 12px; overflow: visible; border-radius: 16px; background: #fff; box-shadow: var(--bt-shadow); flex-wrap: nowrap; }
+.app .feed-filters button { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; color: #5b6478; font-size: 0.75rem; font-weight: 650; }
+.app .feed-filters button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .feed-filters button.selected { background: var(--bt-navy); color: #fff; }
+.feed-notice h3 { text-wrap: balance; overflow-wrap: break-word; line-height: 1.3; }
+.feed-notice p { text-wrap: pretty; overflow-wrap: break-word; }
+.feed-notice p.clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.feed-more { min-height: 40px; padding: 0; margin-top: 2px; background: none; color: var(--bt-royal); font-weight: 650; font-size: 0.875rem; }
+.app .announcement h2 { text-wrap: balance; }
+.app .announcement p { text-wrap: pretty; white-space: pre-line; overflow-wrap: break-word; }
+.app .feed-filters { display: flex; flex-wrap: wrap; }
+.app .feed-filters button { flex: 1 1 auto; padding: 6px 8px; }
+.app .feed-filters button span { overflow: visible; text-overflow: clip; }
+.app .home-feed .feed-filters button { font-size: 0.7rem; padding: 6px 4px; letter-spacing: -0.01em; }
+.wk-card { gap: 4px; min-height: 0; }
+.wk-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; color: #c9d6ee; font-size: 0.9375rem; }
+.wk-top b { color: #fff; font-size: 1.0625rem; }
+.wk-card .wk-time { margin-top: 2px; font-size: 2.125rem; line-height: 1.1; }
+.wk-kind { display: flex; align-items: flex-start; gap: 6px; color: var(--bt-gold); font-weight: 700; font-size: 0.9375rem; line-height: 1.25; text-wrap: balance; }
+.wk-kind svg { flex-shrink: 0; margin-top: 1px; }
+.wk-card .wk-when { margin-top: 6px; }

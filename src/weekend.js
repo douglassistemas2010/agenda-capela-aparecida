@@ -36,3 +36,51 @@ export function weekendEvent(events, now = new Date()) {
   end.setDate(end.getDate() + 1);
   return { event, from: dateKey(start), to: dateKey(end) };
 }
+
+// Celebrações do fim de semana para o topo do app do fiel (Missa e Celebração da Palavra).
+// Sábado e domingo deste fim de semana; quando o último já terminou, o próximo.
+// Os dados vêm do banco (community_celebrations): nada é inventado.
+export const CELEBRATION_KINDS = ["Missa", "Culto da Palavra", "Celebração"];
+export const kindLabel = (type) => (type === "Culto da Palavra" ? "Celebração da Palavra" : type);
+const addDays = (day, n) => {
+  const d = parseDay(day);
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+};
+const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+export function saoPauloNow(now = new Date()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(now).map((x) => [x.type, x.value]),
+  );
+  return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+export function weekendCelebrations(events, now = new Date()) {
+  const { day, time } = saoPauloNow(now);
+  const end = (e) => (e.end_time ? minutes(e.end_time) : minutes(e.start_time) + 90);
+  const live = (e) => e.date > day || (e.date === day && end(e) > minutes(time));
+  const ok = events.filter((e) => CELEBRATION_KINDS.includes(e.type) && (!e.status || e.status !== "Cancelado"));
+  const week = parseDay(day).getDay();
+  let sat = week === 6 ? day : week === 0 ? addDays(day, -1) : addDays(day, 6 - week);
+  for (let tries = 0; tries < 2; tries++) {
+    const sun = addDays(sat, 1);
+    const all = ok.filter((e) => e.date === sat || e.date === sun);
+    const items = all.filter(live).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
+    // Fim de semana já encerrado: mostra o próximo.
+    if (items.length || !all.length || tries) {
+      return {
+        from: sat,
+        to: sun,
+        items: items.map((e) => ({
+          ...e,
+          when:
+            e.date === day && minutes(e.start_time) <= minutes(time) ? "agora"
+            : e.date === day ? "hoje"
+            : e.date === addDays(day, 1) ? "amanhã"
+            : null,
+        })),
+      };
+    }
+    sat = addDays(sat, 7);
+  }
+}

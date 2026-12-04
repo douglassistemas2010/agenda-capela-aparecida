@@ -21,6 +21,7 @@ import {
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
+import WeekendCelebrations from "./WeekendCelebrations";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
 // Mural com o que a equipe publica (comunicados, avisos, promoções) e as
@@ -71,11 +72,15 @@ export default function DizimistaHome({
     day: "numeric",
     month: "long",
   });
-  const showCelebrations = filter === "Tudo" || filter === "Celebrações";
+  const [open, setOpen] = useState({});
+  const present = FEED_FILTERS.filter((f) => f === "Tudo" || notices.some((n) => noticeGroup(n.category) === f));
   const visibleNotices = notices.filter(
     (n) => filter === "Tudo" || noticeGroup(n.category) === filter,
   );
-  const upcoming = celebrations.slice(0, filter === "Celebrações" ? 20 : 4);
+  const when = (iso) => {
+    const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(iso).setHours(12, 0, 0, 0)) / 86400000);
+    return days === 0 ? "hoje" : days === 1 ? "ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
+  };
   return (
     <div className="faith-home bento-home">
       <section className="faith-welcome">
@@ -86,6 +91,7 @@ export default function DizimistaHome({
           <small>{messageOfDay()[1]}</small>
         </p>
       </section>
+      <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
       {claim}
       {titheStatus === "aberto" && (
         <button className="tithe-strip open" role="status" onClick={() => onContribute("Dízimo")}>
@@ -182,51 +188,14 @@ export default function DizimistaHome({
         <div className="faith-section-title">
           <h2>Mural da capela</h2>
         </div>
-        <div className="feed-filters" role="tablist">
-          {FEED_FILTERS.map((f) => (
-            <button
-              key={f}
-              role="tab"
-              aria-selected={filter === f}
-              className={filter === f ? "selected" : ""}
-              onClick={() => setFilter(f)}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-
-        {showCelebrations && (
-          <div className="feed-celebrations">
-            {celebrationsLoading && (
-              <p className="muted">Carregando celebrações…</p>
-            )}
-            {!celebrationsLoading && !upcoming.length && filter === "Celebrações" && (
-              <p className="faith-empty">
-                As próximas celebrações aparecerão aqui assim que confirmadas.
-              </p>
-            )}
-            {upcoming.map((e) => {
-              const d = parseDay(e.date);
+        {present.length > 2 && (
+          <div className="feed-filters" role="tablist" style={{ "--n": present.length }}>
+            {present.map((f) => {
+              const I = groupIcon[f] || Sparkles;
               return (
-                <div className="faith-event" key={e.id}>
-                  <div className="faith-date">
-                    <b>{d.getDate()}</b>
-                    <small>
-                      {d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}
-                    </small>
-                  </div>
-                  <div className="faith-event-copy">
-                    <small>
-                      {e.type} ·{" "}
-                      {d.toLocaleDateString("pt-BR", { weekday: "long" })}
-                    </small>
-                    <b>{e.title}</b>
-                    <span>
-                      <Clock size={13} /> {e.start_time.slice(0, 5)}
-                    </span>
-                  </div>
-                </div>
+                <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>
+                  <I size={17} /> <span>{f}</span>
+                </button>
               );
             })}
           </div>
@@ -241,16 +210,17 @@ export default function DizimistaHome({
                 <span className="feed-tag">
                   <I size={13} /> {n.category || g}
                 </span>
-                <small>
-                  {new Date(n.created_at).toLocaleDateString("pt-BR")}
-                </small>
+                <small>{when(n.created_at)}</small>
               </header>
               <h3>{n.title}</h3>
-              <p>{n.body}</p>
+              <p className={open[n.id] ? "" : "clamp"}>{n.body}</p>
+              {!open[n.id] && (n.body.length > 220 || n.body.split("\n").length > 4) && (
+                <button className="feed-more" onClick={() => setOpen((o) => ({ ...o, [n.id]: true }))}>Ler mais</button>
+              )}
             </article>
           );
         })}
-        {!visibleNotices.length && filter !== "Celebrações" && (
+        {!visibleNotices.length && (
           <p className="faith-empty">
             {filter === "Tudo"
               ? "Em breve, novidades da capela por aqui."

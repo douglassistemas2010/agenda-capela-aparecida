@@ -40,7 +40,6 @@ import "./responsive.css";
 import Community from "./community";
 import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
-import WeekendCard from "./WeekendCard";
 import DizimistaHome from "./DizimistaHome";
 import ClaimLink from "./ClaimLink";
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
@@ -139,6 +138,13 @@ const demoNotices = [
     category: "Promoção",
     created_at: new Date(Date.now() - 86400000).toISOString(),
   },
+  {
+    id: "n3",
+    title: "Mutirão de limpeza da capela neste sábado",
+    body: "Precisamos de voluntários para a limpeza e a preparação da capela para o Natal.\nTraga luvas e produtos de limpeza, se puder.\nComeçamos às 8h e terminamos antes do almoço, com um café da manhã partilhado.\nQuem não puder ajudar no sábado pode deixar doações de material na secretaria durante a semana. Conteúdo ilustrativo.",
+    category: "Aviso",
+    created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
+  },
 ];
 const demoEvents = [
   {
@@ -177,6 +183,10 @@ const demoEvents = [
     start_time: "09:00",
     end_time: "10:00",
   },
+  // Exemplo do fim de semana: missa no sábado e Celebração da Palavra no domingo.
+  { title: "Missa", type: "Missa", offset: (6 - now.getDay() + 7) % 7, start_time: "19:00", end_time: "20:00" },
+  { title: "Culto da Palavra", type: "Culto da Palavra", offset: now.getDay() === 0 ? 0 : 7 - now.getDay(), start_time: "09:00", end_time: "10:00" },
+  { title: "Missa", type: "Missa", offset: ((6 - now.getDay() + 7) % 7) + 7, start_time: "19:00", end_time: "20:00" },
 ].map((e, i) => {
   let d = new Date(now);
   d.setDate(d.getDate() + e.offset);
