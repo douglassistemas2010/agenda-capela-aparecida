@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { Check, ChevronDown, Copy, Gift, HandHeart, Heart, QrCode, Upload, UserPlus, X } from "lucide-react";
-import { MoneyInput, FileButton, Select } from "./ui";
-import { moneyNumber } from "./masks";
+import { Check, Copy, Gift, HandHeart, Heart, Landmark, Share2, UserPlus } from "lucide-react";
 import { monthLabel } from "./whatsapp";
-import { shiftMonth } from "./tithe-month";
 import { dateKey } from "./domain";
-import { saveContact } from "./contact";
+import { saveContact, CONTACT_NAME } from "./contact";
 
-// Devolver e ofertar (Dizimista, app e web). Pix pela chave da capela, QR opcional,
-// comprovante pelo WhatsApp da capela ou pelo app. Nada é cobrado aqui: o fiel paga
-// no app do banco dele; a equipe confere e confirma.
+// Devolver e ofertar (Dizimista, app e web). O fiel paga no próprio celular:
+// copia a chave, paga no app do banco e manda o comprovante no WhatsApp da capela.
+// Sem QR Code (não dá para ler a tela do próprio celular) e sem envio de arquivo pelo app.
 const KINDS = [
-  { k: "Dízimo", label: "Dízimo", Icon: Heart, verb: "a devolução do dízimo", mine: "minha devolução do dízimo" },
-  { k: "Oferta", label: "Oferta", Icon: Gift, verb: "a oferta", mine: "minha oferta" },
-  { k: "Contribuição", label: "Contribuição", Icon: HandHeart, verb: "a contribuição", mine: "minha contribuição" },
+  { k: "Dízimo", label: "Dízimo", Icon: Heart, mine: "minha devolução do dízimo" },
+  { k: "Oferta", label: "Oferta", Icon: Gift, mine: "minha oferta" },
+  { k: "Contribuição", label: "Contribuição", Icon: HandHeart, mine: "minha contribuição" },
 ];
 
 export function WhatsAppIcon({ size = 22 }) {
@@ -26,28 +22,27 @@ export function WhatsAppIcon({ size = 22 }) {
   );
 }
 
-export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, qr, pix, amount, setAmount, capelaWa, name, onSend, notify }) {
+export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, capelaWa, name, notify }) {
   const [kind, setKind] = useState(initialKind);
   const [copied, setCopied] = useState(false);
-  const [showQr, setShowQr] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [paid, setPaid] = useState(false); // depois de copiar, o WhatsApp vira o próximo passo
   const k = KINDS.find((x) => x.k === kind) || KINDS[0];
   const month = dateKey(new Date()).slice(0, 7);
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2400);
+    const t = setTimeout(() => setCopied(false), 2600);
     return () => clearTimeout(t);
   }, [copied]);
-  function copy(text, message) {
-    navigator.clipboard.writeText(text).then(
-      () => { setCopied(text === pixKey ? "key" : "code"); notify(message); },
+  function copy() {
+    navigator.clipboard.writeText(pixKey).then(
+      () => { setCopied(true); setPaid(true); notify("Chave copiada! Agora abra o app do seu banco."); },
       () => notify("Não foi possível copiar. Toque e segure a chave para copiar."),
     );
   }
-  const waText = `Olá! Sou ${String(name || "").trim().split(" ")[0] || "dizimista"}. Segue o comprovante do Pix da ${k.mine} de ${monthLabel(month)}.`;
+  const first = String(name || "").trim().split(" ")[0];
+  const text = `Olá! ${first ? `Sou ${first}. ` : ""}Segue o comprovante do Pix da ${k.mine} de ${monthLabel(month)}.`;
   async function contact() {
-    const r = await saveContact(capelaWa);
-    if (r === "ok") notify("Abra o arquivo baixado e toque em Salvar contato.");
+    if ((await saveContact(capelaWa)) === "ok") notify(`Abra o arquivo e toque em Salvar. O contato “${CONTACT_NAME}” aparece no seu WhatsApp.`);
   }
   return (
     <div className="give">
@@ -60,97 +55,35 @@ export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, qr,
         ))}
       </div>
 
-      <section className="give-key">
-        <small>Chave Pix da capela</small>
+      <section className="give-step give-key">
+        <h3 className="give-h"><span className="give-n">1</span> Copie a chave Pix da capela</h3>
         <b className="give-key-text">{pixKey}</b>
         {pixName && <span>{pixName}</span>}
-        <button type="button" className={"give-copy" + (copied === "key" ? " done" : "")} onClick={() => copy(pixKey, "Chave copiada! Agora abra o app do seu banco.")}>
-          {copied === "key" ? <><Check size={20} /> Chave copiada</> : <><Copy size={20} /> Copiar chave Pix</>}
+        <button type="button" className={"give-copy" + (copied ? " done" : "")} onClick={copy}>
+          {copied ? <><Check size={20} /> Chave copiada</> : <><Copy size={20} /> Copiar chave Pix</>}
         </button>
-        {qr && (
-          <button type="button" className="give-qr-toggle" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>
-            <QrCode size={17} /> Pagar com QR Code <ChevronDown size={16} />
-          </button>
-        )}
-        {showQr && qr && (
-          <div className="give-qr">
-            <label>Valor (opcional)<MoneyInput value={amount} onChange={setAmount} /></label>
-            <img src={qr} alt="QR Code Pix da capela" />
-            <button type="button" className="give-ghost" onClick={() => copy(pix, "Código Pix copiado.")}>
-              {copied === "code" ? <Check size={17} /> : <Copy size={17} />} Copiar Pix copia e cola
-            </button>
-          </div>
-        )}
       </section>
 
-      <ol className="give-path">
-        <li className={copied ? "ok" : ""}><i>{copied ? <Check size={15} /> : 1}</i><span><b>Copie a chave</b><small>Ela já está pronta acima.</small></span></li>
-        <li><i>2</i><span><b>Pague no app do seu banco</b><small>Pix, opção “chave”, cole e digite o valor.</small></span></li>
-        <li><i>3</i><span><b>Envie o comprovante</b><small>Assim {k.verb} entra no seu histórico.</small></span></li>
-      </ol>
+      <section className="give-step give-bank">
+        <h3 className="give-h"><span className="give-n">2</span> Pague no app do seu banco</h3>
+        <p className="give-hint"><Landmark size={17} /> Escolha Pix, “pagar com chave”, cole a chave e confirme o valor.</p>
+      </section>
 
-      <div className="give-actions">
-        {capelaWa && (
-          <a className="give-wa" href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">
-            <WhatsAppIcon /> Enviar comprovante
-          </a>
-        )}
-        <button type="button" className={capelaWa ? "give-ghost" : "give-wa app"} onClick={() => setSheet(true)}>
-          <Upload size={19} /> {capelaWa ? "Enviar pelo app" : "Enviar comprovante"}
-        </button>
-        {capelaWa && (
-          <button type="button" className="give-link" onClick={contact}>
-            <UserPlus size={17} /> Salvar contato da capela no celular
-          </button>
-        )}
-      </div>
-
-      {sheet && <ProofSheet kind={kind} month={month} onClose={() => setSheet(false)} onSend={onSend} />}
-    </div>
-  );
-}
-
-function ProofSheet({ kind, month, onClose, onSend }) {
-  const [value, setValue] = useState("");
-  const [comp, setComp] = useState(month);
-  const [file, setFile] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  async function send() {
-    setBusy(true);
-    const ok = await onSend({ kind, amount: moneyNumber(value), competence: comp, file });
-    setBusy(false);
-    if (ok) setDone(true);
-  }
-  return createPortal(
-    <div className="give-sheet-bg" onClick={() => !busy && onClose()}>
-      <section className="give-sheet" role="dialog" aria-modal="true" aria-label="Enviar comprovante" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="give-x" aria-label="Fechar" onClick={onClose}><X size={20} /></button>
-        {done ? (
-          <div className="give-done">
-            <i><Check size={34} /></i>
-            <h2>Recebemos!</h2>
-            <p>A equipe vai conferir e o valor aparece em Meu histórico. Deus abençoe!</p>
-            <button type="button" className="give-copy" onClick={onClose}>Concluir</button>
-          </div>
-        ) : (
+      <section className={"give-step give-send" + (paid ? " next" : "")}>
+        <h3 className="give-h"><span className="give-n">3</span> Envie o comprovante</h3>
+        {capelaWa ? (
           <>
-            <h2>Enviar comprovante</h2>
-            <p className="give-kind">{kind === "Dízimo" ? "Devolução do dízimo" : kind}</p>
-            <label>Valor<MoneyInput value={value} onChange={setValue} /></label>
-            {kind === "Dízimo" && (
-              <label>Mês<Select label="Mês" value={comp} options={[0, -1, -2, 1].map((n) => shiftMonth(month, n)).map((c) => ({ value: c, label: monthLabel(c) }))} onChange={setComp} /></label>
-            )}
-            <FileButton className={"ui-file" + (file ? " has" : "")} accept="image/jpeg,image/png,application/pdf" onFile={setFile}>
-              {file ? <><Check size={19} /> {file.name}</> : <><Upload size={19} /> Escolher foto ou PDF do comprovante</>}
-            </FileButton>
-            <button type="button" className="give-copy" disabled={busy || !(moneyNumber(value) > 0) || !file} onClick={send}>
-              {busy ? "Enviando…" : "Enviar"}
-            </button>
+            <a className="give-wa" href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon /> Enviar no WhatsApp
+            </a>
+            <p className="give-hint"><Share2 size={16} /> Ou, no app do banco, toque em <b>Compartilhar comprovante</b> e escolha a capela no WhatsApp.</p>
+            <button type="button" className="give-link" onClick={contact}><UserPlus size={17} /> Salvar o contato da capela</button>
           </>
+        ) : (
+          <p className="give-hint">Entregue o comprovante à equipe da capela na próxima celebração.</p>
         )}
       </section>
-    </div>,
-    document.body,
+      <p className="give-foot">A equipe confere e o valor aparece em Meu histórico.</p>
+    </div>
   );
 }

@@ -2628,3 +2628,45 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 @media (min-width: 701px) { @keyframes sheet-up { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } } }
 .give-sheet-bg { color: var(--bt-ink); font-family: inherit; }
 .give-sheet-bg button { font: inherit; cursor: pointer; }
+
+/* Devolver e ofertar v2 (04/12): 3 passos, comprovante só pelo WhatsApp */
+.give-step { position: relative; padding: 20px 20px 20px 62px; border-radius: 24px; background: #fff; box-shadow: var(--bt-shadow); }
+.give-n { position: absolute; left: 18px; top: 20px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--bt-blue-soft); color: var(--bt-navy); font-weight: 800; font-size: 0.875rem; }
+.give-step.give-key { padding-left: 62px; }
+.give-key .give-n { background: #ffffff26; color: var(--bt-gold); }
+.give-bank { display: flex; align-items: center; gap: 12px; }
+.give-bank > svg { flex-shrink: 0; color: var(--bt-royal); }
+.give-bank p, .give-hint { margin: 0; color: #5b6478; line-height: 1.45; }
+.give-bank p b { display: block; color: var(--bt-navy); font-size: 1rem; }
+.give-send { display: grid; gap: 10px; transition: box-shadow 0.3s, transform 0.3s; }
+.give-send.next { box-shadow: 0 0 0 3px #25d36655, var(--bt-shadow-lg); }
+.give-send .give-n { top: 34px; }
+.give-hint { display: flex; gap: 8px; align-items: flex-start; font-size: 0.875rem; }
+.give-hint svg { flex-shrink: 0; margin-top: 2px; color: #5b6478; }
+.give-send .give-link { justify-self: start; padding: 0; }
+.give-foot { margin: -4px 0 0; text-align: center; color: #5b6478; font-size: 0.875rem; }
+@media (max-width: 440px) {
+  .give-step { padding: 18px 16px 18px 54px; }
+  .give-n { left: 14px; top: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .give-step { animation: screen-in 0.45s var(--ease-out) backwards; }
+  .give-bank { animation-delay: 0.07s; } .give-send { animation-delay: 0.14s; }
+  .give-send.next .give-wa { animation: nudge 1.8s 0.3s ease-in-out 2; }
+}
+@keyframes nudge { 0%, 100% { transform: none; } 15% { transform: translateY(-3px) scale(1.02); } 30% { transform: none; } }
+/* v3: número ao lado do título, conteúdo na largura toda */
+.give, .give > * { min-width: 0; }
+.give { width: 100%; }
+.give-step, .give-step.give-key { padding: 18px 20px 20px; }
+.give-step.give-key { background: radial-gradient(120% 90% at 100% 0%, #2a6fd0 0%, #0f2958 62%); color: #fff; box-shadow: 0 18px 40px #0f295840; }
+.give-n { position: static; flex-shrink: 0; width: 28px; height: 28px; }
+.give-h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1rem; font-weight: 800; color: var(--bt-navy); }
+.give-key .give-h { color: #fff; }
+.give-bank { display: block; }
+.give-hint { display: block; font-size: 0.9375rem; }
+.give-hint svg { display: inline; vertical-align: -3px; margin-right: 6px; }
+.give-send { gap: 12px; }
+.give-send .give-h { margin-bottom: 2px; }
+.give-wa { white-space: nowrap; }
+.give-send .give-link { justify-content: flex-start; text-align: left; }

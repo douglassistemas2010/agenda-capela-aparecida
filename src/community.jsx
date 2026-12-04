@@ -39,13 +39,11 @@ import {
   MessageCircle,
   Receipt,
 } from "lucide-react";
-import QRCode from "qrcode";
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
 import { DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
-import { pixPayload } from "./pix";
 import { waNumber, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
 import { canOrganize, canManageContributions, canConfirm } from "./roles";
@@ -85,8 +83,6 @@ export default function Community({
     [form, setForm] = useState(null),
     [busy, setBusy] = useState(false),
     [range, setRange] = useState("Mês"),
-    [qr, setQr] = useState(""),
-    [pix, setPix] = useState(""),
     [giving, setGiving] = useState(initialKind),
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
@@ -207,26 +203,6 @@ export default function Community({
     } else load();
   }, []);
   useEffect(() => {
-    setQr("");
-    setPix("");
-    if (!settings?.pix_key || !settings?.pix_name || !settings?.pix_city)
-      return;
-    const payload = pixPayload(
-      settings.pix_key,
-      settings.pix_name,
-      settings.pix_city,
-      moneyNumber(amount),
-    );
-    setPix(payload);
-    QRCode.toDataURL(payload, {
-      margin: 2,
-      width: 260,
-      errorCorrectionLevel: "M",
-    })
-      .then(setQr)
-      .catch(() => notify("Não foi possível gerar o QR Code."));
-  }, [settings, amount]);
-  useEffect(() => {
     if (!peopleOnly || !finance || !db) return;
     const missing = people.map((p) => p.photo_path).filter((x) => x && !photos[x]);
     if (!missing.length) return;
@@ -332,28 +308,6 @@ export default function Community({
     } finally {
       setBusy(false);
     }
-  }
-  // Comprovante enviado pelo fiel no app: sempre Pix, entra para a equipe conferir.
-  async function sendProof({ kind, amount, competence, file }) {
-    if (!guard()) return false;
-    if (!(amount > 0)) return notify("Digite o valor."), false;
-    if (!file) return notify("Escolha a foto ou o PDF do comprovante."), false;
-    if (file.size > 10 * 1024 * 1024) return notify("O comprovante deve ter até 10 MB."), false;
-    if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type)) return notify("Envie foto (JPG ou PNG) ou PDF."), false;
-    const id = crypto.randomUUID();
-    const proof_path = `${session.user.id}/${id}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`;
-    const up = await db.storage.from("receipts").upload(proof_path, file, { contentType: file.type });
-    if (up.error) return notify(up.error.message), false;
-    const { error } = await db.from("contributions").insert({
-      id, kind, amount, paid_on: dateKey(new Date()), competence, parishioner_id: null,
-      user_id: session.user.id, proof_path, method: "Pix", status: "Pendente",
-    });
-    if (error) {
-      await db.storage.from("receipts").remove([proof_path]);
-      return notify(error.message), false;
-    }
-    load();
-    return true;
   }
   async function confirm(p) {
     if (!confirmPayments)
@@ -752,14 +706,9 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
           initialKind={initialKind}
           pixKey={pixKey}
           pixName={settings?.pix_name}
-          qr={qr}
-          pix={pix}
-          amount={amount}
-          setAmount={setAmount}
           capelaWa={capelaWa}
           name={profile?.name}
           notify={notify}
-          onSend={sendProof}
         />
       )}
       {section === "Meu histórico" && (
