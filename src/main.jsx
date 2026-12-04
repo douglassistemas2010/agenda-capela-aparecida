@@ -1316,13 +1316,10 @@ function App() {
               )}
             </>
           )}
-          <footer>
-            <span>
-              <Church size={15} /> Capela Nossa Senhora Aparecida · Bairro União
-            </span>
-            <span>
-              Desenvolvimento <b>Douglas Araujo Gomes</b>
-            </span>
+          <footer className="app-footer">
+            <Church size={18} />
+            <b>Capela Nossa Senhora Aparecida</b>
+            <span>Bairro União · Palotina</span>
           </footer>
         </main>
       </div>
