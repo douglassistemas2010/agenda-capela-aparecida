@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Capela Nossa Senhora Aparecida",
-  "short_name": "Agenda Capela",
+  "name": "Fiel Dizimista · Capela Nossa Senhora Aparecida",
+  "short_name": "Fiel Dizimista",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
@@ -21,5 +21,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "App da Capela Nossa Senhora Aparecida, Bairro União, Palotina."
 }
