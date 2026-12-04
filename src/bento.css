@@ -2768,3 +2768,18 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .app .wk-card { display: flex; flex-direction: column; align-items: stretch; }
 .app .wk-card .wk-time { align-self: flex-start; margin-top: auto; }
 .app .wk-card .wk-top { margin-bottom: 10px; }
+/* Copiar chave Pix: chama atenção até o fiel copiar */
+.give-copy { position: relative; overflow: hidden; isolation: isolate; }
+.give-copy.attention::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, #ffffffaa 48%, transparent 66%); transform: translateX(-130%); }
+@media (prefers-reduced-motion: no-preference) {
+  .give-copy.attention { animation: copy-call 2.4s 0.9s ease-in-out infinite; }
+  .give-copy.attention::before { animation: tithe-shine 2.4s 0.9s ease-in-out infinite; }
+  .give-copy.attention svg { animation: copy-wiggle 2.4s 0.9s ease-in-out infinite; }
+}
+@keyframes copy-call {
+  0%, 55%, 100% { transform: none; box-shadow: 0 10px 24px #f3dc9d40, 0 0 0 0 #f3dc9d99; }
+  10% { transform: scale(1.04); }
+  20% { transform: scale(0.99); }
+  30% { transform: scale(1.02); box-shadow: 0 10px 24px #f3dc9d40, 0 0 0 12px #f3dc9d00; }
+}
+@keyframes copy-wiggle { 0%, 40%, 100% { transform: none; } 10% { transform: rotate(-14deg); } 20% { transform: rotate(12deg); } 30% { transform: rotate(-6deg); } }

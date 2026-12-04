@@ -59,7 +59,7 @@ export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, cap
         <h3 className="give-h"><span className="give-n">1</span> Copie a chave Pix da capela</h3>
         <b className="give-key-text">{pixKey}</b>
         {pixName && <span>{pixName}</span>}
-        <button type="button" className={"give-copy" + (copied ? " done" : "")} onClick={copy}>
+        <button type="button" className={"give-copy" + (copied ? " done" : paid ? "" : " attention")} onClick={copy}>
           {copied ? <><Check size={20} /> Chave copiada</> : <><Copy size={20} /> Copiar chave Pix</>}
         </button>
       </section>
