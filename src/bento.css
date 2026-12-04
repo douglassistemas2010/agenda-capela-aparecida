@@ -2670,3 +2670,68 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .give-send .give-h { margin-bottom: 2px; }
 .give-wa { white-space: nowrap; }
 .give-send .give-link { justify-content: flex-start; text-align: left; }
+
+/* ===== Início do fiel v2 (04/12): blocos organizados ===== */
+.app .home2 { display: grid; gap: 26px; }
+.home2 > * { margin: 0 !important; min-width: 0; }
+.h2-title { margin: 0 2px 12px; font-size: 1.125rem; font-weight: 800; color: var(--bt-navy); letter-spacing: -0.01em; }
+.h2-hero { position: relative; overflow: hidden; padding: 22px 22px 20px; border-radius: 26px; color: #fff; background: radial-gradient(130% 120% at 100% 0%, #2a6fd0 0%, #0f2958 60%); box-shadow: 0 18px 40px #0f295833; }
+.h2-hero::after { content: ""; position: absolute; width: 180px; height: 180px; right: -60px; top: -70px; border-radius: 50%; background: #f3dc9d1c; }
+.h2-hero .h2-date { margin: 0; color: #c9d6ee; font-size: 0.875rem; }
+.h2-hero .h2-date::first-letter { text-transform: uppercase; }
+.app .h2-hero h1 { margin: 2px 0 12px; color: #fff; font-size: 1.875rem; font-weight: 800; letter-spacing: -0.02em; }
+.h2-verse { position: relative; z-index: 1; margin: 0; padding-top: 12px; border-top: 1px solid #ffffff22; color: #eaf0fb; font-size: 0.9375rem; line-height: 1.45; font-style: italic; text-wrap: pretty; }
+.h2-verse small { display: block; margin-top: 4px; color: var(--bt-gold); font-style: normal; font-weight: 700; font-size: 0.8125rem; }
+.home2 .wk { margin: 0; gap: 0; }
+.home2 .wk-more { margin-top: 4px; }
+.h2-tithe { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: #fff; box-shadow: var(--bt-shadow); }
+.h2-tithe-icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 16px; background: #fff3e6; color: #c2410c; }
+.h2-tithe.conferencia .h2-tithe-icon, .h2-tithe.pago .h2-tithe-icon { background: #dcfce7; color: #15803d; }
+.h2-tithe-text { display: grid; flex: 1; min-width: 0; }
+.h2-tithe-text b { color: var(--bt-navy); font-size: 1rem; }
+.h2-tithe-text small { color: #5b6478; font-size: 0.875rem; }
+.h2-tithe.aberto .h2-tithe-text small { color: #c2410c; font-weight: 650; }
+.h2-cta { flex-shrink: 0; min-height: 46px; padding: 0 20px; border: 0; border-radius: 14px; background: #16a34a; color: #fff; font-weight: 800; box-shadow: 0 8px 18px #16a34a44; }
+.h2-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.h2-quick button { display: grid; justify-items: center; gap: 8px; padding: 14px 6px 12px; border: 0; border-radius: 20px; background: #fff; color: var(--bt-ink); font-weight: 700; font-size: 0.875rem; box-shadow: var(--bt-shadow); }
+.h2-quick i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; }
+.h2-quick i.gold { background: var(--bt-gold-soft); color: var(--bt-gold-deep); }
+.h2-quick i.rose { background: #f3e8fb; color: #7a3fa0; }
+.h2-quick i.blue { background: var(--bt-blue-soft); color: var(--bt-royal); }
+.home2 .home-feed { margin: 0; }
+.home2 .faith-empty { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .home2 > * { animation: screen-in 0.5s var(--ease-out) backwards; }
+  .home2 > :nth-child(2) { animation-delay: 0.06s; } .home2 > :nth-child(3) { animation-delay: 0.12s; }
+  .home2 > :nth-child(4) { animation-delay: 0.18s; } .home2 > :nth-child(n + 5) { animation-delay: 0.24s; }
+  .h2-tithe.aberto .h2-cta { animation: cta-glow 2.4s 1s ease-in-out infinite; }
+  .h2-quick button:not(:disabled):active, .h2-cta:active { transform: scale(0.95); }
+  @media (hover: hover) { .h2-quick button:hover, .h2-tithe:hover { transform: translateY(-2px); box-shadow: var(--bt-shadow-lg); } .h2-tithe { transition: transform 0.25s var(--ease-out), box-shadow 0.25s; } }
+}
+@keyframes cta-glow { 0%, 100% { box-shadow: 0 8px 18px #16a34a44; } 50% { box-shadow: 0 0 0 7px #16a34a26, 0 8px 18px #16a34a44; } }
+@media (max-width: 360px) { .h2-quick button { font-size: 0.75rem; } .h2-cta { padding: 0 14px; } }
+/* Meu dízimo: dois botões principais (pedido do Douglas) */
+.h2-status { display: flex; align-items: center; gap: 8px; margin: -4px 2px 12px; color: #5b6478; font-size: 0.875rem; }
+.h2-status i { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
+.h2-status.aberto b { color: #c2410c; }
+.h2-status.conferencia, .h2-status.pago { color: #15803d; }
+.h2-main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.h2-main button { position: relative; overflow: hidden; display: grid; justify-items: start; align-content: start; gap: 4px; min-height: 132px; padding: 18px 16px; border: 0; border-radius: 24px; text-align: left; }
+.h2-main button i { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 14px; }
+.h2-main b { font-size: 1.0625rem; line-height: 1.2; text-wrap: balance; }
+.h2-main small { font-size: 0.8125rem; opacity: 0.8; }
+.h2-main .tithe { background: linear-gradient(150deg, #1c4f9c, #0f2958 75%); color: #fff; box-shadow: 0 14px 30px #0f295840; }
+.h2-main .tithe i { background: #ffffff1f; color: var(--bt-gold); }
+.h2-main .offer { background: linear-gradient(150deg, #f8e6b0, #e9c977); color: var(--bt-navy); box-shadow: 0 14px 30px #c9973e40; }
+.h2-main .offer i { background: #ffffff80; color: var(--bt-gold-deep); }
+.h2-main button::after { content: ""; position: absolute; width: 120px; height: 120px; right: -40px; bottom: -50px; border-radius: 50%; background: #ffffff14; }
+.h2-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.h2-links button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 8px; border: 0; border-radius: 16px; background: #fff; color: var(--bt-navy); font-weight: 700; font-size: 0.875rem; box-shadow: var(--bt-shadow); }
+.h2-links svg { flex-shrink: 0; color: var(--bt-royal); }
+@media (prefers-reduced-motion: no-preference) {
+  .h2-main .tithe { animation: tithe-glow 2.8s 1.2s ease-in-out infinite; }
+  .h2-main button:active, .h2-links button:active { transform: scale(0.96); }
+  @media (hover: hover) { .h2-main button:hover, .h2-links button:hover { transform: translateY(-3px); } }
+}
+@keyframes tithe-glow { 0%, 100% { box-shadow: 0 14px 30px #0f295840; } 50% { box-shadow: 0 0 0 6px #2a6fd033, 0 14px 30px #0f295840; } }
+@media (max-width: 340px) { .h2-main, .h2-links { grid-template-columns: 1fr; } .h2-main button { min-height: 0; } }

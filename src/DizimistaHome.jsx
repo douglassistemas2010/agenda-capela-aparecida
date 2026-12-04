@@ -21,9 +21,6 @@ import {
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
-import { WhatsAppIcon } from "./GiveFlow";
-import { saveContact } from "./contact";
-import { UserPlus } from "lucide-react";
 import WeekendCelebrations from "./WeekendCelebrations";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
@@ -85,91 +82,44 @@ export default function DizimistaHome({
     return days === 0 ? "hoje" : days === 1 ? "ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
   };
   return (
-    <div className="faith-home bento-home">
-      <section className="faith-welcome">
-        <p className="faith-kicker">{today}</p>
+    <div className="faith-home bento-home home2">
+      <section className="h2-hero">
+        <p className="h2-date">{today}</p>
         <h1>Olá, {name.trim().split(" ")[0]}</h1>
-        <p className="daily-msg">
+        <p className="h2-verse">
           “{messageOfDay()[0]}”
           <small>{messageOfDay()[1]}</small>
         </p>
       </section>
-      <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
+
       {claim}
-      {titheStatus === "aberto" && (
-        <button className="tithe-strip open" role="status" onClick={() => onContribute("Dízimo")}>
-          <span className="strip-dot" aria-hidden="true" />
-          <span className="strip-text">
-            <b>Devolução do dízimo de {month}</b>
-            <small>Ainda em aberto</small>
-          </span>
-          <span className="strip-go">Devolver</span>
-        </button>
-      )}
-      {titheStatus === "conferencia" && (
-        <div className="tithe-strip ok" role="status">
-          <CircleCheck size={18} />
-          <span className="strip-text">
-            <b>Devolução de {month} recebida</b>
-            <small>Deus abençoe. Obrigado!</small>
-          </span>
+
+      <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
+
+      <section className="h2-sec" aria-label="Meu dízimo">
+        <h2 className="h2-title">Meu dízimo</h2>
+        <p className={"h2-status " + (titheStatus || "")}>
+          {titheStatus === "conferencia" || titheStatus === "pago" ? <CircleCheck size={16} /> : <i aria-hidden="true" />}
+          Dízimo de {month}:{" "}
+          <b>{titheStatus === "aberto" ? "em aberto" : titheStatus === "conferencia" ? "recebido, em conferência" : titheStatus === "pago" ? "devolvido. Obrigado!" : "devolva por Pix"}</b>
+        </p>
+        <div className="h2-main">
+          <button className="tithe" onClick={() => onContribute("Dízimo")}>
+            <i><Heart size={24} /></i>
+            <b>Quero devolver o dízimo</b>
+            <small>via Pix</small>
+          </button>
+          <button className="offer" onClick={() => onContribute("Oferta")}>
+            <i><Gift size={24} /></i>
+            <b>Quero fazer oferta</b>
+            <small>via Pix</small>
+          </button>
         </div>
-      )}
-      {titheStatus === "pago" && (
-        <div className="tithe-strip ok" role="status">
-          <CircleCheck size={18} />
-          <span className="strip-text">
-            <b>Devolução de {month} recebida</b>
-            <small>Deus abençoe. Obrigado!</small>
-          </span>
+        <div className="h2-links">
+          <button onClick={() => onContribute("Contribuição")}><HandHeart size={18} /> Outra contribuição</button>
+          <button onClick={onHistory}><Receipt size={18} /> Meu histórico</button>
         </div>
-      )}
-      <div className="bento">
-        <section className="pay-actions" aria-label="Devolução e ofertas via Pix">
-          <button className="pay-btn tithe pulse" onClick={() => onContribute("Dízimo")}>
-            <Heart size={26} />
-            <span>
-              <b>Devolver Dízimo</b>
-              <small>via Pix</small>
-            </span>
-          </button>
-          <button className="pay-btn offer" onClick={() => onContribute("Oferta")}>
-            <Gift size={26} />
-            <span>
-              <b>Fazer Oferta</b>
-              <small>via Pix</small>
-            </span>
-          </button>
-          <button className="pay-link" onClick={() => onContribute("Contribuição")}>
-            <HandHeart size={18} /> Outra contribuição
-          </button>
-          {capelaWa && (
-            <a
-              className="wa-talk"
-              href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(`Olá! Sou ${name.trim().split(" ")[0]}, dizimista da Capela.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <WhatsAppIcon size={20} /> Falar com a capela no WhatsApp
-            </a>
-          )}
-          {capelaWa && (
-            <button type="button" className="give-link" onClick={() => saveContact(capelaWa)}>
-              <UserPlus size={17} /> Salvar contato da capela no celular
-            </button>
-          )}
-        </section>
-        <button className="history-tile" onClick={onHistory}>
-          <i className="bento-icon blue">
-            <Receipt size={20} />
-          </i>
-          <span>
-            <b>Meu histórico</b>
-            <small>Dízimos, ofertas e contribuições</small>
-          </span>
-          <ChevronRight size={20} />
-        </button>
-      </div>
+      </section>
 
       {push === "unsupported" && (
         <section className="push-card">
@@ -193,9 +143,7 @@ export default function DizimistaHome({
         </p>
       )}
       <section className="home-feed" aria-label="Mural da capela">
-        <div className="faith-section-title">
-          <h2>Mural da capela</h2>
-        </div>
+        <h2 className="h2-title">Mural da capela</h2>
         {present.length > 2 && (
           <div className="feed-filters" role="tablist" style={{ "--n": present.length }}>
             {present.map((f) => {

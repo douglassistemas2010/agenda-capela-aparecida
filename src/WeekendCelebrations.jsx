@@ -16,9 +16,9 @@ export default function WeekendCelebrations({ celebrations = [], loading }) {
     .slice(0, 6);
   return (
     <section className="wk" aria-label="Celebrações do fim de semana">
-      <p className="wk-kicker">
+      <h2 className="h2-title">
         {items.some((e) => e.when === "agora" || e.when === "hoje") ? "Hoje e neste fim de semana" : "Neste fim de semana"}
-      </p>
+      </h2>
       {items.length ? (
         <div className={"wk-cards n" + Math.min(items.length, 3)}>
           {items.map((e, i) => {
