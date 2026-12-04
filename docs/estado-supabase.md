@@ -189,3 +189,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Migração **020** (foto/emoji) e **021** (campo corrigido pela equipe não é sobrescrito pelo PDF: parishioners.manual_fields) aplicadas e conferidas no banco real com OK do Douglas; cópia antes em dados-privados/backups.
 - Os 4 lançamentos fictícios (R$ 800,00) foram apagados com OK do Douglas; exclusões no audit_log. Banco com 0 lançamentos e 170 dizimistas.
 - Coleta sem nome voltou, discreta, no menu "..." do Financeiro (Adm e Pastoral): Oferta em dinheiro, 100% da capela. Excluir: só Administrador.
+
+## Ícone, Pix do fiel e movimento — 04/12/2026
+
+- Ícone B (capela branca com cruz dourada) escolhido pelo Douglas: public/icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png. Nome sob o ícone ainda "Agenda Capela" (manifest short_name): aguardando decisão dele.
+- Devolver e ofertar (src/GiveFlow.jsx, só Dizimista): tipo com seletor deslizante, chave com "Copiar" animado, QR opcional, 3 passos, "Enviar comprovante" pelo WhatsApp da capela, "Enviar pelo app" (folha inferior; Pix pendente para a equipe conferir) e "Salvar contato" (cartão .vcf "Dizimo Capela Nossa Senhora Aparecida", src/contact.js). Botões de WhatsApp e contato só aparecem com o número cadastrado em Financeiro > Pix e WhatsApp.
+- Movimento: entrada das telas, toque que afunda, elevação ao passar o mouse, janelas que sobem, aviso que surge. Tudo desligado para quem pede "reduzir movimento". Entradas usam fill "backwards" para não prender janelas fixas dentro da tela.

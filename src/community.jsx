@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { fetchAll } from "./fetch-all";
+import GiveFlow from "./GiveFlow";
 import { DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
@@ -152,6 +153,7 @@ export default function Community({
   }
   useEffect(() => {
     if (demo) {
+      setSettings({ pix_key: "uniao.mitra@hotmail.com", pix_name: "Capela Nossa Senhora Ap.", pix_city: "Palotina", whatsapp: "5544900000000" });
       setPeople([
         {
           id: "1",
@@ -330,6 +332,28 @@ export default function Community({
     } finally {
       setBusy(false);
     }
+  }
+  // Comprovante enviado pelo fiel no app: sempre Pix, entra para a equipe conferir.
+  async function sendProof({ kind, amount, competence, file }) {
+    if (!guard()) return false;
+    if (!(amount > 0)) return notify("Digite o valor."), false;
+    if (!file) return notify("Escolha a foto ou o PDF do comprovante."), false;
+    if (file.size > 10 * 1024 * 1024) return notify("O comprovante deve ter até 10 MB."), false;
+    if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type)) return notify("Envie foto (JPG ou PNG) ou PDF."), false;
+    const id = crypto.randomUUID();
+    const proof_path = `${session.user.id}/${id}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`;
+    const up = await db.storage.from("receipts").upload(proof_path, file, { contentType: file.type });
+    if (up.error) return notify(up.error.message), false;
+    const { error } = await db.from("contributions").insert({
+      id, kind, amount, paid_on: dateKey(new Date()), competence, parishioner_id: null,
+      user_id: session.user.id, proof_path, method: "Pix", status: "Pendente",
+    });
+    if (error) {
+      await db.storage.from("receipts").remove([proof_path]);
+      return notify(error.message), false;
+    }
+    load();
+    return true;
   }
   async function confirm(p) {
     if (!confirmPayments)
@@ -724,152 +748,19 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
         </>
       )}
       {section === "Contribuir" && (
-        <div className="community-grid">
-          <section className="white-card">
-            <span className="eyebrow">DEVOLUÇÃO E OFERTAS VIA PIX</span>
-            <h2>O que você deseja fazer?</h2>
-            <div className="give-kinds" role="radiogroup" aria-label="Tipo de contribuição">
-              {KINDS.map((k) => (
-                <button
-                  role="radio"
-                  aria-checked={giving === k}
-                  className={giving === k ? "selected" : ""}
-                  onClick={() => setGiving(k)}
-                  key={k}
-                >
-                  {giving === k ? <Check size={20} /> : <Heart size={20} />} {k === "Dízimo" ? "Devolver dízimo" : k}
-                </button>
-              ))}
-            </div>
-            <ol className="give-steps">
-              <li>
-                <span className="step-n">1</span>
-                <div>
-                  <b>Copie a chave Pix da capela</b>
-                  <span className="pix-email">{pixKey}</span>
-                  <button
-                    className="return-btn big pulse-green"
-                    onClick={() => copy(pixKey, "Chave Pix copiada! Agora abra o app do seu banco.")}
-                  >
-                    <Copy size={20} /> Copiar chave Pix
-                  </button>
-                </div>
-              </li>
-              <li>
-                <span className="step-n">2</span>
-                <div>
-                  <b>Faça o Pix no app do seu banco</b>
-                  <span>
-                    Toque em Pix e escolha a opção de chave. Cole a chave e
-                    digite o valor {giving === "Dízimo" ? "da sua devolução do dízimo" : giving === "Oferta" ? "da sua oferta" : "da sua contribuição"}.
-                  </span>
-                </div>
-              </li>
-              <li>
-                <span className="step-n">3</span>
-                <div>
-                  <b>Envie o comprovante</b>
-                  <span>
-                    {capelaWa
-                      ? "Mande a foto do comprovante no WhatsApp da capela ou envie pelo app."
-                      : "Assim ele aparece no seu histórico."}
-                  </span>
-                  {capelaWa && (
-                    <a
-                      className="return-btn big wa-btn"
-                      href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(
-                        `Olá! Sou ${String(profile?.name || "").trim() || "dizimista"}. Segue o comprovante do Pix da minha ${
-                          giving === "Dízimo" ? "devolução do dízimo" : giving.toLowerCase()
-                        } de ${monthLabel(monthNow)}.`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <MessageCircle size={20} /> Enviar pelo WhatsApp da capela
-                    </a>
-                  )}
-                  <button
-                    className="secondary full big"
-                    onClick={() => {
-                      setFile(null);
-                      setForm("contribution");
-                    }}
-                  >
-                    <Upload size={20} /> {capelaWa ? "Enviar pelo app" : "Enviar comprovante"}
-                  </button>
-                </div>
-              </li>
-            </ol>
-            {qr && (
-              <Disclosure className="qr-more" summary="Prefere QR Code ou Pix copia e cola?">
-                <label>
-                  Valor
-                  <MoneyInput value={amount} onChange={setAmount} />
-                </label>
-                <div className="qr">
-                  <img src={qr} alt="QR Code Pix da comunidade" />
-                  <p>{settings.pix_name}</p>
-                  <small>Confira o destinatário no app do seu banco.</small>
-                  <button
-                    className="secondary full"
-                    onClick={() => copy(pix, "Código Pix copiado.")}
-                  >
-                    <Copy size={16} /> Copiar Pix copia e cola
-                  </button>
-                </div>
-              </Disclosure>
-            )}
-            <small className="muted">
-              A equipe confere o comprovante e confirma no seu histórico.
-            </small>
-          </section>
-          {profile?.role === "dizimista" ? (
-          <section className="white-card">
-            <h3>Seu histórico</h3>
-            <p className="muted">
-              Veja todos os seus dízimos, ofertas e contribuições, com a
-              situação de cada um.
-            </p>
-            <button
-              className="secondary full"
-              onClick={() => setSection("Meu histórico")}
-            >
-              <FileCheck size={16} /> Abrir meu histórico
-            </button>
-          </section>
-          ) : (
-          <section className="white-card">
-            <h3>Minhas contribuições</h3>
-            {demo ? (
-              <p className="muted">
-                Entre com sua conta para acompanhar seus pagamentos.
-              </p>
-            ) : (
-              payments
-                .filter(
-                  (p) =>
-                    (profile?.role === "dizimista" && !readOnly) ||
-                    p.user_id === session.user.id,
-                )
-                .sort((a, b) => b.paid_on.localeCompare(a.paid_on))
-                .map((p) => <Payment key={p.id} p={p} proof={proof} />)
-            )}
-            {!demo &&
-              !payments.some(
-                (p) =>
-                  (profile?.role === "dizimista" && !readOnly) ||
-                  p.user_id === session.user.id,
-              ) && (
-              <p className="muted">Seus registros aparecerão aqui.</p>
-            )}
-            {admin && (
-              <button className="secondary full" onClick={() => setForm("pix")}>
-                <Settings size={16} /> Configurar Pix da comunidade
-              </button>
-            )}
-          </section>
-          )}
-        </div>
+        <GiveFlow
+          initialKind={initialKind}
+          pixKey={pixKey}
+          pixName={settings?.pix_name}
+          qr={qr}
+          pix={pix}
+          amount={amount}
+          setAmount={setAmount}
+          capelaWa={capelaWa}
+          name={profile?.name}
+          notify={notify}
+          onSend={sendProof}
+        />
       )}
       {section === "Meu histórico" && (
         <section className="white-card">

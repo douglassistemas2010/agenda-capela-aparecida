@@ -496,6 +496,7 @@ function App() {
       );
       setNotices(demoNotices);
       setTitheStatus("aberto");
+      setCapelaWa("5544900000000");
       return;
     }
     if (!db || !profile?.approved) return;

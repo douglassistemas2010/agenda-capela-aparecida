@@ -21,6 +21,9 @@ import {
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
+import { WhatsAppIcon } from "./GiveFlow";
+import { saveContact } from "./contact";
+import { UserPlus } from "lucide-react";
 import WeekendCelebrations from "./WeekendCelebrations";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
@@ -147,8 +150,13 @@ export default function DizimistaHome({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MessageCircle size={20} /> Falar com a capela no WhatsApp
+              <WhatsAppIcon size={20} /> Falar com a capela no WhatsApp
             </a>
+          )}
+          {capelaWa && (
+            <button type="button" className="give-link" onClick={() => saveContact(capelaWa)}>
+              <UserPlus size={17} /> Salvar contato da capela no celular
+            </button>
           )}
         </section>
         <button className="history-tile" onClick={onHistory}>
