@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BookOpen, CalendarDays, ChevronDown, Church } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, Church, Clock } from "lucide-react";
 import { parseDay } from "./domain";
 import { kindLabel, weekendCelebrations, CELEBRATION_KINDS } from "./weekend";
 
@@ -26,13 +26,14 @@ export default function WeekendCelebrations({ celebrations = [], loading }) {
             const I = mass ? Church : BookOpen;
             return (
               <article key={e.id} className={"wk-card " + (mass ? "mass" : "word") + (e.when === "agora" ? " now" : "")} style={{ "--i": i }}>
-                <span className="wk-top">
-                  <b>{cap(fmt(e.date, { weekday: "long" }).split("-")[0])}</b>
-                  <span>{fmt(e.date, { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ")}</span>
-                </span>
-                <span className="wk-time">{e.start_time.slice(0, 5)}</span>
-                <span className="wk-kind"><I size={17} /> {kindLabel(e.type)}</span>
-                {e.when && <span className="wk-when">{e.when === "agora" ? <><i /> Acontecendo agora</> : cap(e.when)}</span>}
+                <I className="wk-mark" aria-hidden="true" />
+                <div className="wk-head">
+                  <span className="wk-icon"><I size={26} /></span>
+                  {e.when && <span className="wk-when">{e.when === "agora" ? <><i /> Agora</> : cap(e.when)}</span>}
+                </div>
+                <b className="wk-kind">{kindLabel(e.type)}</b>
+                <span className="wk-top">{cap(fmt(e.date, { weekday: "long" }).split("-")[0])}, {fmt(e.date, { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ")}</span>
+                <span className="wk-time"><Clock size={15} /> {e.start_time.slice(0, 5)}</span>
                 {e.title && e.title !== e.type && e.title !== kindLabel(e.type) && <small className="wk-title">{e.title}</small>}
               </article>
             );

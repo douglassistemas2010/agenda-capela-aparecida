@@ -105,7 +105,8 @@ export default function DizimistaHome({
         </p>
         <div className="h2-main">
           <button className="tithe" onClick={() => onContribute("Dízimo")}>
-            <i><Heart size={24} /></i>
+            <span className="h2-ring" aria-hidden="true" />
+            <i className="h2-heart"><Heart size={24} fill="currentColor" /></i>
             <b>Quero devolver o dízimo</b>
             <small>via Pix</small>
           </button>
