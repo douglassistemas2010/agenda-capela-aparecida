@@ -1195,13 +1195,13 @@ const EMPTY_HISTORY = {
     cta: "Devolver o dízimo",
   },
   Oferta: {
-    title: "Nenhuma oferta por aqui",
+    title: "Nenhuma oferta realizada via Pix",
     text: "Sua oferta ajuda a manter nossa capela viva e acolhedora. Que tal fazer a primeira?",
     give: "Oferta",
     cta: "Fazer uma oferta",
   },
   Contribuição: {
-    title: "Nenhuma contribuição ainda",
+    title: "Nenhuma contribuição realizada via Pix",
     text: "As contribuições ajudam nas festas, reformas e ações da nossa comunidade.",
     give: "Contribuição",
     cta: "Contribuir agora",
