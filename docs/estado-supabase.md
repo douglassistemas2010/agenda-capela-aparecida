@@ -198,3 +198,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 
 - 04/12 (tarde): QR Code e "Enviar pelo app" removidos da tela do fiel (pedido do Douglas: o fiel paga no próprio celular; comprovante vai só pelo WhatsApp da capela). Fluxo: 1 copiar chave, 2 pagar no banco, 3 Enviar no WhatsApp (ou Compartilhar comprovante no app do banco) + Salvar contato.
 - WhatsApp da capela em produção: número de SIMULAÇÃO informado pelo Douglas em 04/12 (não é o oficial). Trocar pelo número oficial antes de divulgar aos fiéis (Financeiro > ... > Pix e WhatsApp).
+
+## Entrada do fiel sem e-mail — publicada 06/12/2026
+
+- Aprovada pelo Douglas em 05/12 (prévia das 5 telas); código no commit c7dc7de. Publicação autorizada por ele em 06/12.
+- Cópia antes: dados-privados/backups/banco-2026-12-06T11-59-56-086Z.json.
+- Migração **023** aplicada e conferida no banco real: tabelas fiel_access (PIN com hash), fiel_attempts e membership_requests ("Quero ser dizimista"); funções fiel_* só para service_role; anon não lê PIN nem chama as funções internas; fiel_access_status e fiel_reset_pin só para Adm/Pastoral.
+- Edge Function **fiel-acesso** publicada (verify_jwt = false; a função confere tudo no banco). Teste real sem efeito: envelope + nascimento certo = ok; nascimento errado = nao_confere; entrar sem PIN = sem_pin. A tentativa errada do teste foi apagada; nenhuma conta nem PIN criados.
+- Site publicado (bundle index-CIs86aZE.js) junto com o commit c0944ab.
+- Diferença em relação à prévia: o código de 6 dígitos para os 30 sem nascimento NÃO foi programado. Hoje o fiel sem nascimento vê "Fale com a equipe da capela para completar"; a equipe preenche a data na ficha e ele entra normalmente. Aguardando o Douglas dizer se basta assim.
