@@ -763,6 +763,18 @@ export default function Community({
                 }}
               />
             )}
+          {!demo &&
+            myPayments.some(
+              (p) => historyKind === "Todos" || p.kind === historyKind,
+            ) && (
+              <MonthlyHistory
+                payments={myPayments.filter(
+                  (p) => historyKind === "Todos" || p.kind === historyKind,
+                )}
+                year={year}
+                kind={historyKind}
+              />
+            )}
         </section>
       )}
       {quickPerson && finance && (
@@ -1177,6 +1189,35 @@ function HistoryItem({ p, proof }) {
           {ok ? "Confirmado" : cancelled ? "Cancelado" : "Em conferência"}
         </span>
       </div>
+    </div>
+  );
+}
+
+// Por mês (minimalista): janeiro até o mês atual, do mais recente ao mais antigo.
+// Mês = referência (competência) ou data do pagamento; só valores confirmados.
+const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+function MonthlyHistory({ payments, year, kind }) {
+  const sums = Array(12).fill(0);
+  for (const p of payments) {
+    if (p.status !== "Confirmado") continue;
+    const [y, m] = (p.competence || p.paid_on).split("-");
+    if (Number(y) === year) sums[Number(m) - 1] += Number(p.amount);
+  }
+  const last = year === new Date().getFullYear() ? new Date().getMonth() : 11;
+  const months = sums.slice(0, last + 1).map((v, i) => ({ i, v })).reverse();
+  const max = Math.max(1, ...sums);
+  return (
+    <div className={"mh-months " + (kind === "Todos" ? "k-dizimo" : kindClass(kind))}>
+      <span className="mh-months-title">Por mês · {year}</span>
+      {months.map(({ i, v }) => (
+        <div key={i} className={"mh-month" + (v ? "" : " zero")}>
+          <span className="mh-month-name">{MONTH_SHORT[i]}</span>
+          <span className="mh-month-bar">
+            <i style={{ width: v ? Math.max(4, (v / max) * 100) + "%" : 0 }} />
+          </span>
+          <b>{v ? money(v) : "—"}</b>
+        </div>
+      ))}
     </div>
   );
 }

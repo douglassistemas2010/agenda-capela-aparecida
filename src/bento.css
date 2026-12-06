@@ -2917,3 +2917,27 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .mh-list .mh-item:nth-child(n + 4) { animation-delay: 0.12s; }
 }
 @keyframes mh-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Meu histórico: por mês, minimalista (05/12/2026) */
+.mh-months {
+  display: grid; gap: 2px; padding: 14px 14px 10px;
+  border-radius: 16px; background: #f7f8fb; border: 1px solid var(--bt-line);
+}
+.mh-months-title {
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--bt-muted); margin-bottom: 6px;
+}
+.mh-month {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 6px 0; border-bottom: 1px solid #eceff5;
+}
+.mh-month:last-child { border-bottom: 0; }
+.mh-month-name { font-size: 0.875rem; font-weight: 600; color: var(--bt-navy); text-transform: capitalize; }
+.mh-month-bar { height: 6px; border-radius: 999px; background: #e9edf4; overflow: hidden; }
+.mh-month-bar i { display: block; height: 100%; border-radius: inherit; background: var(--k); }
+.mh-month b { font-size: 0.875rem; color: var(--bt-navy); white-space: nowrap; min-width: 72px; text-align: right; }
+.mh-month.zero .mh-month-name, .mh-month.zero b { color: #b3bacb; font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+  .mh-month-bar i { animation: mh-grow 0.6s var(--ease-out, ease-out) both; transform-origin: left; }
+}
+@keyframes mh-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
