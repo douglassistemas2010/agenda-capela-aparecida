@@ -3166,3 +3166,26 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .fe-saved-list b { font-size: 1.0625rem; color: var(--bt-navy); overflow-wrap: anywhere; }
 .fe-saved .fe-primary { width: 100%; animation: fe-pop 0.5s 0.55s both; }
 @media (prefers-reduced-motion: reduce) { .fe-saved-check, .fe-saved h1, .fe-saved .fe-sub, .fe-saved-list, .fe-saved .fe-primary { animation: none; } }
+
+/* Painel: Cuidar de perto — lista completa e mensagens (06/12/2026) */
+.dh-care { display: grid; gap: 12px; width: min(640px, 100%); max-height: min(86vh, 900px); overflow-y: auto; }
+.dh-care-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dh-care-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.dh-care-msgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dh-care-msgs button { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--bt-line); background: #fff; color: var(--bt-ink); text-align: left; cursor: pointer; }
+.dh-care-msgs button small { color: #5b6478; font-size: 0.75rem; }
+.dh-care-msgs button.selected { border-color: var(--bt-royal); background: var(--bt-blue-soft); color: var(--bt-royal); }
+.dh-care-text { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: #f6f8fc; white-space: pre-wrap; line-height: 1.5; font-size: 0.875rem; }
+.dh-care-link { display: inline-flex; align-items: center; gap: 6px; color: var(--bt-royal); font-weight: 600; font-size: 0.875rem; text-decoration: none; }
+.dh-care-link:hover { text-decoration: underline; }
+.dh-care-list { list-style: none; margin: 0; padding: 0; }
+.dh-care-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; border-bottom: 1px solid #f0f2f7; }
+.dh-care-list li > span { display: grid; min-width: 0; }
+.dh-care-list li b { font-weight: 600; overflow-wrap: anywhere; }
+.dh-care-list li small { color: #5b6478; font-size: 0.75rem; }
+.dh-care-wa, .dh-care-copy { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 38px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 0.8125rem; text-decoration: none; border: 0; cursor: pointer; }
+.dh-care-wa { background: #dcfce7; color: #166534; }
+.dh-care-copy { background: #f1f3f8; color: #4b5873; }
+@media (max-width: 520px) { .dh-care-msgs { grid-template-columns: 1fr 1fr 1fr; } .dh-care-msgs button { padding: 8px; } }
+
+.dh-care .nowrap { white-space: nowrap; }

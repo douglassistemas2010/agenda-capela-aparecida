@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Banknote, Cake, CalendarDays, ChevronRight, FileCheck, HandCoins, HeartHandshake, Lock, MessageCircle, QrCode, Smartphone } from "lucide-react";
+import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Lock, MessageCircle, QrCode, Smartphone, X } from "lucide-react";
+import { CARE_MESSAGES, careMessage, firstName } from "./care-messages";
+import { Disclosure } from "./ui";
 import { fetchAll } from "./fetch-all";
 import { dateKey } from "./domain";
 import { monthLabel, waLink } from "./whatsapp";
@@ -42,6 +44,15 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
   const [data, setData] = useState(null);
   const [hover, setHover] = useState(null);
   const [table, setTable] = useState(false);
+  // Cuidar de perto: mensagem escolhida (fica salva neste aparelho) e lista completa.
+  const [careId, setCareId] = useState(() => {
+    try { return localStorage.getItem("capela-msg-cuidado") || "gratidao"; } catch { return "gratidao"; }
+  });
+  const [careOpen, setCareOpen] = useState(false);
+  const pickCare = (id) => {
+    setCareId(id);
+    try { localStorage.setItem("capela-msg-cuidado", id); } catch {}
+  };
   const today = dateKey(new Date());
   useEffect(() => {
     if (demo || !db) return setData(demoData());
@@ -102,6 +113,15 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
       </li>
     );
   };
+
+  const msg = careMessage(careId);
+  const careText = (x) => msg.text(firstName(x.p.name));
+  const monthsAgo = (iso) => Math.max(0, Math.floor((new Date(today) - new Date(iso)) / (30.44 * 86400000)));
+  const copyCare = (x) =>
+    navigator.clipboard?.writeText(careText(x)).then(
+      () => notify?.(`Mensagem para ${firstName(x.p.name)} copiada.`),
+      () => notify?.("Não foi possível copiar neste aparelho."),
+    );
 
   return (
     <div className="dh">
@@ -205,8 +225,12 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
         <section className="white-card">
           <h2><HeartHandshake size={19} /> Cuidar de perto</h2>
           <p className="muted">{d.care.length ? `${plural(d.care.length, "ativo está", "ativos estão")} há mais de 2 meses sem devolver.` : "Todos os ativos devolveram nos últimos 2 meses."}</p>
-          <ul>{d.care.slice(0, 5).map((x) => person(x, `última em ${x.last.split("-").reverse().join("/")}`, `Olá, ${x.p.name.split(" ")[0]}! Aqui é da Capela Nossa Senhora Aparecida. Sentimos sua falta e queremos saber como você está. Conte conosco! 🙏`))}</ul>
-          {d.care.length > 5 && <small className="muted">e mais {d.care.length - 5}</small>}
+          <ul>{d.care.slice(0, 5).map((x) => person(x, `última em ${x.last.split("-").reverse().join("/")}`, careText(x)))}</ul>
+          {d.care.length > 0 && (
+            <button className="text-button" onClick={() => setCareOpen(true)}>
+              {d.care.length > 5 ? `Ver todos os ${d.care.length}` : "Abrir lista e mensagens"} <ChevronRight size={16} />
+            </button>
+          )}
         </section>
         <section className="white-card">
           <h2><Cake size={19} /> Aniversários da semana</h2>
@@ -221,6 +245,48 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
           <button className="text-button" onClick={() => onNavigate("Agenda")}>Abrir agenda <ChevronRight size={16} /></button>
         </section>
       </div>
+      {careOpen && (
+        <div className="modal-backdrop" onClick={() => setCareOpen(false)}>
+          <section className="modal dh-care" role="dialog" aria-modal="true" aria-label="Cuidar de perto" onClick={(e) => e.stopPropagation()}>
+            <div className="dh-care-head">
+              <h2><HeartHandshake size={20} /> Cuidar de perto</h2>
+              <button className="icon-btn" aria-label="Fechar" onClick={() => setCareOpen(false)}><X size={20} /></button>
+            </div>
+            <p className="muted">
+              {plural(d.care.length, "ativo está", "ativos estão")} há mais de 2 meses sem devolver. Escolha a mensagem e toque no WhatsApp de cada um: abre com o texto pronto, nada é enviado sozinho.
+            </p>
+            <div className="dh-care-msgs" role="radiogroup" aria-label="Mensagem">
+              {CARE_MESSAGES.map((m) => (
+                <button key={m.id} role="radio" aria-checked={careId === m.id} className={careId === m.id ? "selected" : ""} onClick={() => pickCare(m.id)}>
+                  <b>{m.title}</b><small>{m.verse}</small>
+                </button>
+              ))}
+            </div>
+            <Disclosure className="dh-care-preview" summary="Ver a mensagem">
+              <p className="dh-care-text">{msg.text("[nome]")}</p>
+            </Disclosure>
+            <a className="dh-care-link" href={msg.url} target="_blank" rel="noopener noreferrer"><BookOpenText size={16} /> {msg.source}</a>
+            <ul className="dh-care-list">
+              {d.care.map((x) => {
+                const link = x.cel && waLink(x.cel, careText(x));
+                return (
+                  <li key={x.p.id}>
+                    <span>
+                      <b>{x.p.name}</b>
+                      <small>{x.p.external_code ? `Nº ${x.p.external_code} · ` : ""}última em {x.last.split("-").reverse().join("/")} · <span className="nowrap">há {monthsAgo(x.last)} {monthsAgo(x.last) === 1 ? "mês" : "meses"}</span></small>
+                    </span>
+                    {link ? (
+                      <a className="dh-care-wa" href={link} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp para ${x.p.name}`}><MessageCircle size={17} /> WhatsApp</a>
+                    ) : (
+                      <button className="dh-care-copy" onClick={() => copyCare(x)} data-tip="Sem celular: copie e envie de outro jeito"><Copy size={16} /> Copiar</button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
