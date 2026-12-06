@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Heart,
   Receipt,
@@ -18,10 +18,12 @@ import {
   BookOpenText,
   MessageCircle,
   UserRound,
+  ChevronDown,
 } from "lucide-react";
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
+import { freshNotices, MURAL_SEEN } from "./mural";
 import WeekendCelebrations from "./WeekendCelebrations";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
@@ -45,6 +47,9 @@ export function noticeGroup(category = "") {
   if (c.includes("celebra") || c.includes("missa")) return "Celebrações";
   return "Comunicados";
 }
+// Mural chamativo (06/12/2026): selo "NOVO" pulsando e aviso no topo.
+// Vira "visto" depois de 2 s com o mural na tela (src/mural.js).
+const SEEN = MURAL_SEEN;
 const groupIcon = {
   Comunicados: Megaphone,
   Avisos: Bell,
@@ -78,6 +83,26 @@ export default function DizimistaHome({
     month: "long",
   });
   const [open, setOpen] = useState({});
+  const [seenAt] = useState(() => {
+    try { return localStorage.getItem(SEEN) || ""; } catch { return ""; }
+  });
+  const fresh = freshNotices(notices, seenAt);
+  const freshIds = new Set(fresh.map((n) => n.id));
+  const feedRef = useRef(null);
+  useEffect(() => {
+    if (!fresh.length || !feedRef.current || typeof IntersectionObserver === "undefined") return;
+    let timer;
+    const io = new IntersectionObserver(([e]) => {
+      clearTimeout(timer);
+      if (e.isIntersecting) timer = setTimeout(() => { try { localStorage.setItem(SEEN, new Date().toISOString()); } catch {} }, 2000);
+    }, { threshold: 0.15 });
+    io.observe(feedRef.current);
+    return () => { io.disconnect(); clearTimeout(timer); };
+  }, [fresh.length]);
+  const toFeed = () => {
+    setFilter("Tudo");
+    feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const present = FEED_FILTERS.filter((f) => f === "Tudo" || notices.some((n) => noticeGroup(n.category) === f));
   const visibleNotices = notices.filter(
     (n) => filter === "Tudo" || noticeGroup(n.category) === filter,
@@ -105,6 +130,17 @@ export default function DizimistaHome({
       {onProfile && (
         <button type="button" className="h2-profile" onClick={onProfile}>
           <UserRound size={18} /> Meu perfil
+        </button>
+      )}
+
+      {fresh.length > 0 && (
+        <button type="button" className="h2-news" onClick={toFeed}>
+          <span className="h2-news-icon"><Megaphone size={22} /><i aria-hidden="true" /></span>
+          <span className="h2-news-text">
+            <b>{fresh.length === 1 ? "Novo no mural da capela" : `${fresh.length} novidades no mural da capela`}</b>
+            <small>{fresh[0].title}</small>
+          </span>
+          <ChevronDown size={20} />
         </button>
       )}
 
@@ -170,8 +206,11 @@ export default function DizimistaHome({
           notificações nas configurações do aparelho para recebê-los.
         </p>
       )}
-      <section className="home-feed" aria-label="Mural da capela">
-        <h2 className="h2-title">Mural da capela</h2>
+      <section className="home-feed" aria-label="Mural da capela" ref={feedRef}>
+        <h2 className="h2-title">
+          Mural da capela
+          {fresh.length > 0 && <span className="feed-count">{fresh.length === 1 ? "1 novo" : `${fresh.length} novos`}</span>}
+        </h2>
         {present.length > 2 && (
           <div className="feed-filters" role="tablist" style={{ "--n": present.length }}>
             {present.map((f) => {
@@ -189,11 +228,12 @@ export default function DizimistaHome({
           const g = noticeGroup(n.category);
           const I = groupIcon[g];
           return (
-            <article className={"feed-notice " + g.toLowerCase()} key={n.id}>
+            <article className={"feed-notice " + g.toLowerCase() + (freshIds.has(n.id) ? " fresh" : "")} key={n.id}>
               <header>
                 <span className="feed-tag">
                   <I size={13} /> {n.category || g}
                 </span>
+                {freshIds.has(n.id) && <span className="feed-new">NOVO</span>}
                 <small>{when(n.created_at)}</small>
               </header>
               <h3>{n.title}</h3>

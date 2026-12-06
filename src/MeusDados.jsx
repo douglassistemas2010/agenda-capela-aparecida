@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Pencil, ThumbsUp } from "lucide-react";
-import { BirthFields } from "./FielEntrada";
+import { ArrowLeft, Check, KeyRound, MessageCircle, Pencil, ThumbsUp } from "lucide-react";
+import { BirthFields, openHelp, PinPad } from "./FielEntrada";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { digits, isoDate, joinAddress, maskPhone, splitAddress } from "./fiel-entrada";
 
@@ -225,8 +225,44 @@ function Wizard({ db, notify, onClose, onSaved, preview }) {
   );
 }
 
+function ChangePin({ db, notify, preview, onClose }) {
+  const [pin, setPin] = useState("");
+  const [pin1, setPin1] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (pin.length !== 4) return;
+    if (!pin1) { setPin1(pin); setPin(""); setMsg(""); return; }
+    if (pin !== pin1) { setMsg("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); return; }
+    (async () => {
+      setBusy(true);
+      // Simulação ("Ver como Dizimista"): troca a senha do cadastro de teste nº 9999 (migração 028).
+      const { data, error } = await db.rpc(preview ? "test_pin_change" : "my_pin_change", { p_pin: pin });
+      setBusy(false);
+      if (error || data?.status !== "ok") { setMsg("Não conseguimos trocar agora. Verifique a internet e tente de novo."); setPin(""); setPin1(""); return; }
+      notify("Senha alterada! Use a senha nova na próxima vez que entrar.");
+      onClose();
+    })();
+  }, [pin]);
+  return (
+    <div className="fe">
+      <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
+      <h1>{pin1 ? "Digite a senha nova de novo" : "Escolha sua senha nova"}</h1>
+      <p className="fe-sub">{pin1 ? "Só para confirmar que ficou certinho." : "4 números fáceis de lembrar. Vale também para quem usa o mesmo número de dizimista em outro celular."}</p>
+      <PinPad value={pin} onChange={setPin} error={!!msg} />
+      {msg && <p className="fe-msg" role="alert">{msg}</p>}
+      {busy && <p className="fe-hint">Salvando…</p>}
+    </div>
+  );
+}
+
 function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
   const api = useMemo(() => profileApi(db, preview), [db, preview]);
+  const [changing, setChanging] = useState(false);
+  const [wa, setWa] = useState(null);
+  useEffect(() => {
+    db?.rpc("capela_whatsapp").then(({ data }) => setWa(data || null));
+  }, [db]);
   const [p, setP] = useState(null);
   const [f, setF] = useState(EMPTY);
   const [birth, setBirth] = useState({ d: "", m: "", y: "" });
@@ -266,15 +302,19 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
   if (saved)
     return <Saved name={p?.name?.trim().split(/\s+/)[0]} v={f} onClose={onClose} onEdit={() => setSaved(false)} />;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  if (changing) return <ChangePin db={db} notify={notify} preview={preview} onClose={() => setChanging(false)} />;
   return (
     <form className="fe" onSubmit={save}>
       <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
       <h1>Meu perfil</h1>
       {preview && (
-        <p className="fe-sim">Simulação: o que você salvar aqui grava de verdade no cadastro de teste (envelope {TEST_ENVELOPE}).</p>
+        <p className="fe-sim">Simulação: o que você salvar aqui grava de verdade no cadastro de teste (dizimista nº {TEST_ENVELOPE}).</p>
       )}
       {missing && <p className="fe-msg" role="alert">Não encontramos o seu cadastro. Fale com a equipe da capela.</p>}
       {p && <p className="fe-sub"><b>{p.name}</b>{p.number ? " · nº " + p.number : ""}</p>}
+      <button type="button" className="fe-pin-btn" onClick={() => setChanging(true)}>
+        <span><KeyRound size={20} /></span><b>Alterar minha senha</b><small>4 números</small>
+      </button>
       <p className="fe-sub">Atualize seus dados quando quiser. A equipe da capela vê a alteração no seu cadastro, com a data e a hora.</p>
       <div className="fe-card">
         <label className="fe-field">CPF
@@ -295,6 +335,11 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
       </div>
       {msg && <p className="fe-msg" role="alert">{msg}</p>}
       <button className="fe-primary" disabled={busy || !p}><Check size={22} /> {busy ? "Salvando…" : "Salvar meus dados"}</button>
+      {wa && (
+        <button type="button" className="fe-help" onClick={() => openHelp(wa, "Tenho uma dúvida", p?.name?.trim().split(/\s+/)[0], p?.number)}>
+          <MessageCircle size={19} /> Dúvidas? Fale com a capela no WhatsApp
+        </button>
+      )}
       {onLogout && <button type="button" className="fe-link" onClick={onLogout}>Sair do app</button>}
     </form>
   );

@@ -40,3 +40,15 @@ test("endereço: separa rua, número e bairro e junta de novo", async () => {
   assert.equal(joinAddress({ rua: "Rua Ipê", numero: "", bairro: "" }), "Rua Ipê");
   assert.equal(joinAddress({ rua: " ", numero: "", bairro: "" }), "");
 });
+
+test("ajuda no WhatsApp: mensagem com motivo, nome e envelope quando houver", async () => {
+  const { helpMessage } = await import("../src/fiel-entrada.js");
+  assert.equal(
+    helpMessage({ reason: "Esqueci minha senha", firstName: "Maria", envelope: "1762" }),
+    "Olá! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Esqueci minha senha\nNome: Maria\nDizimista nº 1762",
+  );
+  assert.equal(
+    helpMessage({ reason: "Tenho uma dúvida" }),
+    "Olá! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Tenho uma dúvida",
+  );
+});

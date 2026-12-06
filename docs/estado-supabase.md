@@ -242,3 +242,12 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - WhatsApp abre com o texto pronto (nada é enviado sozinho); sem celular = botão "Copiar".
 - Teste `tests/care-messages.test.js` impede palavras de cobrança (pagar, atrasado, dívida...).
 - Sem migração no banco.
+
+## 06/12/2026 — Pacote: ao vivo, reabrir, relatório do mês, mural, senha, pedidos (migrações 027 + 028)
+
+- **027 aplicada** (ramo `senha-fiel` juntado ao main): esqueci a senha sem e-mail (número de dizimista + nascimento, ação `redefinir` na Edge Function `fiel-acesso`, publicada), "Alterar minha senha" no topo do Meu perfil, ajuda pelo WhatsApp da capela com motivo pronto, `capela_whatsapp()` para a tela de entrada.
+- **028 aplicada**: `reopen_month` liberado para Adm **e Pastoral**; Realtime ligado em contributions, month_closings, month_closing_items, parishioners e membership_requests (Painel, Financeiro, pedidos e selo do menu atualizam sozinhos, `src/live.js`); `test_pin_change` (simulação: troca a senha do cadastro de teste nº 9999 em "Ver como Dizimista" — REMOVER antes da produção).
+- Financeiro: botão "Relatório do mês" sempre visível → "Relatório dízimo · Fechamento do mês" em PDF e Excel (`src/tithe-report.js`), só dízimo, uma linha por devolução no Excel; "Reabrir mês" visível quando fechado.
+- App do fiel: mural com aviso "N novidades no mural" no topo e selo NOVO pulsando (some 2 s depois de ver o mural; `src/mural.js`); textos "número de dizimista" no lugar de "envelope".
+- "Quero ser dizimista": ao enviar abre o WhatsApp da capela com os dados prontos (`src/membership.js`); equipe vê card "Novos dizimistas" pulsando no Painel, selo no menu (Dizimistas na web, Painel no app) e "Finalizar registro" (abre a ficha preenchida); lista "Registrados nos últimos 30 dias".
+- Testes em transação desfeita (rollback): Pastoral reabre; senha de teste troca e confere; esqueci a senha confere a data; estranho é negado.

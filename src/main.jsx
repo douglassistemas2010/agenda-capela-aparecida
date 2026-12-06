@@ -46,6 +46,7 @@ import ClaimLink from "./ClaimLink";
 import FielEntrada from "./FielEntrada";
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
+import { subscribeLive } from "./live";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
@@ -434,6 +435,17 @@ function App() {
   useEffect(() => {
     if (tab === "Pessoas" && admin) loadMembers();
   }, [tab, admin]);
+  // Selo no menu: pedidos "Quero ser dizimista" esperando a equipe (Adm/Pastoral).
+  const [newRequests, setNewRequests] = useState(0);
+  const staffView = !!session && !!profile?.approved && canOrganize(effectiveRole);
+  useEffect(() => {
+    if (!db || !staffView) return setNewRequests(0);
+    const count = () =>
+      db.from("membership_requests").select("id", { count: "exact", head: true }).eq("status", "novo")
+        .then(({ count: n, error }) => !error && setNewRequests(n || 0));
+    count();
+    return subscribeLive(db, ["membership_requests"], count);
+  }, [staffView, session?.user?.id]);
   async function loadMembers() {
     const { data, error } = await db
       .from("profiles")
@@ -748,6 +760,9 @@ function App() {
         >
           <I size={21} />
           <span>{tabLabels[t] || t}</span>
+          {newRequests > 0 && effectiveRole !== "dizimista" && (t === "Dizimistas" || (!web && t === "Início")) && (
+            <em className="nav-badge" aria-label={`${newRequests} novo(s) dizimista(s)`}>{newRequests}</em>
+          )}
         </button>
       ))}
     </>

@@ -9,6 +9,7 @@ const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
 const Parishioners = React.lazy(() => import("./Parishioners"));
 const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
+import { subscribeLive } from "./live";
 import {
   Heart,
   Users,
@@ -209,6 +210,21 @@ export default function Community({
       ]);
     } else load();
   }, []);
+  // Ao vivo: lançamentos, fechamentos e cadastros feitos em outro aparelho aparecem sozinhos.
+  useEffect(() => {
+    if (demo || !db || !finance) return;
+    return subscribeLive(db, ["contributions", "month_closings", "month_closing_items", "parishioners"], load);
+  }, [db, demo, finance]);
+  // Vindo do Painel: "Finalizar registro" de um pedido "Quero ser dizimista".
+  const requestEntry = typeof entry === "string" && entry.startsWith("pedido:") ? entry.slice(7) : null;
+  useEffect(() => {
+    if (!requestEntry || !db || demo || !finance) return;
+    db.from("membership_requests").select("*").eq("id", requestEntry).maybeSingle().then(({ data }) => {
+      if (data?.status !== "novo") return;
+      setDraft(data);
+      setDetailId("novo");
+    });
+  }, [requestEntry]);
   useEffect(() => {
     if (!peopleOnly || !finance || !db) return;
     const missing = people.map((p) => p.photo_path).filter((x) => x && !photos[x]);
@@ -864,6 +880,7 @@ export default function Community({
                 setDraft(r);
                 setDetailId("novo");
               }}
+              onOpenPerson={(id) => setDetailId(id)}
             />
           )}
           <Parishioners
@@ -874,7 +891,7 @@ export default function Community({
             guard={guard}
             notify={notify}
             reload={load}
-            initialFilter={entry}
+            initialFilter={requestEntry ? null : entry}
             onOpen={(p) => setDetailId(p.id)}
             onNew={() => setDetailId("novo")}
             onImport={() => setShowImport((v) => !v)}

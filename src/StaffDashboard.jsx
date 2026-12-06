@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Lock, MessageCircle, QrCode, Smartphone, X } from "lucide-react";
+import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Landmark, Lock, MessageCircle, Smartphone, UserPlus, X } from "lucide-react";
 import { CARE_MESSAGES, careMessage, firstName } from "./care-messages";
 import { Disclosure } from "./ui";
 import { fetchAll } from "./fetch-all";
 import { dateKey } from "./domain";
-import { monthLabel, waLink } from "./whatsapp";
+import { monthLabel, waLink, waNumber } from "./whatsapp";
 import { dashboard } from "./dashboard-data";
 import { shiftMonth, weekends } from "./tithe-month";
+import { subscribeLive } from "./live";
+import { requestWelcome } from "./membership";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -49,15 +51,23 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
     try { return localStorage.getItem("capela-msg-cuidado") || "gratidao"; } catch { return "gratidao"; }
   });
   const [careOpen, setCareOpen] = useState(false);
+  // Pedidos "Quero ser dizimista" esperando a equipe finalizar o registro.
+  const [requests, setRequests] = useState([]);
   const pickCare = (id) => {
     setCareId(id);
     try { localStorage.setItem("capela-msg-cuidado", id); } catch {}
   };
   const today = dateKey(new Date());
   useEffect(() => {
-    if (demo || !db) return setData(demoData());
+    if (demo || !db) {
+      setRequests([{ id: "r1", name: "Joana Exemplo da Silva", phone: "(44) 9 9876-5432", created_at: new Date().toISOString() }]);
+      return setData(demoData());
+    }
     let alive = true;
-    Promise.all([
+    const loadRequests = () =>
+      db.from("membership_requests").select("id,name,phone,created_at").eq("status", "novo").order("created_at")
+        .then(({ data: r, error }) => alive && !error && setRequests(r || []));
+    const load = () => Promise.all([
       fetchAll(db, "contributions", "id,kind,amount,status,method,competence,paid_on,parishioner_id,user_id"),
       fetchAll(db, "parishioners"),
       fetchAll(db, "month_closings"),
@@ -69,7 +79,12 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
       if ([c, p, m, i, s].some((r) => r.error)) return setData("erro");
       setData({ payments: c.data, people: p.data, closings: m.data, items: i.data, percent: Number(s.data?.parish_percent ?? 60) });
     });
-    return () => { alive = false; };
+    load();
+    loadRequests();
+    // Ao vivo: lançou no Financeiro (aqui ou em outro aparelho), o painel e o gráfico acompanham.
+    const stop = subscribeLive(db, ["contributions", "parishioners", "month_closings", "month_closing_items"], load);
+    const stopReq = subscribeLive(db, ["membership_requests"], loadRequests);
+    return () => { alive = false; stop(); stopReq(); };
   }, [db, demo]);
   const d = useMemo(() => (data && data !== "erro" ? dashboard({ ...data, today }) : null), [data, today]);
 
@@ -127,6 +142,34 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
     <div className="dh">
       {heading}
 
+      {requests.length > 0 && (
+        <section className="white-card dh-new" aria-label="Novos dizimistas">
+          <h2>
+            <span className="dh-new-icon"><UserPlus size={19} /></span> Novos dizimistas
+            <span className="mr-badge">{requests.length}</span>
+          </h2>
+          <p className="muted">Pediram pelo app para ser dizimista. Fale com a pessoa e finalize o registro.</p>
+          <ul>
+            {requests.slice(0, 4).map((r) => {
+              const link = waLink(waNumber(r.phone), requestWelcome(r));
+              return (
+                <li key={r.id}>
+                  <span><b><span className="mr-new">NOVO</span> {r.name}</b><small>{r.phone} · pedido em {r.created_at.slice(0, 10).split("-").reverse().join("/")}</small></span>
+                  <span className="dh-new-actions">
+                    {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp para ${r.name}`}><MessageCircle size={18} /></a>}
+                    {web && <button className="primary small" onClick={() => onNavigate("Dizimistas", "pedido:" + r.id)}>Finalizar registro</button>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {!web && <p className="muted dh-new-hint">Finalize o registro pelo computador, no menu Dizimistas.</p>}
+          {web && requests.length > 4 && (
+            <button className="text-button" onClick={() => onNavigate("Dizimistas")}>Ver todos os {requests.length} <ChevronRight size={16} /></button>
+          )}
+        </section>
+      )}
+
       {tasks.length > 0 && (
         <nav className="dh-tasks" aria-label="Para fazer">
           {tasks.map(({ key, icon: I, text, sub, to }) =>
@@ -150,8 +193,8 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
           </div>
           <div className="dh-facts">
             <span><b>{now.givers}</b> de {people.total} devolveram</span>
-            <span><Banknote size={16} /> Dinheiro {money(now.cash)}</span>
-            <span><QrCode size={16} /> Pix {money(now.pix)}</span>
+            <span><Banknote size={16} /> Balcão {money(now.cash)}</span>
+            <span><Landmark size={16} /> Pix bancário {money(now.pix)}</span>
           </div>
         </section>
 

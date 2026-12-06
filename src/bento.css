@@ -3189,3 +3189,72 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 @media (max-width: 520px) { .dh-care-msgs { grid-template-columns: 1fr 1fr 1fr; } .dh-care-msgs button { padding: 8px; } }
 
 .dh-care .nowrap { white-space: nowrap; }
+
+/* Entrada do fiel: esqueci a senha (auto-ajuda) e ajuda pelo WhatsApp (06/12/2026) */
+.fe-help { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #e7f6ec; color: #166534; font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.fe-help.dark { background: #ffffff1f; color: #c9f0d6; }
+.fe-key { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--bt-gold-soft); color: #8a5a00; }
+.fe-key.wa { background: #e7f6ec; color: #166534; }
+.fe-howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fe-howto li { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 2px 8px #0f295810; font-size: 1.0625rem; line-height: 1.4; }
+.fe-howto li > b { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--bt-royal); color: #fff; font-size: 1rem; }
+.fe-reasons { display: grid; gap: 10px; }
+.fe-reasons button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 0 18px; border: 0; border-radius: 18px; background: #fff; color: var(--bt-navy); font: inherit; font-size: 1.0625rem; font-weight: 700; text-align: left; box-shadow: 0 2px 8px #0f295810; cursor: pointer; }
+.fe-reasons button:active { transform: scale(0.98); }
+.fe-reasons button svg { color: #166534; flex-shrink: 0; }
+
+/* 06/12/2026 — Mural chamativo no app do fiel */
+.h2-news { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 14px 16px; border: 0; border-radius: 20px; background: linear-gradient(135deg, #1e4fa8, #2a6fd0); color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 10px 24px #2a6fd040; animation: news-glow 2.4s ease-in-out infinite; }
+.h2-news-icon { position: relative; flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #ffffff26; }
+.h2-news-icon svg { animation: bell-ring 2.6s ease-in-out infinite; transform-origin: 50% 25%; }
+.h2-news-icon i { position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; border-radius: 50%; background: #f5b74e; border: 2px solid #2a6fd0; animation: news-dot 1.6s ease-out infinite; }
+.h2-news-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.h2-news-text b { font-size: 1rem; font-weight: 800; }
+.h2-news-text small { font-size: 0.875rem; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h2-news > svg { flex-shrink: 0; animation: news-bounce 1.6s ease-in-out infinite; }
+.feed-count { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #f5b74e; color: #5c3a00; font-size: 0.75rem; font-weight: 800; vertical-align: 2px; animation: news-dot 1.6s ease-out infinite; }
+.feed-notice.fresh { border-color: #f5b74e; border-left-color: #f5b74e; background: linear-gradient(#fffbf0, var(--bt-card) 70%); animation: fresh-glow 2.4s ease-in-out infinite; }
+.feed-new { margin-right: auto; padding: 2px 9px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.06em; animation: new-pulse 1.4s ease-in-out infinite; }
+@keyframes news-glow { 0%, 100% { box-shadow: 0 10px 24px #2a6fd040; } 50% { box-shadow: 0 0 0 6px #2a6fd026, 0 10px 28px #2a6fd055; } }
+@keyframes news-dot { 0% { box-shadow: 0 0 0 0 #f5b74ecc; } 100% { box-shadow: 0 0 0 10px #f5b74e00; } }
+@keyframes news-bounce { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+@keyframes fresh-glow { 0%, 100% { box-shadow: var(--bt-shadow); } 50% { box-shadow: 0 0 0 4px #f5b74e33, var(--bt-shadow); } }
+@keyframes new-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 #e11d4866; } 50% { transform: scale(1.08); box-shadow: 0 0 0 6px #e11d4800; } }
+
+/* Meu perfil: alterar senha em destaque no topo; pedido com WhatsApp */
+.fe-pin-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 1.5px solid #f3dc9d; border-radius: 18px; background: #fffaf0; color: var(--bt-navy); font: inherit; text-align: left; cursor: pointer; }
+.fe-pin-btn > span { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--bt-gold-soft); color: #8a5a00; flex-shrink: 0; }
+.fe-pin-btn b { flex: 1; font-size: 1.0625rem; }
+.fe-pin-btn small { color: var(--bt-muted); font-size: 0.875rem; }
+.fe-pin-btn:active { transform: scale(0.98); }
+.fe-wa-pulse { background: #e7f6ec; color: #166534; animation: cta-glow 2.2s ease-in-out infinite; }
+
+/* Equipe: novos dizimistas (pedidos do app) em destaque */
+.mr-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 0.75rem; font-weight: 800; animation: new-pulse 1.4s ease-in-out infinite; }
+.mr-new { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 999px; background: #fde68a; color: #7a4d00; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.05em; vertical-align: 1px; }
+.mr.attention { border-color: #f5b74e; animation: fresh-glow 2.4s ease-in-out infinite; }
+.mr-row.new { background: linear-gradient(90deg, #fff7e0, transparent 70%); border-radius: 10px; padding-left: 10px; padding-right: 10px; }
+.mr-done { margin-top: 10px; }
+.dh-new { border: 1.5px solid #f5b74e; background: linear-gradient(#fffaf0, #fff); animation: fresh-glow 2.4s ease-in-out infinite; }
+.dh-new h2 { display: flex; align-items: center; gap: 8px; }
+.dh-new-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--bt-gold-soft); color: #8a5a00; }
+.dh-new ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.dh-new li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; border-top: 1px solid #f3e7c4; }
+.dh-new li > span:first-child { display: grid; min-width: 0; }
+.dh-new li small { color: #5b6478; }
+.dh-new-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.dh-new-actions a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #dcfce7; color: #166534; }
+.dh-new-hint { margin: 8px 0 0; font-size: 0.8125rem; }
+.nav-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 0.6875rem; font-style: normal; font-weight: 800; animation: new-pulse 1.4s ease-in-out infinite; }
+.sidebar nav button .nav-badge { margin-left: auto; }
+.bottom-nav > button { position: relative; }
+.bottom-nav .nav-badge { position: absolute; top: 2px; left: calc(50% + 6px); }
+
+/* Financeiro: relatório do mês */
+.tm-report { display: grid; gap: 10px; }
+.tm-report h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.tm-report p { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .h2-news, .h2-news *, .feed-count, .feed-notice.fresh, .feed-new, .mr-badge, .mr.attention, .nav-badge, .dh-new, .fe-wa-pulse { animation: none !important; }
+}

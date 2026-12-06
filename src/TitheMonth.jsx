@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, Landmark, Lock, LockOpen, MoreHorizontal,
+  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, FileSpreadsheet, FileText, Landmark, Lock, LockOpen, MoreHorizontal,
   Plus, Printer, Search, Square, SquareCheck, TriangleAlert, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
@@ -9,9 +9,11 @@ import { insertOrQueue, flush, queued, rejected, clearRejected } from "./offline
 import { DateInput, Disclosure, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
 import { giverOf, launchDate, monthRows, parseValue, shiftMonth, summary, weekendOf, weekends } from "./tithe-month";
+import { titheReport, titheReportCsv } from "./tithe-report";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
-// fins de semana, lista de lançamento e fechamento. Confirmar Pix e reabrir: só Adm.
+// fins de semana, lista de lançamento e fechamento. Fechar e reabrir: Adm e Pastoral (06/12/2026).
+// Relatório "Dízimo · Fechamento do mês" (PDF e Excel, só dízimo) sempre disponível.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.split("-").reverse().join("/");
 const plain = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -228,32 +230,47 @@ export default function TitheMonth({
     notify(error ? error.message : `${monthLabel(comp)} reaberto.`);
   }
 
+  const report = useMemo(() => titheReport(rows, people), [rows, people]);
+  const reportTitle = `Relatório dízimo · Fechamento do mês · ${monthLabel(comp)}`;
+  const reportStatus = closing
+    ? `Mês fechado em ${new Date(closing.closed_at).toLocaleDateString("pt-BR")}${closing.closer_name ? " por " + closing.closer_name : ""}`
+    : "PRÉVIA: mês ainda aberto, os valores podem mudar";
+
   function print() {
     const w = window.open("", "_blank");
-    if (!w) return notify("Permita abrir janelas para imprimir.");
-    const ok = rows.filter((p) => p.status === "Confirmado");
-    const per = Object.values(ok.reduce((m, p) => {
-      const id = giverOf(p, people);
-      const r = (m[id] ||= { p: byId[id], cash: 0, pix: 0 });
-      r[p.method === "Dinheiro" ? "cash" : "pix"] += Math.round(Number(p.amount) * 100);
-      return m;
-    }, {})).sort((a, b) => (a.p?.name || "~").localeCompare(b.p?.name || "~", "pt-BR"));
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Dízimo ${esc(monthLabel(comp))}</title>
-<style>body{font-family:Arial,sans-serif;color:#152038;max-width:780px;margin:28px auto;padding:0 20px}h1{font-size:19px;margin:0}
-p{color:#5b6478;margin:4px 0 16px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px;border-bottom:1px solid #e6eaf2;text-align:left}
-.v{text-align:right}.s{margin-bottom:22px;font-size:15px}.s b{font-size:17px}.sign{display:flex;gap:40px;margin-top:64px}.sign div{flex:1;border-top:1px solid #152038;text-align:center;padding-top:6px;font-size:12px}
+    if (!w) return notify("Permita abrir janelas para gerar o relatório.");
+    const dates = (l) => l.items.map((i) => br(i.date).slice(0, 5)).join(", ");
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(reportTitle)}</title>
+<style>body{font-family:Arial,sans-serif;color:#152038;max-width:860px;margin:28px auto;padding:0 20px}h1{font-size:19px;margin:0}
+h2{font-size:15px;margin:2px 0 0;font-weight:normal}p{color:#5b6478;margin:4px 0 14px}.prev{color:#9a5b00;font-weight:bold}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px;border-bottom:1px solid #e6eaf2;text-align:left;vertical-align:top}
+th{background:#f3f6fb}.v{text-align:right;white-space:nowrap}.d{color:#5b6478}.s{margin-bottom:18px;font-size:14px;max-width:420px}.s b{font-size:16px}
+tfoot td{font-weight:bold;border-top:2px solid #152038}.sign{display:flex;gap:40px;margin-top:64px}.sign div{flex:1;border-top:1px solid #152038;text-align:center;padding-top:6px;font-size:12px}
 button{margin:20px 0;padding:12px 20px}tr{break-inside:avoid}@media print{button{display:none}}</style></head><body>
-<h1>Capela Nossa Senhora Aparecida · Bairro União</h1>
-<p>Fechamento do dízimo · ${esc(monthLabel(comp))} · ${closing ? `fechado em ${new Date(closing.closed_at).toLocaleDateString("pt-BR")} por ${esc(closing.closer_name)}` : "PRÉVIA, mês ainda aberto"}</p>
-<table class="s"><tr><td>Total do mês</td><td class="v"><b>${money(total.total)}</b></td></tr>
+<h1>Capela Nossa Senhora Aparecida · Bairro União · Palotina</h1>
+<h2><b>Relatório dízimo · Fechamento do mês</b> · ${esc(monthLabel(comp))}</h2>
+<p class="${closing ? "" : "prev"}">${esc(reportStatus)}</p>
+<p>Somente devolução do dízimo. Ofertas e contribuições não entram neste relatório (ficam 100% na capela).</p>
+<table class="s"><tr><td>Total do dízimo</td><td class="v"><b>${money(total.total)}</b></td></tr>
 <tr><td>Balcão dízimo</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix bancário</td><td class="v">${money(total.pix)}</td></tr>
-<tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v"><b>${money(total.chapel)}</b></td></tr>
-<tr><td>Dizimistas que devolveram</td><td class="v">${total.givers}</td></tr></table>
-<table><thead><tr><th>Nº</th><th>Dizimista</th><th class="v">Balcão dízimo</th><th class="v">Pix bancário</th><th class="v">Total</th></tr></thead><tbody>
-${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || "Sem cadastro vinculado")}</td><td class="v">${r.cash ? money(r.cash / 100) : ""}</td><td class="v">${r.pix ? money(r.pix / 100) : ""}</td><td class="v">${money((r.cash + r.pix) / 100)}</td></tr>`).join("")}
-</tbody></table><div class="sign"><div>Capela</div><div>Secretaria paroquial</div></div>
+<tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v">${money(total.chapel)}</td></tr>
+<tr><td>Dizimistas que devolveram</td><td class="v">${report.lines.length}</td></tr></table>
+<table><thead><tr><th>Nº</th><th>Dizimista</th><th>Dias</th><th class="v">Balcão dízimo</th><th class="v">Pix bancário</th><th class="v">Total</th></tr></thead><tbody>
+${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="d">${esc(dates(l))}</td><td class="v">${l.cash ? money(l.cash) : ""}</td><td class="v">${l.pix ? money(l.pix) : ""}</td><td class="v">${money(l.total)}</td></tr>`).join("")}
+</tbody><tfoot><tr><td></td><td>Total</td><td></td><td class="v">${money(total.cash)}</td><td class="v">${money(total.pix)}</td><td class="v">${money(total.total)}</td></tr></tfoot></table>
+<div class="sign"><div>Capela</div><div>Secretaria paroquial</div></div>
+<p>Emitido em ${new Date().toLocaleString("pt-BR")}.</p>
 <button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
     w.document.close();
+  }
+  function csv() {
+    const text = titheReportCsv(report, { label: monthLabel(comp), total: total.total, parish: total.parish, chapel: total.chapel, pct });
+    const blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `relatorio-dizimo-fechamento-${comp}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
   const chip = (p) => {
@@ -283,8 +300,9 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
           <button className="icon-btn" onClick={() => go(1)} disabled={comp >= current} aria-label="Próximo mês"><ChevronRight size={20} /></button>
         </div>
         <div className="tm-actions">
+          <button className={closing ? "primary" : "secondary"} onClick={() => setModal({ type: "report" })}><FileText size={17} /> Relatório do mês</button>
           {closing ? (
-            <button className="primary" onClick={print}><Printer size={17} /> Imprimir</button>
+            <button className="secondary" onClick={() => setModal({ type: "reopen" })}><LockOpen size={17} /> Reabrir mês</button>
           ) : (
             <button className="primary" disabled={!(live.total > 0)} onClick={() => setModal({ type: "close" })}><Lock size={17} /> Fechar mês</button>
           )}
@@ -293,10 +311,8 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
             {menu && (
               <div className="tm-pop" onClick={() => setMenu(false)}>
                 <button onClick={() => { setCollect({ value: "", note: "Coleta da celebração", date: date || today }); setModal({ type: "collect" }); }}>Coleta sem nome</button>
-                {!closing && <button onClick={print}>Imprimir prévia</button>}
                 <button onClick={onReports}>Relatórios e alterações</button>
                 {admin && <button onClick={onSettings}>Pix e WhatsApp</button>}
-                {admin && closing && <button onClick={() => setModal({ type: "reopen" })}>Reabrir mês</button>}
               </div>
             )}
           </div>
@@ -461,7 +477,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
                 {queue > 0 ? (
                   <p className="tm-alert"><CloudOff size={17} /> Há lançamentos guardados sem internet neste aparelho. Envie antes de fechar.</p>
                 ) : (
-                  <p className="muted">Depois de fechado, os lançamentos não mudam. Só o Administrador pode reabrir.</p>
+                  <p className="muted">Depois de fechado, os lançamentos não mudam. Se precisar corrigir algo, é só reabrir o mês.</p>
                 )}
                 <button className="primary full big" disabled={busy || queue > 0} onClick={closeMonth}><Lock size={18} /> Confirmar fechamento</button>
               </>
@@ -483,6 +499,16 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+            {modal.type === "report" && (
+              <div className="tm-report">
+                <h2><FileText size={20} /> Relatório dízimo · Fechamento do mês</h2>
+                <p className="muted">{monthLabel(comp)} · {report.lines.length} dizimista{report.lines.length === 1 ? "" : "s"} · {money(total.total)}</p>
+                <p className={closing ? "muted" : "tm-alert"}>{!closing && <TriangleAlert size={17} />} {reportStatus}.</p>
+                <p className="muted">Para levar à matriz e lançar no sistema central. Só dízimo: ofertas e contribuições não entram.</p>
+                <button className="primary full big" onClick={print}><Printer size={18} /> Imprimir ou salvar PDF</button>
+                <button className="secondary full big" onClick={csv}><FileSpreadsheet size={18} /> Baixar Excel</button>
               </div>
             )}
             {modal.type === "reopen" && (

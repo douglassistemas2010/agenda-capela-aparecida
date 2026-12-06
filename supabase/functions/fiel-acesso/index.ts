@@ -96,6 +96,19 @@ Deno.serve(async (req) => {
       if (data.status !== "ok") return json({ status: data.status });
       return json(await session(data));
     }
+    if (action === "redefinir") {
+      // Esqueci a senha: envelope + nascimento conferem -> senha nova e entra (migração 027).
+      if (!dateOk(body?.nascimento) || !pinOk(body?.pin))
+        return json({ status: "nao_confere" });
+      const { data, error } = await admin.rpc("fiel_reset_self", {
+        p_code: envelope,
+        p_birthday: body.nascimento,
+        p_pin: body.pin,
+      });
+      if (error) throw error;
+      if (data.status !== "ok") return json({ status: data.status });
+      return json(await session(data));
+    }
     if (action === "entrar") {
       if (!pinOk(body?.pin)) return json({ status: "nao_confere" });
       const { data, error } = await admin.rpc("fiel_pin_login", {
