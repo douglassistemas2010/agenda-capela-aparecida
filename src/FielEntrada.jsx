@@ -190,7 +190,7 @@ export default function FielEntrada({ db, onStaff }) {
         <div className="fe-hero">
           <span className="fe-logo"><Church size={50} /></span>
           <p className="fe-kicker">CAPELA NOSSA SENHORA APARECIDA</p>
-          <h1>Fiel Dizimista</h1>
+          <h1>Portal do Dizimista</h1>
           <p>Seu dízimo e a vida da nossa comunidade, na palma da mão.</p>
         </div>
         <div className="fe-card">
