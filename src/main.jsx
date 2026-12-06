@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
   Church,
+  MessageCircle as DevChat,
   CalendarDays,
   House,
   Users,
@@ -1447,6 +1448,16 @@ function App() {
             <Church size={18} />
             <b>Capela Nossa Senhora Aparecida</b>
             <span>Bairro União · Palotina</span>
+            {/* Assinatura do desenvolvedor (pedido do Douglas, 06/12/2026): discreta, abre o WhatsApp dele. */}
+            <a
+              className="dev-sign"
+              href={"https://wa.me/5544999186911?text=" + encodeURIComponent("Olá, Douglas! Vi o app da Capela Nossa Senhora Aparecida e quero conversar sobre um app.")}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="dev-by">feito por <b>Douglas Gomes</b></span>
+              <span className="dev-cta"><DevChat size={13} /> Quer um app assim? (44) 99918-6911</span>
+            </a>
           </footer>
         </main>
       </div>
