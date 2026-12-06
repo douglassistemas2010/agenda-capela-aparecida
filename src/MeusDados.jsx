@@ -1,20 +1,154 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, Check } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Pencil, ThumbsUp } from "lucide-react";
 import { BirthFields } from "./FielEntrada";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
-import { isoDate, maskPhone } from "./fiel-entrada";
+import { digits, isoDate, maskPhone } from "./fiel-entrada";
 
-// "Meus dados" (só Dizimista, só app): o fiel completa CPF, celular, endereço e cidade.
-// Abre sozinho depois do 1º acesso enquanto faltar o CPF; depois fica no botão "Meus dados" do Início.
-// Banco: my_profile / my_profile_save (migração 024). O nascimento só entra se estiver vazio.
+// "Meus dados" (só Dizimista, só app). Banco: my_profile / my_profile_save (migração 024).
+// 1º acesso (first): passo a passo, um dado por tela. Se o dado já existe, mostra e pede para
+// conferir ("Está certo?") ou corrigir. No fim, tela de parabéns animada.
+// Depois, o botão "Meus dados" do Início abre o formulário simples (EditForm).
 const MSG = {
   cpf_invalido: "CPF inválido. Confira os 11 números.",
   cpf_em_uso: "Este CPF já está em outro cadastro. Fale com a equipe da capela.",
   celular_invalido: "Celular com DDD: (44) 9 9999-0000.",
-  sem_sobrenome: "",
 };
+const showBirth = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+const BIRTH_FROM = (iso) => (iso ? { d: iso.slice(8, 10), m: iso.slice(5, 7), y: iso.slice(0, 4) } : { d: "", m: "", y: "" });
 
-export default function MeusDados({ db, notify, first, onClose, onSaved }) {
+const STEPS = [
+  { key: "cpf", title: "Qual é o seu CPF?", ask: "Confira seu CPF" },
+  { key: "phone", title: "Qual é o seu celular?", ask: "Confira seu celular" },
+  { key: "address", title: "Onde você mora?", ask: "Confira seu endereço" },
+  { key: "city", title: "Em qual cidade?", ask: "Confira sua cidade" },
+  { key: "birthday", title: "Qual é a sua data de nascimento?", ask: "Confira sua data de nascimento" },
+];
+
+function Celebration({ name, onClose }) {
+  // Pétalas e brilhos caindo (desligado para quem pede "reduzir movimento", via CSS).
+  const petals = useMemo(() => Array.from({ length: 22 }, (_, i) => ({
+    left: `${(i * 37) % 100}%`, delay: `${(i % 11) * 0.28}s`, dur: `${3.6 + (i % 5) * 0.7}s`,
+    glyph: ["🌹", "✨", "🌸", "🤍", "💙"][i % 5], size: `${16 + (i % 4) * 6}px`,
+  })), []);
+  return (
+    <div className="fe fe-party">
+      <div className="fe-petals" aria-hidden="true">
+        {petals.map((p, i) => (
+          <i key={i} style={{ left: p.left, animationDelay: p.delay, animationDuration: p.dur, fontSize: p.size }}>{p.glyph}</i>
+        ))}
+      </div>
+      <div className="fe-party-halo" aria-hidden="true"><span>🙏</span></div>
+      <h1>Parabéns, {name}!</h1>
+      <p className="fe-party-big">Você agora possui o app <b>Fiel Dizimista</b>.</p>
+      <div className="fe-card fe-party-card">
+        <p>Seja bem-vindo(a) à nossa comunidade!</p>
+        <p>Que <b>Nossa Senhora Aparecida</b>, Mãe e Padroeira do Brasil, abençoe você e sua família, cubra seus passos com o manto da sua proteção e interceda por todas as suas necessidades.</p>
+        <p className="fe-party-amen">“Ave Maria, cheia de graça, o Senhor é convosco.” 🌹</p>
+      </div>
+      <button className="fe-primary" onClick={onClose}><Check size={22} /> Entrar no app</button>
+    </div>
+  );
+}
+
+function Wizard({ db, notify, onClose, onSaved }) {
+  const [p, setP] = useState(null);
+  const [v, setV] = useState({ cpf: "", phone: "", address: "", city: "" });
+  const [birth, setBirth] = useState({ d: "", m: "", y: "" });
+  const [step, setStep] = useState(0);
+  const [editing, setEditing] = useState({});
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    db.rpc("my_profile").then(({ data }) => {
+      if (!data) return;
+      setP(data);
+      setV({ cpf: maskCpf(data.cpf), phone: data.phone ? maskPhone(data.phone) : "", address: data.address || "", city: data.city || "" });
+      setBirth(BIRTH_FROM(data.birthday));
+    });
+  }, [db]);
+  if (!p) return <div className="fe"><p className="fe-hint">Carregando…</p></div>;
+  if (done) return <Celebration name={p.name.trim().split(/\s+/)[0]} onClose={() => { onSaved?.(); onClose(); }} />;
+
+  const s = STEPS[step];
+  const had = s.key === "birthday" ? !!p.birthday : !!(p[s.key] && String(p[s.key]).trim());
+  const confirming = had && !editing[s.key];
+  const shown = s.key === "birthday" ? showBirth(p.birthday) : v[s.key];
+  const err = (t) => setMsg(t);
+
+  async function finish() {
+    setBusy(true);
+    const nasc = p.birthday ? null : isoDate(birth);
+    const { data, error } = await db.rpc("my_profile_save", {
+      p_cpf: cpfDigits(v.cpf), p_phone: v.phone, p_address: v.address, p_city: v.city, p_birthday: nasc,
+    });
+    setBusy(false);
+    if (error || !data) return err("Não conseguimos salvar agora. Verifique a internet e tente de novo.");
+    if (data.status !== "ok") {
+      setStep(data.status === "celular_invalido" ? 1 : 0);
+      setEditing({ cpf: true, phone: true });
+      return err(MSG[data.status] || "Não foi possível salvar.");
+    }
+    setDone(true);
+  }
+
+  function next() {
+    setMsg("");
+    if (s.key === "cpf" && !cpfValid(v.cpf)) return err(MSG.cpf_invalido);
+    if (s.key === "phone" && digits(v.phone, 11).length < 10) return err(MSG.celular_invalido);
+    if (s.key === "address" && v.address.trim().length < 5) return err("Escreva a rua, o número e o bairro.");
+    if (s.key === "city" && v.city.trim().length < 2) return err("Escreva o nome da cidade.");
+    if (s.key === "birthday" && !p.birthday && !isoDate(birth)) return err("Confira a data de nascimento (dia, mês e ano com 4 números).");
+    if (step === STEPS.length - 1) return finish();
+    setStep(step + 1);
+  }
+  const back = () => { setMsg(""); step === 0 ? onClose() : setStep(step - 1); };
+
+  const input = {
+    cpf: <input className="fe-big" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={v.cpf} onChange={(e) => setV({ ...v, cpf: maskCpf(e.target.value) })} />,
+    phone: <input className="fe-big" inputMode="tel" autoComplete="tel" placeholder="(44) 9 9999-0000" value={v.phone} onChange={(e) => setV({ ...v, phone: maskPhone(e.target.value) })} />,
+    address: <input className="fe-big" autoComplete="street-address" maxLength={200} placeholder="Rua, número, bairro" value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} />,
+    city: <input className="fe-big" autoComplete="address-level2" maxLength={80} value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} />,
+    birthday: <BirthFields value={birth} onChange={setBirth} />,
+  }[s.key];
+
+  return (
+    <div className="fe fe-steps" key={step}>
+      <button type="button" className="fe-back" aria-label="Voltar" onClick={back}><ArrowLeft size={22} /></button>
+      <div className="fe-progress" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
+        {STEPS.map((_, i) => <i key={i} className={i <= step ? "on" : ""} />)}
+      </div>
+      <p className="fe-step">PASSO {step + 1} DE {STEPS.length}</p>
+      <h1>{confirming ? s.ask : s.title}</h1>
+      {step === 0 && !confirming && <p className="fe-sub">{p.name.trim().split(/\s+/)[0]}, vamos completar seu cadastro, um dado por vez.</p>}
+      <div className="fe-card">
+        {confirming ? (
+          <>
+            <p className="fe-shown">{shown}</p>
+            <p className="fe-sub">Está certo?</p>
+          </>
+        ) : (
+          <div className="fe-field">{input}</div>
+        )}
+      </div>
+      {msg && <p className="fe-msg" role="alert">{msg}</p>}
+      {confirming ? (
+        <>
+          <button className="fe-primary" disabled={busy} onClick={next}><ThumbsUp size={22} /> {step === STEPS.length - 1 ? (busy ? "Salvando…" : "Está certo, concluir") : "Está certo"}</button>
+          {s.key === "birthday"
+            ? <p className="fe-hint">Para corrigir a data de nascimento, fale com a equipe da capela.</p>
+            : <button className="fe-soft" onClick={() => setEditing({ ...editing, [s.key]: true })}><Pencil size={20} /> Quero corrigir</button>}
+        </>
+      ) : (
+        <button className="fe-primary" disabled={busy} onClick={next}>{step === STEPS.length - 1 ? (busy ? "Salvando…" : "Concluir") : "Continuar"}</button>
+      )}
+      <button type="button" className="fe-link" onClick={onClose}>Agora não</button>
+    </div>
+  );
+}
+
+function EditForm({ db, notify, onClose, onSaved }) {
   const [p, setP] = useState(null);
   const [f, setF] = useState({ cpf: "", phone: "", address: "", city: "" });
   const [birth, setBirth] = useState({ d: "", m: "", y: "" });
@@ -25,23 +159,19 @@ export default function MeusDados({ db, notify, first, onClose, onSaved }) {
     db.rpc("my_profile").then(({ data }) => {
       if (!data) return;
       setP(data);
-      setF({
-        cpf: maskCpf(data.cpf), phone: data.phone ? maskPhone(data.phone) : "",
-        address: data.address || "", city: data.city || "",
-      });
+      setF({ cpf: maskCpf(data.cpf), phone: data.phone ? maskPhone(data.phone) : "", address: data.address || "", city: data.city || "" });
     });
   }, [db]);
 
   async function save(e) {
     e.preventDefault();
     if (!cpfValid(f.cpf)) return setMsg(MSG.cpf_invalido);
-    const typedBirth = birth.d || birth.m || birth.y;
-    const nasc = typedBirth ? isoDate(birth) : null;
-    if (typedBirth && !nasc) return setMsg("Confira a data de nascimento.");
+    const typed = birth.d || birth.m || birth.y;
+    const nasc = typed ? isoDate(birth) : null;
+    if (typed && !nasc) return setMsg("Confira a data de nascimento.");
     setBusy(true);
     const { data, error } = await db.rpc("my_profile_save", {
-      p_cpf: cpfDigits(f.cpf), p_phone: f.phone || null, p_address: f.address || null,
-      p_city: f.city || null, p_birthday: nasc,
+      p_cpf: cpfDigits(f.cpf), p_phone: f.phone || null, p_address: f.address || null, p_city: f.city || null, p_birthday: nasc,
     });
     setBusy(false);
     if (error || !data) return setMsg("Não conseguimos salvar agora. Verifique a internet e tente de novo.");
@@ -50,27 +180,18 @@ export default function MeusDados({ db, notify, first, onClose, onSaved }) {
     onSaved?.();
     onClose();
   }
-
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <form className="fe" onSubmit={save}>
-      {!first && (
-        <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
-      )}
-      <h1>{first ? "Complete seus dados" : "Meus dados"}</h1>
-      <p className="fe-sub">
-        {first
-          ? "Falta só um pouquinho. Seus dados ficam guardados com a equipe da capela."
-          : "Mantenha seus dados em dia para a equipe da capela falar com você."}
-      </p>
+      <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
+      <h1>Meus dados</h1>
+      <p className="fe-sub">Mantenha seus dados em dia para a equipe da capela falar com você.</p>
       <div className="fe-card">
         <label className="fe-field">CPF
-          <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={f.cpf}
-            onChange={(e) => setF({ ...f, cpf: maskCpf(e.target.value) })} />
+          <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={f.cpf} onChange={(e) => setF({ ...f, cpf: maskCpf(e.target.value) })} />
         </label>
         <label className="fe-field">Celular com DDD (WhatsApp)
-          <input inputMode="tel" autoComplete="tel" placeholder="(44) 9 9999-0000" value={f.phone}
-            onChange={(e) => setF({ ...f, phone: maskPhone(e.target.value) })} />
+          <input inputMode="tel" autoComplete="tel" placeholder="(44) 9 9999-0000" value={f.phone} onChange={(e) => setF({ ...f, phone: maskPhone(e.target.value) })} />
         </label>
         <label className="fe-field">Endereço (rua, número, bairro)
           <input autoComplete="street-address" maxLength={200} value={f.address} onChange={set("address")} />
@@ -86,7 +207,10 @@ export default function MeusDados({ db, notify, first, onClose, onSaved }) {
       </div>
       {msg && <p className="fe-msg" role="alert">{msg}</p>}
       <button className="fe-primary" disabled={busy || !p}><Check size={22} /> {busy ? "Salvando…" : "Salvar meus dados"}</button>
-      {first && <button type="button" className="fe-link" onClick={onClose}>Agora não</button>}
     </form>
   );
+}
+
+export default function MeusDados({ first, ...props }) {
+  return first ? <Wizard {...props} /> : <EditForm {...props} />;
 }

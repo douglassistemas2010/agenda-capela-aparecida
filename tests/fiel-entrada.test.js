@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { digits, isoDate, maskPhone, pinFromBirth } from "../src/fiel-entrada.js";
+import { digits, isoDate, maskPhone } from "../src/fiel-entrada.js";
 
 const hoje = new Date("2026-12-05T12:00:00Z");
 
@@ -27,10 +27,3 @@ test("celular: máscara com DDD para fixo e celular", () => {
   assert.equal(digits("nº 12a3", 12), "123");
 });
 
-test("PIN: não aceita dia+mês nem o ano do nascimento", () => {
-  const b = { d: "14", m: "03", y: "1952" };
-  assert.equal(pinFromBirth("1403", b), true);
-  assert.equal(pinFromBirth("1952", b), true);
-  assert.equal(pinFromBirth("2580", b), false);
-  assert.equal(pinFromBirth("0503", { d: "5", m: "3", y: "1960" }), true);
-});

@@ -18,6 +18,3 @@ export function isoDate({ d, m, y }, today = new Date()) {
   return `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 }
 
-// PIN fácil demais de adivinhar a partir da data de nascimento.
-export const pinFromBirth = (pin, { d, m, y }) =>
-  pin === `${String(d).padStart(2, "0")}${String(m).padStart(2, "0")}` || pin === String(y);

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Church, Check, Delete, Heart, Mail, Lock, UserPlus } from "lucide-react";
-import { digits, isoDate, maskPhone, pinFromBirth } from "./fiel-entrada";
+import { digits, isoDate, maskPhone } from "./fiel-entrada";
 
 // Entrada do fiel sem e-mail e sem senha (aprovada pelo Douglas em 05/12/2026).
 // 1º acesso: nº do envelope + nascimento -> cria PIN. Depois: envelope + PIN.
@@ -110,10 +110,6 @@ export default function FielEntrada({ db, onStaff }) {
   useEffect(() => {
     if (pin.length !== 4) return;
     if (screen === "criar") {
-      if (pinFromBirth(pin, birth)) {
-        fail("Não use sua data de nascimento. Escolha outros números.");
-        return setPin("");
-      }
       setPin1(pin); setPin(""); setScreen("confirmar"); setMsg("");
     } else if (screen === "confirmar") {
       if (pin !== pin1) { fail("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); setScreen("criar"); return; }
@@ -209,7 +205,7 @@ export default function FielEntrada({ db, onStaff }) {
         <div className="fe-found"><span><Check size={22} /></span><div><b>Achamos você, {who?.first_name}!</b><small>Dizimista nº {who?.number}</small></div></div>
         <p className="fe-step">PASSO 2 DE 2</p>
         <h1>{screen === "criar" ? "Crie sua senha de 4 números" : "Digite a senha de novo"}</h1>
-        <p className="fe-sub">{screen === "criar" ? "Fácil de lembrar, como a do cartão do banco. Não use sua data de nascimento." : "Só para confirmar que ficou certinho."}</p>
+        <p className="fe-sub">{screen === "criar" ? "Escolha 4 números fáceis de lembrar, como a senha do cartão do banco. Pode ser o que você quiser." : "Só para confirmar que ficou certinho."}</p>
         <PinPad value={pin} onChange={setPin} error={shake} />
         {alert}
         {busy && <p className="fe-hint">Entrando…</p>}

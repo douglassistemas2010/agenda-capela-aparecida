@@ -3080,3 +3080,29 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 /* Botão "Meus dados" no Início do fiel (migração 024) */
 .h2-profile { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: 0 0 12px; padding: 10px 16px; border: 0; border-radius: 999px; background: #fff; color: var(--bt-navy); font: inherit; font-size: 0.9375rem; font-weight: 700; box-shadow: 0 2px 8px #0f295814; cursor: pointer; }
 .h2-profile:active { transform: scale(0.97); }
+
+/* Meus dados passo a passo + festa de boas-vindas (migração 024) */
+.fe-progress { display: flex; gap: 6px; }
+.fe-progress i { flex: 1; height: 6px; border-radius: 99px; background: #d9deea; transition: background 0.3s; }
+.fe-progress i.on { background: var(--bt-royal); }
+.fe-steps { animation: fe-step-in 0.35s ease both; }
+@keyframes fe-step-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.fe-shown { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.2; word-break: break-word; }
+.fe-party { align-items: center; text-align: center; justify-content: center; background: linear-gradient(180deg, #eaf1ff 0%, #fff 70%); overflow-x: hidden; }
+.fe-party > * { position: relative; z-index: 1; }
+.fe-party h1 { animation: fe-pop 0.7s 0.25s cubic-bezier(.2,1.4,.4,1) both; }
+.fe-party-big { margin: 0; font-size: 1.25rem; animation: fe-pop 0.7s 0.45s both; }
+.fe-party-card { text-align: left; animation: fe-pop 0.7s 0.65s both; }
+.fe-party-card p { margin: 0; line-height: 1.5; }
+.fe-party .fe-primary { animation: fe-pop 0.7s 0.9s both; width: 100%; }
+.fe-party-amen { color: var(--bt-royal); font-weight: 700; font-style: italic; }
+.fe-party-halo { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-size: 3.4rem; background: radial-gradient(circle, #fff6d6 0%, #ffe9a6 55%, #ffe9a600 72%); animation: fe-halo 2.4s ease-in-out infinite; }
+@keyframes fe-halo { 0%,100% { transform: scale(1); box-shadow: 0 0 30px #ffd86b66; } 50% { transform: scale(1.1); box-shadow: 0 0 60px #ffd86baa; } }
+@keyframes fe-pop { from { opacity: 0; transform: translateY(18px) scale(0.92); } to { opacity: 1; transform: none; } }
+.fe-petals { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.fe-petals i { position: absolute; top: -40px; font-style: normal; animation: fe-fall linear infinite; opacity: 0.9; }
+@keyframes fe-fall { 0% { transform: translateY(-40px) rotate(0deg); } 50% { transform: translateY(55vh) rotate(180deg) translateX(18px); } 100% { transform: translateY(112vh) rotate(360deg) translateX(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .fe-steps, .fe-party h1, .fe-party-big, .fe-party-card, .fe-party .fe-primary, .fe-party-halo { animation: none; }
+  .fe-petals { display: none; }
+}
