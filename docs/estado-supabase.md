@@ -228,3 +228,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Linha do dizimista no Financeiro (src/TitheMonth.jsx): valor + check "Pix bancário" + ✓. Sem marcar = Balcão dízimo (method Dinheiro); marcado = Pix bancário (method Pix). Etiquetas nos lançamentos; filtros Todos/Falta/Lançados/Balcão/Pix bancário (antes "Dinheiro | Pix" era escolha de forma e parecia filtro).
 - Nomes "Balcão dízimo" / "Pix bancário" também na ficha, lançamento rápido, lançar pela ficha e relatórios (src/payment-source.js). App do fiel sem mudança.
 - Guardado para depois (ramo git senha-fiel, commit 0077465, NÃO publicado): esqueci a senha sem e-mail, alterar senha no Meu perfil, ajuda pelo WhatsApp com motivo. Precisa da migração 027 + publicar fiel-acesso.
+
+## Meu perfil: endereço em partes, sucesso e simulação que grava — publicado 06/12/2026
+
+- Endereço do fiel em Rua / Número / Bairro (Meu perfil e passo a passo). No banco continua um texto só em parishioners.address ("Rua X, 123 - Bairro"), separado/juntado por splitAddress/joinAddress (src/fiel-entrada.js, com testes).
+- Ao salvar: tela "Prontinho!" com check animado e o resumo do que foi salvo.
+- FASE DE TESTES (pedido do Douglas): em "Ver como Dizimista" o Meu perfil grava DE VERDADE no cadastro de teste **envelope 9999** ("Dizimista Teste (simulação)", nascimento 01/01/1980), criado em 06/12. Revisar antes da produção (src/MeusDados.jsx, TEST_ENVELOPE) e apagar/arquivar o cadastro de teste.

@@ -3149,3 +3149,20 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .tm-chip.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
 .tm-chip.wait { background: var(--bt-gold-soft); color: #7a4d00; }
 .tm-filters { flex-wrap: wrap; }
+
+/* Meu perfil: endereço em partes, aviso de simulação e tela de sucesso (06/12/2026) */
+.fe-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 12px; }
+.fe-row .fe-field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.fe-sim { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--bt-gold-soft); color: #6b4500; font-size: 0.9375rem; line-height: 1.4; }
+.fe-saved { align-items: center; text-align: center; justify-content: center; }
+.fe-saved-check { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: #16a34a; color: #fff; box-shadow: 0 0 0 0 #16a34a66; animation: fe-check-in 0.55s cubic-bezier(.2,1.5,.4,1) both, fe-check-ring 1.8s 0.55s ease-out 2; }
+@keyframes fe-check-in { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fe-check-ring { 0% { box-shadow: 0 0 0 0 #16a34a66; } 100% { box-shadow: 0 0 0 28px #16a34a00; } }
+.fe-saved h1, .fe-saved .fe-sub { animation: fe-pop 0.5s 0.25s both; }
+.fe-saved-list { width: 100%; box-sizing: border-box; text-align: left; gap: 10px; animation: fe-pop 0.5s 0.4s both; }
+.fe-saved-list div { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid #eef1f7; }
+.fe-saved-list div:last-child { border-bottom: 0; padding-bottom: 0; }
+.fe-saved-list small { color: #5f6a82; font-size: 0.8125rem; font-weight: 600; }
+.fe-saved-list b { font-size: 1.0625rem; color: var(--bt-navy); overflow-wrap: anywhere; }
+.fe-saved .fe-primary { width: 100%; animation: fe-pop 0.5s 0.55s both; }
+@media (prefers-reduced-motion: reduce) { .fe-saved-check, .fe-saved h1, .fe-saved .fe-sub, .fe-saved-list, .fe-saved .fe-primary { animation: none; } }

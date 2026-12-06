@@ -18,3 +18,20 @@ export function isoDate({ d, m, y }, today = new Date()) {
   return `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 }
 
+
+// Endereço em partes (Meu perfil): "Rua X, 123 - Bairro" <-> { rua, numero, bairro }.
+// No banco continua um texto só (parishioners.address), como vem do relatório da matriz.
+export function splitAddress(text) {
+  let rest = String(text || "").trim();
+  let bairro = "";
+  const dash = rest.lastIndexOf(" - ");
+  if (dash > 0) { bairro = rest.slice(dash + 3).trim(); rest = rest.slice(0, dash).trim(); }
+  const m = rest.match(/^(.*?)(?:,\s*|\s+)(?:n[º°o.]?\s*)?(\d+[A-Za-z]?|s\/n)$/i);
+  if (m && m[1].trim()) return { rua: m[1].trim().replace(/,$/, ""), numero: m[2], bairro };
+  return { rua: rest, numero: "", bairro };
+}
+
+export function joinAddress({ rua, numero, bairro }) {
+  const r = String(rua || "").trim(), n = String(numero || "").trim(), b = String(bairro || "").trim();
+  return [r && n ? `${r}, ${n}` : r || n, b].filter(Boolean).join(" - ");
+}

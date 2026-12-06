@@ -27,3 +27,16 @@ test("celular: máscara com DDD para fixo e celular", () => {
   assert.equal(digits("nº 12a3", 12), "123");
 });
 
+
+test("endereço: separa rua, número e bairro e junta de novo", async () => {
+  const { splitAddress, joinAddress } = await import("../src/fiel-entrada.js");
+  assert.deepEqual(splitAddress("Rua das Flores, 370"), { rua: "Rua das Flores", numero: "370", bairro: "" });
+  assert.deepEqual(splitAddress("Av Brasil 1248"), { rua: "Av Brasil", numero: "1248", bairro: "" });
+  assert.deepEqual(splitAddress("Rua Ipê, S/N"), { rua: "Rua Ipê", numero: "S/N", bairro: "" });
+  assert.deepEqual(splitAddress("Rua Ipê, 12 - Bairro União"), { rua: "Rua Ipê", numero: "12", bairro: "Bairro União" });
+  assert.deepEqual(splitAddress("Chácara São José"), { rua: "Chácara São José", numero: "", bairro: "" });
+  assert.deepEqual(splitAddress(null), { rua: "", numero: "", bairro: "" });
+  assert.equal(joinAddress({ rua: "Rua Ipê", numero: "12", bairro: "União" }), "Rua Ipê, 12 - União");
+  assert.equal(joinAddress({ rua: "Rua Ipê", numero: "", bairro: "" }), "Rua Ipê");
+  assert.equal(joinAddress({ rua: " ", numero: "", bairro: "" }), "");
+});
