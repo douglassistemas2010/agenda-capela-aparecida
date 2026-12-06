@@ -3076,3 +3076,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .mr-actions a.secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .pf-access .rep-h2 { display: flex; align-items: center; gap: 8px; }
 .pf-access button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Botão "Meus dados" no Início do fiel (migração 024) */
+.h2-profile { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: 0 0 12px; padding: 10px 16px; border: 0; border-radius: 999px; background: #fff; color: var(--bt-navy); font: inherit; font-size: 0.9375rem; font-weight: 700; box-shadow: 0 2px 8px #0f295814; cursor: pointer; }
+.h2-profile:active { transform: scale(0.97); }

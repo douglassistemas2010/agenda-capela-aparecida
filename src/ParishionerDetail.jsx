@@ -5,17 +5,19 @@ import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
 import { ActivityTag, Avatar } from "./Parishioners";
 import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
+import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.slice(0, 10).split("-").reverse().join("/");
 const EMOJIS = ["🙂", "👨", "👩", "👴", "👵", "👦", "👧", "👪", "🙏", "❤️", "🌹", "🌻", "⭐", "🕊️", "⛪", "🎵"];
-const FIELDS = ["name", "phone", "secondary_phone", "birthday", "address", "city", "email", "notes"];
+const FIELDS = ["name", "phone", "secondary_phone", "birthday", "address", "city", "email", "notes", "cpf"];
 const initial = (p, draft) => ({
   ...Object.fromEntries(FIELDS.map((k) => [k, p?.[k] || draft?.[k] || ""])),
   phone: p?.phone ? formatPhone(p.phone) : draft?.phone || "",
   secondary_phone: p?.secondary_phone ? formatPhone(p.secondary_phone) : "",
+  cpf: maskCpf(p?.cpf),
   external_code: "",
   active: p ? p.active !== false : true,
 });
@@ -75,9 +77,11 @@ export default function ParishionerDetail({
     if (!f.name.trim()) return notify("Informe o nome do dizimista.");
     if (f.phone.trim() && f.phone !== saved.phone && !mobile({ phone: f.phone }))
       return notify("Celular com DDD: (44) 99999-9999. Telefone fixo vai em Fone residencial.");
+    if (f.cpf.trim() && !cpfValid(f.cpf)) return notify("CPF inválido. Confira os 11 números.");
     if (!guard()) return;
     const row = Object.fromEntries(FIELDS.map((k) => [k, f[k].trim() || null]));
     for (const k of ["phone", "secondary_phone"]) row[k] = waNumber(row[k])?.slice(2) || row[k];
+    row.cpf = cpfDigits(f.cpf) || null;
     row.active = f.active;
     // Grava só o que mudou: não desfaz o que outra pessoa alterou na mesma ficha.
     const change = Object.fromEntries(Object.entries(row).filter(([k]) => f[k] !== saved[k]));
@@ -208,6 +212,7 @@ export default function ParishionerDetail({
           <label className="two">Endereço<input value={f.address} onChange={set("address")} maxLength={500} /></label>
           <label>Cidade<input value={f.city} onChange={set("city")} maxLength={150} /></label>
           <label>Nascimento<DateInput value={f.birthday} max={today} onChange={(v) => setF((x) => ({ ...x, birthday: v }))} /></label>
+          <label>CPF<input value={f.cpf} onChange={(e) => setF((x) => ({ ...x, cpf: maskCpf(e.target.value) }))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} /></label>
           <label>Fone residencial<input value={f.secondary_phone} onChange={set("secondary_phone")} inputMode="tel" maxLength={80} /></label>
           <label>E-mail<input type="email" value={f.email} onChange={set("email")} maxLength={254} /></label>
           <label className="all">Observações<textarea rows={2} value={f.notes} onChange={set("notes")} maxLength={2000} /></label>

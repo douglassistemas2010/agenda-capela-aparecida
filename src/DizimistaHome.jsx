@@ -17,6 +17,7 @@ import {
   ChevronRight,
   BookOpenText,
   MessageCircle,
+  UserRound,
 } from "lucide-react";
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
@@ -65,6 +66,7 @@ export default function DizimistaHome({
   onEnablePush,
   capelaWa,
   claim,
+  onProfile,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const now = new Date();
@@ -99,6 +101,12 @@ export default function DizimistaHome({
       </section>
 
       {claim}
+
+      {onProfile && (
+        <button type="button" className="h2-profile" onClick={onProfile}>
+          <UserRound size={18} /> Meus dados
+        </button>
+      )}
 
       <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
 

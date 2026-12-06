@@ -22,7 +22,7 @@ const MESSAGES = {
   erro: "Não conseguimos conectar agora. Verifique a internet e tente de novo.",
 };
 
-function BirthFields({ value, onChange }) {
+export function BirthFields({ value, onChange }) {
   const m = useRef(null), y = useRef(null);
   return (
     <div className="fe-birth">

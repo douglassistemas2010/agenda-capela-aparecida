@@ -41,6 +41,7 @@ import Community from "./community";
 import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import DizimistaHome from "./DizimistaHome";
+import MeusDados from "./MeusDados";
 import ClaimLink from "./ClaimLink";
 import FielEntrada from "./FielEntrada";
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
@@ -240,6 +241,8 @@ function App() {
   const [linked, setLinked] = useState(true);
   // Nº do dizimista (envelope) ao lado do nome; só o do próprio fiel (migração 022).
   const [envelope, setEnvelope] = useState(null);
+  // "Meus dados" do fiel: abre sozinho no 1º acesso enquanto faltar o CPF (migração 024).
+  const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -518,6 +521,8 @@ function App() {
     if (!previewing) {
       db.rpc("my_link_status").then(({ data, error }) => alive && !error && setLinked(!!data));
       db.rpc("my_envelope").then(({ data, error }) => alive && !error && setEnvelope(data || null));
+      if (effectiveRole === "dizimista")
+        db.rpc("my_profile").then(({ data, error }) => alive && !error && data && !data.cpf && setProfileOpen((o) => o || "first"));
     }
     db.from("community_settings")
       .select("whatsapp")
@@ -998,6 +1003,7 @@ function App() {
                     setCommunityEntry("Meu histórico");
                     setTab("Comunidade");
                   }}
+                  onProfile={demo || previewing ? null : () => setProfileOpen("edit")}
                 />
               )}
               {tab === "Início" && effectiveRole !== "dizimista" && (
@@ -1333,6 +1339,9 @@ function App() {
           </footer>
         </main>
       </div>
+      {profileOpen && session && !demo && !previewing && effectiveRole === "dizimista" && (
+        <MeusDados db={db} notify={notify} first={profileOpen === "first"} onClose={() => setProfileOpen(null)} />
+      )}
       {(demo || (session && profile?.approved)) && (
       <nav className="bottom-nav">
         <Nav />
