@@ -259,3 +259,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Para dar o perfil: a pessoa entra por "Sou da equipe" e o Adm escolhe "Tesouraria de ofertas" em Usuários.
 - Entrada do fiel: "número escrito a caneta no carnê de dizimista", botão "Preciso de ajuda no WhatsApp" → Pastoral do Dízimo com motivos (inclui "Sou novo e quero me cadastrar no app").
 - Testado em rollback: Tesouraria vê 0 dízimos e 0 cadastros, lança despesa e coleta; Pastoral vê 0 despesas.
+
+## Agenda fixa dos sábados (06/12/2026)
+
+- Carga direta em `events` (sem migração): todo sábado 19h30–20h30, status Confirmado. 1º sábado do mês = `Missa`; demais = `Culto da Palavra` (exibido como "Celebração da Palavra"). Período 12/12/2026 a 28/12/2030: 48 Missas + 164 Celebrações, criadas em nome do Administrador.
+- Inserção por SQL: o gatilho `stamp_event` usa `auth.uid()`; rodar dentro de transação com `set_config('request.jwt.claims', '{"sub":"<id do admin>"}', true)`.
+- Exceções (feriados, festas) são editadas/canceladas pela Agenda no app.
