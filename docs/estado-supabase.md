@@ -207,3 +207,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Edge Function **fiel-acesso** publicada (verify_jwt = false; a função confere tudo no banco). Teste real sem efeito: envelope + nascimento certo = ok; nascimento errado = nao_confere; entrar sem PIN = sem_pin. A tentativa errada do teste foi apagada; nenhuma conta nem PIN criados.
 - Site publicado (bundle index-CIs86aZE.js) junto com o commit c0944ab.
 - Diferença em relação à prévia: o código de 6 dígitos para os 30 sem nascimento NÃO foi programado. Hoje o fiel sem nascimento vê "Fale com a equipe da capela para completar"; a equipe preenche a data na ficha e ele entra normalmente. Aguardando o Douglas dizer se basta assim.
+
+## Meus dados + CPF + primeiro acesso passo a passo — publicado 06/12/2026
+
+- Pedido do Douglas: PIN livre (4 números quaisquer); depois do PIN, passo a passo (CPF, celular, endereço, cidade, nascimento) mostrando o que já existe para conferir ou corrigir; no fim tela animada de parabéns com mensagem a Nossa Senhora Aparecida (src/MeusDados.jsx). Botão "Meus dados" no Início do fiel.
+- Migração **024** aplicada com OK dele (cópia antes: banco-2026-12-06T12-19-31-436Z.json): coluna parishioners.cpf (11 dígitos), cpf_valid, my_profile e my_profile_save (só usuário logado; nascimento só preenche se vazio; CPF repetido recusado). Ficha da equipe ganhou campo CPF.
+- Nascimento já cadastrado não é corrigível pelo fiel (só equipe), para não enfraquecer a entrada.
+- PENDENTE: os 30 dizimistas sem nascimento ainda não entram; a equipe completa a data na ficha.
