@@ -237,6 +237,8 @@ function App() {
   const [titheStatus, setTitheStatus] = useState(null);
   const [capelaWa, setCapelaWa] = useState(null);
   const [linked, setLinked] = useState(true);
+  // Nº do dizimista (envelope) ao lado do nome; só o do próprio fiel (migração 022).
+  const [envelope, setEnvelope] = useState(null);
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const analysis = !configured || ownerAdmin;
   const effectiveRole = !configured
@@ -512,8 +514,10 @@ function App() {
         else setNotices(data || []);
       });
     db.rpc("my_tithe_status").then(({ data }) => alive && setTitheStatus(data));
-    if (!previewing)
+    if (!previewing) {
       db.rpc("my_link_status").then(({ data, error }) => alive && !error && setLinked(!!data));
+      db.rpc("my_envelope").then(({ data, error }) => alive && !error && setEnvelope(data || null));
+    }
     db.from("community_settings")
       .select("whatsapp")
       .maybeSingle()
@@ -854,6 +858,7 @@ function App() {
                 {demo ? owner.name : name}
                 <small>
                   {roleLabel(effectiveRole)}
+                  {effectiveRole === "dizimista" && envelope ? " · nº " + envelope : ""}
                   {demo ? " · prévia" : ""}
                 </small>
               </span>
@@ -971,6 +976,7 @@ function App() {
               {tab === "Início" && effectiveRole === "dizimista" && (
                 <DizimistaHome
                   name={demo ? "Dizimista" : name}
+                  number={demo ? null : envelope}
                   reflection={reflection}
                   celebrations={celebrations}
                   celebrationsLoading={celebrationsLoading}

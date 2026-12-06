@@ -53,6 +53,7 @@ const groupIcon = {
 
 export default function DizimistaHome({
   name,
+  number,
   reflection,
   onContribute,
   onHistory,
@@ -87,7 +88,10 @@ export default function DizimistaHome({
     <div className="faith-home bento-home home2">
       <section className="h2-hero">
         <p className="h2-date">{today}</p>
-        <h1>Olá, {name.trim().split(" ")[0]}</h1>
+        <h1>
+          Olá, {name.trim().split(" ")[0]}
+          {number && <span className="h2-number">nº {number}</span>}
+        </h1>
         <p className="h2-verse">
           “{messageOfDay()[0]}”
           <small>{messageOfDay()[1]}</small>
