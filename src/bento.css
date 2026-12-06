@@ -3436,3 +3436,40 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .app .wk-card .wk-title { grid-column: 2 / 4; margin: 2px 0 0; }
 .app .wk-card .wk-mark { width: 64px; height: 64px; right: 70px; bottom: -18px; }
 .home2 .wk-more { margin-top: 0; min-height: 36px; }
+
+/* ---------- Início do fiel: nº do dizimista discreto na linha da data (06/12/2026) ---------- */
+.app .h2-hero .h2-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.h2-num { flex-shrink: 0; padding: 2px 9px; border-radius: 999px; background: #ffffff1f; border: 1px solid #ffffff2e; color: #e8eefa; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; text-transform: none; font-variant-numeric: tabular-nums; }
+
+/* ---------- Mural da capela moderno (06/12/2026) ----------
+   Cada categoria com cor e ícone próprios; cabeçalho limpo (categoria + data
+   uma vez só); NOVO discreto à direita. */
+.app .home-feed .feed-notice {
+  --tone: #2f6fd0; --tone2: #1c4f9c; --tint: #eaf1fd;
+  position: relative; overflow: hidden;
+  padding: 16px 18px 18px; margin-bottom: 12px;
+  border: 1px solid #e6ecf5; border-left: 1px solid #e6ecf5; border-radius: 22px;
+  background: linear-gradient(180deg, var(--tint) 0, #fff 84px);
+  box-shadow: 0 10px 28px #0f29581a;
+}
+.app .home-feed .feed-notice::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 4px;
+  background: linear-gradient(90deg, var(--tone), var(--tone2));
+}
+.app .home-feed .feed-notice.avisos { --tone: #e0a93b; --tone2: #b7791f; --tint: #fdf4dc; }
+.app .home-feed .feed-notice.promoções { --tone: #fb923c; --tone2: #e11d48; --tint: #ffeee4; }
+.app .home-feed .feed-notice.celebrações { --tone: #234f97; --tone2: #0f2958; --tint: #e7edf8; }
+.app .home-feed .feed-notice > header { display: flex !important; align-items: center; gap: 12px; margin: 2px 0 12px !important; }
+.feed-ico {
+  display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 14px;
+  background: linear-gradient(145deg, var(--tone), var(--tone2)); color: #fff;
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--tone2) 35%, transparent), inset 0 1px 0 #ffffff55;
+}
+.feed-meta { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+.feed-meta b { color: var(--tone2); font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.feed-meta small { color: #6b7488; font-size: 0.8125rem; }
+.app .home-feed .feed-new { margin: 0; padding: 3px 9px; font-size: 0.625rem; }
+.app .home-feed .feed-notice h3 { margin: 0 0 6px; color: #0f1f3d; font-size: 1.125rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+.app .home-feed .feed-notice p { color: #4b5873; font-size: 0.9375rem; line-height: 1.6; }
+.app .home-feed .feed-notice.fresh { border-color: #e6ecf5; background: linear-gradient(180deg, var(--tint) 0, #fff 84px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent), 0 12px 30px #0f29581f; }
+.app .home-feed .feed-more { display: inline-flex; margin-top: 8px; padding: 0; background: none; color: var(--tone2); font-weight: 750; }

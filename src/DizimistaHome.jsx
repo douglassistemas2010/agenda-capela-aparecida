@@ -109,16 +109,16 @@ export default function DizimistaHome({
   );
   const when = (iso) => {
     const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(iso).setHours(12, 0, 0, 0)) / 86400000);
-    return days === 0 ? "hoje" : days === 1 ? "ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
+    return days === 0 ? "Hoje" : days === 1 ? "Ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
   };
   return (
     <div className="faith-home bento-home home2">
       <section className="h2-hero">
-        <p className="h2-date">{today}</p>
-        <h1>
-          Olá, {name.trim().split(" ")[0]}
-          {number && <span className="h2-number">nº {number}</span>}
-        </h1>
+        <p className="h2-date">
+          <span>{today}</span>
+          {number && <span className="h2-num">nº {number}</span>}
+        </p>
+        <h1>Olá, {name.trim().split(" ")[0]}</h1>
         <p className="h2-verse">
           “{messageOfDay()[0]}”
           <small>{messageOfDay()[1]}</small>
@@ -230,11 +230,12 @@ export default function DizimistaHome({
           return (
             <article className={"feed-notice " + g.toLowerCase() + (freshIds.has(n.id) ? " fresh" : "")} key={n.id}>
               <header>
-                <span className="feed-tag">
-                  <I size={13} /> {n.category || g}
+                <span className="feed-ico" aria-hidden="true"><I size={20} /></span>
+                <span className="feed-meta">
+                  <b>{n.category || g}</b>
+                  <small>{when(n.created_at)}</small>
                 </span>
                 {freshIds.has(n.id) && <span className="feed-new">NOVO</span>}
-                <small>{when(n.created_at)}</small>
               </header>
               <h3>{n.title}</h3>
               <p className={open[n.id] ? "" : "clamp"}>{n.body}</p>
