@@ -1,6 +1,7 @@
 import React from "react";
 import { Church, BookOpen, Sparkles, Users, Clock, CalendarDays } from "lucide-react";
 import { parseDay, dateKey } from "./domain";
+import { celebrationIcon } from "./faith-icons";
 
 // Visão do fiel (Dizimista), app e web: somente celebrações comunitárias.
 // Os dados chegam já filtrados pelo banco (community_celebrations), sem contato
@@ -12,14 +13,7 @@ export const CELEBRATION_TYPES = [
   "Evento",
   "Encontro",
 ];
-const icon = (type) =>
-  type === "Missa"
-    ? Church
-    : type === "Culto da Palavra"
-      ? BookOpen
-      : type === "Encontro"
-        ? Users
-        : Sparkles;
+const icon = celebrationIcon;
 
 export default function Celebrations({ items, loading }) {
   const today = dateKey(new Date());

@@ -3392,3 +3392,47 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
     animation: sheet-up 0.32s var(--ease-out) both;
   }
 }
+
+/* ---------- Celebrações: ícones por tipo + HOJE verde pulsando (06/12/2026) ---------- */
+.wk-card.event { background: linear-gradient(155deg, #2f8a78 0%, #14524a 80%); }
+.app .wk-card .wk-when.wk-today { background: #22c55e; color: #fff; }
+.app .wk-card .wk-when.wk-today i { background: #fff; }
+.wk-list-icon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px; background: var(--bt-blue-soft); color: var(--bt-navy); }
+.wk-list-icon.mass { background: #f8e6b0; color: #7a5a12; }
+.wk-list-icon.event { background: #d9f2ec; color: #14524a; }
+@media (prefers-reduced-motion: no-preference) {
+  .app .wk-card .wk-when.wk-today { animation: today-pulse 1.6s ease-out infinite; }
+  .wk-card.now { animation: today-ring 1.6s ease-out infinite; }
+}
+@keyframes today-pulse {
+  0% { box-shadow: 0 0 0 0 #22c55eb3; }
+  70% { box-shadow: 0 0 0 9px #22c55e00; }
+  100% { box-shadow: 0 0 0 0 #22c55e00; }
+}
+@keyframes today-ring {
+  0%, 100% { box-shadow: 0 0 0 3px #22c55e88, 0 14px 30px #0f295840; }
+  50% { box-shadow: 0 0 0 5px #22c55e55, 0 14px 30px #0f295840; }
+}
+
+/* ---------- Card do fim de semana compacto: uma faixa horizontal (06/12/2026) ---------- */
+.home2 .wk-cards, .wk-cards { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; }
+.app .wk-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon kind time" "icon top when";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 1px;
+  padding: 11px 14px;
+  border-radius: 18px;
+}
+.app .wk-card .wk-head { display: contents; }
+.app .wk-card .wk-icon { grid-area: icon; width: 42px; height: 42px; border-radius: 13px; }
+.app .wk-card .wk-icon svg { width: 22px; height: 22px; }
+.app .wk-card .wk-kind { grid-area: kind; font-size: 0.9375rem; }
+.app .wk-card .wk-top { grid-area: top; }
+.app .wk-card .wk-time { grid-area: time; justify-self: end; margin: 0; padding: 4px 10px; border-radius: 10px; font-size: 1rem; }
+.app .wk-card .wk-when { grid-area: when; justify-self: end; margin: 0; padding: 2px 8px; font-size: 0.625rem; }
+.app .wk-card .wk-title { grid-column: 2 / 4; margin: 2px 0 0; }
+.app .wk-card .wk-mark { width: 64px; height: 64px; right: 70px; bottom: -18px; }
+.home2 .wk-more { margin-top: 0; min-height: 36px; }
