@@ -11,7 +11,7 @@ export function requestMessage({ name, phone, address, city, birthday, notes }) 
     city ? `Cidade: ${city.trim()}` : null,
     birthday ? `Nascimento: ${birthday.split("-").reverse().join("/")}` : null,
     notes ? `Recado: ${notes.trim()}` : null,
-    "(Pedido feito pelo app Fiel Dizimista)",
+    "(Pedido feito pelo Portal do Dizimista)",
   ].filter(Boolean).join("\n");
 }
 

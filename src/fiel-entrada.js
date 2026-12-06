@@ -49,7 +49,7 @@ export const HELP_REASONS = [
 // Mensagem pronta que chega no WhatsApp da capela, já com o motivo.
 export function helpMessage({ reason, firstName, envelope }) {
   return [
-    "Olá, Pastoral do Dízimo! Preciso de ajuda no app Fiel Dizimista.",
+    "Olá, Pastoral do Dízimo! Preciso de ajuda no Portal do Dizimista.",
     `Motivo: ${reason}`,
     firstName ? `Nome: ${firstName}` : null,
     envelope ? `Dizimista nº ${envelope}` : null,

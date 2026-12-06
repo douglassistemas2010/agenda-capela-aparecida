@@ -40,7 +40,7 @@ function Celebration({ name, onClose }) {
       </div>
       <div className="fe-party-halo" aria-hidden="true"><span>🙏</span></div>
       <h1>Parabéns, {name}!</h1>
-      <p className="fe-party-big">Você agora possui o app <b>Fiel Dizimista</b>.</p>
+      <p className="fe-party-big">Agora você tem acesso ao <b>Portal do Dizimista</b>.</p>
       <div className="fe-card fe-party-card">
         <p>Seja bem-vindo(a) à nossa comunidade!</p>
         <p>Que <b>Nossa Senhora Aparecida</b>, Mãe e Padroeira do Brasil, abençoe você e sua família, cubra seus passos com o manto da sua proteção e interceda por todas as suas necessidades.</p>

@@ -45,10 +45,10 @@ test("ajuda no WhatsApp: mensagem com motivo, nome e envelope quando houver", as
   const { helpMessage } = await import("../src/fiel-entrada.js");
   assert.equal(
     helpMessage({ reason: "Esqueci minha senha", firstName: "Maria", envelope: "1762" }),
-    "Olá, Pastoral do Dízimo! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Esqueci minha senha\nNome: Maria\nDizimista nº 1762\nPode me orientar, por favor? 🙏",
+    "Olá, Pastoral do Dízimo! Preciso de ajuda no Portal do Dizimista.\nMotivo: Esqueci minha senha\nNome: Maria\nDizimista nº 1762\nPode me orientar, por favor? 🙏",
   );
   assert.equal(
     helpMessage({ reason: "Tenho uma dúvida" }),
-    "Olá, Pastoral do Dízimo! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Tenho uma dúvida\nPode me orientar, por favor? 🙏",
+    "Olá, Pastoral do Dízimo! Preciso de ajuda no Portal do Dizimista.\nMotivo: Tenho uma dúvida\nPode me orientar, por favor? 🙏",
   );
 });
