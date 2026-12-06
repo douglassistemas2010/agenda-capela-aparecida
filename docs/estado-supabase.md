@@ -220,3 +220,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Fiel: tocar no nome/avatar do cabeçalho (ou no botão "Meu perfil" do Início) abre "Meu perfil": CPF, celular, endereço, cidade (nascimento só se vazio) e "Sair do app". Em modo análise abre com dados de exemplo, sem gravar.
 - Migração **025** aplicada: audit_parishioner registra CPF e marca "Nome (dizimista, pelo app)". A ficha da equipe mostra "Alterações registradas" com dia/mês/ano e hora.
 - Tipografia só da equipe (.staff-portal no fim de src/bento.css): Inter, base 14px, títulos 24px/700, nomes 14px/600, números de destaque menores. App do Dizimista sem mudança.
+
+## Financeiro: Balcão dízimo x Pix bancário — publicado 06/12/2026
+
+- Regra do Douglas: o Administrador NÃO aprova nada (é o dev, acesso total); quem conduz é a Pastoral, e o Adm tem tudo que a Pastoral tem. Tudo que a equipe lança entra **Confirmado**, inclusive Pix (a Pastoral confere no extrato do banco da capela). Só o que viesse do fiel ficaria Pendente.
+- Migração **026** aplicada (cópia antes: banco-2026-12-06T12-50-44-357Z.json): contributions_insert aceita Confirmado com method Dinheiro ou Pix para admin/agente_pastoral. Fiel continua sem confirmar (testado).
+- Linha do dizimista no Financeiro (src/TitheMonth.jsx): valor + check "Pix bancário" + ✓. Sem marcar = Balcão dízimo (method Dinheiro); marcado = Pix bancário (method Pix). Etiquetas nos lançamentos; filtros Todos/Falta/Lançados/Balcão/Pix bancário (antes "Dinheiro | Pix" era escolha de forma e parecia filtro).
+- Nomes "Balcão dízimo" / "Pix bancário" também na ficha, lançamento rápido, lançar pela ficha e relatórios (src/payment-source.js). App do fiel sem mudança.
+- Guardado para depois (ramo git senha-fiel, commit 0077465, NÃO publicado): esqueci a senha sem e-mail, alterar senha no Meu perfil, ajuda pelo WhatsApp com motivo. Precisa da migração 027 + publicar fiel-acesso.

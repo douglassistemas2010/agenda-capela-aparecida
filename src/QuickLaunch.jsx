@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, CircleCheck, Clock, Upload, Save, UserRound, Banknote, QrCode } from "lucide-react";
+import { X, CircleCheck, Clock, Upload, Save, UserRound, Banknote, Landmark } from "lucide-react";
+import { methodLabel } from "./payment-source";
 import { dateKey } from "./domain";
 import { monthStatus, monthLabel } from "./whatsapp";
 import { DateInput, FileButton, MoneyInput } from "./ui";
@@ -17,13 +18,13 @@ const shift = (comp, n) => {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 };
 
-// Forma da devolução: escolha binária em botões (padrão da equipe: Dinheiro).
+// Origem da devolução: escolha binária em botões (padrão: Balcão dízimo). Tudo que a equipe lança entra confirmado.
 export function MethodChoice({ value, onChange }) {
   return (
     <div className="method-choice" role="radiogroup" aria-label="Forma">
       {[
-        ["Dinheiro", Banknote, "na celebração"],
-        ["Pix", QrCode, "com comprovante"],
+        ["Dinheiro", Banknote, "entregue na capela"],
+        ["Pix", Landmark, "conferido no extrato"],
       ].map(([m, I, hint]) => (
         <button
           type="button"
@@ -35,7 +36,7 @@ export function MethodChoice({ value, onChange }) {
         >
           <I size={20} />
           <span>
-            <b>{m}</b>
+            <b>{methodLabel(m)}</b>
             <small>{hint}</small>
           </span>
         </button>
@@ -116,7 +117,7 @@ export default function QuickLaunch({
           user_id: session.user.id,
           proof_path,
           method,
-          status: method === "Dinheiro" ? "Confirmado" : "Pendente",
+          status: "Confirmado",
         })),
       );
       if (error) {
@@ -235,7 +236,7 @@ export default function QuickLaunch({
             : `Lançar ${kind.toLowerCase()}${count > 1 ? ` de ${count} meses` : kind === "Dízimo" && comps[0] ? ` de ${monthLabel(comps[0]).split("/")[0]}` : ""} · ${money(amount * count)}`}
         </button>
         <small className="muted">
-          {method === "Dinheiro" ? "Dinheiro entra já confirmado." : "Pix entra em conferência; o Administrador confirma depois."}
+          Entra já confirmado.
         </small>
       </section>
     </div>

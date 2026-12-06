@@ -299,7 +299,8 @@ export default function Community({
           user_id: session.user.id,
           proof_path,
           method,
-          status: finance && method === "Dinheiro" ? "Confirmado" : "Pendente",
+          // Equipe (Adm e Pastoral): entra confirmado, também o Pix conferido no extrato.
+          status: finance ? "Confirmado" : "Pendente",
         });
         if (result.error && proof_path)
           await db.storage.from("receipts").remove([proof_path]);
@@ -1165,7 +1166,7 @@ export default function Community({
                   </FileButton>
                   )}
                   <p className="muted">
-                    O registro será criado como pendente de conferência.
+                    {finance ? "Entra já confirmado." : "O registro será criado como pendente de conferência."}
                   </p>
                 </>
               )}

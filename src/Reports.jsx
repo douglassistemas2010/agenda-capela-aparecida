@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, Printer, History } from "lucide-react";
+import { methodLabel } from "./payment-source";
 
 // Relatórios para Conselho e Cúria (Adm e Pastoral): mês ou ano, por tipo e
 // forma (Dinheiro/Pix), dizimistas que devolveram, Excel (CSV) e impressão/PDF.
@@ -62,7 +63,7 @@ export default function Reports({ db, demo, payments, people, notify }) {
         p.paid_on.split("-").reverse().join("/"),
         p.competence,
         p.kind,
-        p.method || "Pix",
+        methodLabel(p.method),
         Number(p.amount).toFixed(2).replace(".", ","),
         byId[p.parishioner_id]?.external_code || "",
         byId[p.parishioner_id]?.name || (p.parishioner_id ? "" : "Sem nome"),
@@ -90,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 @media print{button{display:none}}</style></head><body>
 <h1>Capela Nossa Senhora Aparecida — Bairro União · Palotina</h1>
 <p class="s">Relatório de devoluções e ofertas · ${esc(label)} · valores confirmados</p>
-<table><thead><tr><th>Tipo</th>${METHODS.map((m) => `<th class="v">${m}</th>`).join("")}<th class="v">Total</th></tr></thead><tbody>
+<table><thead><tr><th>Tipo</th>${METHODS.map((m) => `<th class="v">${methodLabel(m)}</th>`).join("")}<th class="v">Total</th></tr></thead><tbody>
 ${KINDS.map((k) => `<tr><td>${k}</td>${METHODS.map((m) => `<td class="v">${cell(k, m)}</td>`).join("")}<td class="v">${money(sum((p) => p.kind === k))}</td></tr>`).join("")}
 </tbody><tfoot><tr><td>Total</td>${METHODS.map((m) => `<td class="v">${money(sum((p) => (p.method || "Pix") === m))}</td>`).join("")}<td class="v">${money(sum(() => true))}</td></tr></tfoot></table>
 <p class="s">${perPerson.length} dizimista(s) devolveram o dízimo. ${pending.length} lançamento(s) aguardando conferência (${money(pending.reduce((s, p) => s + Number(p.amount), 0))}).</p>
@@ -125,7 +126,7 @@ ${perPerson.map((r) => `<tr><td>${esc(r.person?.external_code || "")}</td><td>${
         <div className="table-scroll">
           <table className="dash-table">
             <thead>
-              <tr><th>Tipo</th>{METHODS.map((m) => <th key={m}>{m}</th>)}<th>Total</th></tr>
+              <tr><th>Tipo</th>{METHODS.map((m) => <th key={m}>{methodLabel(m)}</th>)}<th>Total</th></tr>
             </thead>
             <tbody>
               {KINDS.map((k) => (

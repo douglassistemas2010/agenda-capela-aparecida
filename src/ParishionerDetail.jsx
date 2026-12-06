@@ -6,6 +6,7 @@ import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-li
 import { ActivityTag, Avatar } from "./Parishioners";
 import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
+import { methodLabel } from "./payment-source";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
@@ -253,7 +254,7 @@ export default function ParishionerDetail({
           {(showAll ? l.mine : l.mine.slice(0, 12)).map((p) => (
             <div className="pf-pay" key={p.id}>
               <span>{br(p.paid_on)}</span>
-              <span><b>{p.kind}</b> <small>{monthLabel(p.competence)} · {p.method}{p.status === "Pendente" ? " · a conferir" : ""}</small></span>
+              <span><b>{p.kind}</b> <small>{monthLabel(p.competence)} · {methodLabel(p.method)}{p.status === "Pendente" ? " · a conferir" : ""}</small></span>
               <strong>{money(p.amount)}</strong>
               <span className="pf-pay-act">
                 {p.proof_path && <button type="button" className="text-button" onClick={() => onProof(p)}>Comprovante</button>}
