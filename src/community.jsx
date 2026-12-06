@@ -29,6 +29,7 @@ import {
   UserX,
   UserRound,
   HandCoins,
+  HandHeart,
   ArrowLeft,
   ArrowUpDown,
   ArrowUp,
@@ -84,6 +85,8 @@ export default function Community({
     [busy, setBusy] = useState(false),
     [range, setRange] = useState("Mês"),
     [giving, setGiving] = useState(initialKind),
+    // Tipo aberto no "Contribuir" do fiel (o histórico vazio leva direto ao tipo).
+    [giveKind, setGiveKind] = useState(initialKind),
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
     [amount, setAmount] = useState(""),
@@ -394,33 +397,16 @@ export default function Community({
             p.user_id === session?.user?.id,
         )
         .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
-  // Comprovante anual do fiel: abre uma página pronta para imprimir/salvar PDF.
-  function annualReceipt(y) {
-    const rows = myPayments
-      .filter((p) => p.status === "Confirmado" && p.paid_on.startsWith(String(y)))
-      .sort((a, b) => a.paid_on.localeCompare(b.paid_on));
-    const sum = (k) => rows.filter((p) => !k || p.kind === k).reduce((s, p) => s + Number(p.amount), 0);
-    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-    const w = window.open("", "_blank");
-    if (!w) return notify("Permita abrir janelas para gerar o comprovante.");
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comprovante ${y}</title>
-<style>body{font-family:Arial,sans-serif;color:#152038;max-width:720px;margin:32px auto;padding:0 20px}
-h1{font-size:22px;margin:0}h2{font-size:15px;color:#76819a;font-weight:normal;margin:4px 0 24px}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid #e6eaf2;text-align:left}
-td.v,th.v{text-align:right}.tot td{font-weight:bold;border-top:2px solid #0f2958}
-.box{display:flex;gap:12px;margin:16px 0}.box div{flex:1;background:#f2f4f9;border-radius:10px;padding:10px}
-.box b{display:block;font-size:18px}small{color:#76819a}button{margin:20px 0;padding:12px 20px;font-size:16px}
-@media print{button{display:none}}</style></head><body>
-<h1>Capela Nossa Senhora Aparecida</h1><h2>Bairro União · Palotina — Comprovante de devoluções e ofertas ${y}</h2>
-<p><b>${esc(profile?.name || "")}</b></p>
-<div class="box"><div><small>Dízimo</small><b>${money(sum("Dízimo"))}</b></div><div><small>Ofertas</small><b>${money(sum("Oferta"))}</b></div><div><small>Contribuições</small><b>${money(sum("Contribuição"))}</b></div></div>
-<table><thead><tr><th>Data</th><th>Tipo</th><th>Referência</th><th>Forma</th><th class="v">Valor</th></tr></thead><tbody>
-${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>${esc(p.kind)}</td><td>${esc(monthLabel(p.competence))}</td><td>${esc(p.method || "Pix")}</td><td class="v">${money(p.amount)}</td></tr>`).join("")}
-<tr class="tot"><td colspan="4">Total ${y}</td><td class="v">${money(sum())}</td></tr></tbody></table>
-<p><small>Somente valores confirmados pela equipe da capela. Emitido em ${new Date().toLocaleDateString("pt-BR")}.</small></p>
-<button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
-    w.document.close();
-  }
+  // Totais do ano do fiel (só o que a equipe já confirmou).
+  const yearTotal = (kind) =>
+    myPayments
+      .filter(
+        (p) =>
+          (!kind || p.kind === kind) &&
+          p.status === "Confirmado" &&
+          p.paid_on.startsWith(String(year)),
+      )
+      .reduce((sum, p) => sum + Number(p.amount), 0);
   const total = (kind) =>
     confirmed
       .filter((p) => p.kind === kind)
@@ -703,7 +689,8 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
       )}
       {section === "Contribuir" && (
         <GiveFlow
-          initialKind={initialKind}
+          key={giveKind}
+          initialKind={giveKind}
           pixKey={pixKey}
           pixName={settings?.pix_name}
           capelaWa={capelaWa}
@@ -712,29 +699,34 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
         />
       )}
       {section === "Meu histórico" && (
-        <section className="white-card">
-          <span className="eyebrow">MEU HISTÓRICO</span>
-          <h2>Minhas contribuições</h2>
-          <div className="history-totals">
-            {KINDS.map((k) => (
-              <div key={k}>
-                <small>{k} · {year}</small>
-                <b>
-                  {money(
-                    myPayments
-                      .filter(
-                        (p) =>
-                          p.kind === k &&
-                          p.status === "Confirmado" &&
-                          p.paid_on.startsWith(String(year)),
-                      )
-                      .reduce((sum, p) => sum + Number(p.amount), 0),
-                  )}
-                </b>
-              </div>
-            ))}
+        <section className="white-card my-history">
+          <div className="mh-head">
+            <div>
+              <span className="eyebrow">MEU HISTÓRICO</span>
+              <h2>Minhas contribuições</h2>
+            </div>
+            <div className="mh-year">
+              <small>Total {year}</small>
+              <b>{money(yearTotal())}</b>
+            </div>
           </div>
-          <div className="segmented">
+          <div className="mh-totals">
+            {KINDS.map((k) => {
+              const I = KIND_ICON[k];
+              return (
+                <div key={k} className={"mh-total " + kindClass(k)}>
+                  <span className="mh-total-icon">
+                    <I size={15} />
+                  </span>
+                  <small>{k}</small>
+                  <b>
+                    <em>R$</em> {moneyShort(yearTotal(k))}
+                  </b>
+                </div>
+              );
+            })}
+          </div>
+          <div className="segmented mh-filter">
             {["Todos", ...KINDS].map((k) => (
               <button
                 key={k}
@@ -750,22 +742,27 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
               Entre com sua conta para acompanhar seus pagamentos.
             </p>
           )}
-          {!demo &&
-            myPayments
-              .filter((p) => historyKind === "Todos" || p.kind === historyKind)
-              .map((p) => <Payment key={p.id} p={p} proof={proof} />)}
+          {!demo && (
+            <div className="mh-list">
+              {myPayments
+                .filter((p) => historyKind === "Todos" || p.kind === historyKind)
+                .map((p) => (
+                  <HistoryItem key={p.id} p={p} proof={proof} />
+                ))}
+            </div>
+          )}
           {!demo &&
             !myPayments.some(
               (p) => historyKind === "Todos" || p.kind === historyKind,
-            ) && <p className="muted">Seus registros aparecerão aqui.</p>}
-          <small className="muted">
-            Os totais somam apenas pagamentos já confirmados pela equipe.
-          </small>
-          {!demo && (
-            <button className="secondary full big" onClick={() => annualReceipt(year)}>
-              <FileCheck size={18} /> Comprovante anual {year} (imprimir ou PDF)
-            </button>
-          )}
+            ) && (
+              <HistoryEmpty
+                kind={historyKind}
+                onGive={(k) => {
+                  setGiveKind(k);
+                  setSection("Contribuir");
+                }}
+              />
+            )}
         </section>
       )}
       {quickPerson && finance && (
@@ -1133,6 +1130,101 @@ ${rows.map((p) => `<tr><td>${p.paid_on.split("-").reverse().join("/")}</td><td>$
     </React.Suspense>
   );
 }
+// Histórico do fiel (Meu dízimo > Meu histórico): ícone e cor por tipo.
+const KIND_ICON = { Dízimo: Heart, Oferta: HandCoins, Contribuição: HandHeart };
+const kindClass = (k) =>
+  ({ Dízimo: "k-dizimo", Oferta: "k-oferta", Contribuição: "k-contrib" })[k] ||
+  "k-dizimo";
+const shortDate = (d) => d.split("-").reverse().join("/");
+// Cartões de total: sem centavos quando o valor é redondo (cabe numa linha só).
+const moneyShort = (n) =>
+  Number(n).toLocaleString("pt-BR", {
+    minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+
+function HistoryItem({ p, proof }) {
+  const I = KIND_ICON[p.kind] || Heart;
+  const method = p.method || "Pix";
+  const ok = p.status === "Confirmado";
+  const cancelled = p.status === "Cancelado";
+  // Referência só quando o mês do dízimo é diferente do mês em que foi pago.
+  const ref =
+    p.kind === "Dízimo" && p.competence && !p.paid_on.startsWith(p.competence)
+      ? " · ref. " + monthLabel(p.competence)
+      : "";
+  return (
+    <div className={"mh-item " + kindClass(p.kind)}>
+      <span className="mh-item-icon">
+        <I size={18} />
+      </span>
+      <div className="mh-item-main">
+        <b>{p.kind === "Dízimo" ? "Devolução do dízimo" : p.kind}</b>
+        <small>
+          {shortDate(p.paid_on)} · {method}
+          {ref}
+        </small>
+        {p.proof_path && (
+          <button className="text-button" onClick={() => proof(p)}>
+            Ver comprovante
+          </button>
+        )}
+      </div>
+      <div className="mh-item-side">
+        <b>{money(p.amount)}</b>
+        <span className={"mh-status " + (ok ? "ok" : cancelled ? "off" : "wait")}>
+          {ok ? <Check size={12} /> : cancelled ? <X size={12} /> : <Clock size={12} />}
+          {ok ? "Confirmado" : cancelled ? "Cancelado" : "Em conferência"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const EMPTY_HISTORY = {
+  Todos: {
+    title: "Sua caminhada começa aqui",
+    text: "Quando a equipe registrar sua devolução do dízimo, ofertas ou contribuições, tudo aparece nesta lista.",
+    give: "Dízimo",
+    cta: "Devolver o dízimo",
+  },
+  Dízimo: {
+    title: "Nenhuma devolução do dízimo ainda",
+    text: "Assim que a equipe confirmar sua devolução, ela aparece aqui, mês a mês.",
+    give: "Dízimo",
+    cta: "Devolver o dízimo",
+  },
+  Oferta: {
+    title: "Nenhuma oferta por aqui",
+    text: "Sua oferta ajuda a manter nossa capela viva e acolhedora. Que tal fazer a primeira?",
+    give: "Oferta",
+    cta: "Fazer uma oferta",
+  },
+  Contribuição: {
+    title: "Nenhuma contribuição ainda",
+    text: "As contribuições ajudam nas festas, reformas e ações da nossa comunidade.",
+    give: "Contribuição",
+    cta: "Contribuir agora",
+  },
+};
+
+function HistoryEmpty({ kind, onGive }) {
+  const e = EMPTY_HISTORY[kind] || EMPTY_HISTORY.Todos;
+  const I = KIND_ICON[e.give] || Heart;
+  return (
+    <div className={"mh-empty " + kindClass(e.give)}>
+      <span className="mh-empty-icon">
+        <I size={26} />
+      </span>
+      <b>{e.title}</b>
+      <p>{e.text}</p>
+      <button className="mh-empty-cta" onClick={() => onGive(e.give)}>
+        <I size={18} /> {e.cta}
+      </button>
+    </div>
+  );
+}
+
 function Payment({ p, proof, action, person }) {
   const method = p.method || "Pix";
   return (
