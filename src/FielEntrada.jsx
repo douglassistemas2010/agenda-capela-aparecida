@@ -98,7 +98,7 @@ export default function FielEntrada({ db, onStaff }) {
   const help = (reason) => openHelp(wa, reason, who?.first_name, envelope);
   const helpLink = (dark) => wa && (
     <button type="button" className={"fe-help" + (dark ? " dark" : "")} onClick={() => { setFrom(screen); go("ajuda"); }}>
-      <MessageCircle size={19} /> Precisa de ajuda? Fale com a capela
+      <MessageCircle size={19} /> Preciso de ajuda · Pastoral do Dízimo
     </button>
   );
 
@@ -215,7 +215,7 @@ export default function FielEntrada({ db, onStaff }) {
             <input className="fe-big" inputMode="numeric" autoComplete="off" value={envelope}
               onChange={(e) => setEnvelope(digits(e.target.value, 12))} placeholder="Ex.: 1234" />
           </label>
-          <p className="fe-tip"><Mail size={20} /> É o número do seu cadastro de dizimista na capela.</p>
+          <p className="fe-tip"><Mail size={20} /> O número está escrito a caneta no seu carnê de dizimista. Confira lá.</p>
           <div className="fe-field">
             Data de nascimento
             <BirthFields value={birth} onChange={setBirth} />
@@ -223,8 +223,12 @@ export default function FielEntrada({ db, onStaff }) {
         </div>
         {alert}
         <button className="fe-primary" disabled={busy}>{busy ? "Conferindo…" : "Continuar"}</button>
-        <p className="fe-hint">Não sabe o seu número de dizimista? A secretaria da capela informa.</p>
-        {helpLink()}
+        <p className="fe-hint">Não sabe o seu número de dizimista? A Pastoral do Dízimo informa pelo WhatsApp.</p>
+        {wa && (
+          <button type="button" className="fe-soft fe-wa-pulse" onClick={() => { setFrom(screen); go("ajuda"); }}>
+            <MessageCircle size={21} /> Preciso de ajuda no WhatsApp
+          </button>
+        )}
       </form>
     );
 
@@ -291,8 +295,8 @@ export default function FielEntrada({ db, onStaff }) {
       <div className="fe">
         {back(from)}
         <span className="fe-key wa"><MessageCircle size={30} /></span>
-        <h1>Como podemos ajudar?</h1>
-        <p className="fe-sub">Toque no motivo. Abre o WhatsApp da capela com a mensagem pronta, é só enviar.</p>
+        <h1>Fale com a Pastoral do Dízimo</h1>
+        <p className="fe-sub">Toque no motivo. Abre o WhatsApp da capela com a mensagem pronta, é só enviar. Uma pessoa da Pastoral responde, informa o seu número de dizimista e ajuda no cadastro do app.</p>
         <div className="fe-reasons">
           {HELP_REASONS.map((r) => (
             <button key={r} type="button" onClick={() => help(r)}>{r}<ChevronRight size={20} /></button>

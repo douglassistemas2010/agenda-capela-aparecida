@@ -31,6 +31,7 @@ import {
   Wallet,
   Megaphone,
   UserCog,
+  PiggyBank,
 } from "lucide-react";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
@@ -39,6 +40,7 @@ import "./experience.css";
 import "./responsive.css";
 import Community from "./community";
 import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
+const OfferingsCash = React.lazy(() => import("./OfferingsCash"));
 import { owner, loginEmail } from "./owner";
 import DizimistaHome from "./DizimistaHome";
 import MeusDados from "./MeusDados";
@@ -258,17 +260,21 @@ function App() {
   }, [tab, communityEntry, effectiveRole]);
   // Perfis x telas: Dizimista = Início + Meu dízimo (app). Pastoral = gestão.
   // Administrador = gestão + Agenda + Usuários (acessos).
+  // Tesouraria de ofertas = só o Caixa das ofertas (o Início dela é o caixa).
   const allowedTabs =
     effectiveRole === "dizimista"
       ? ["Início", "Comunidade"]
+      : effectiveRole === "tesouraria"
+        ? ["Início"]
       : effectiveRole === "admin"
-        ? ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
+        ? ["Início", "Financeiro", "Caixa", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
         : ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda"];
   useEffect(() => {
     if (effectiveRole && !allowedTabs.includes(tab)) setTab("Início");
   }, [effectiveRole, tab]);
   const tabLabels = {
-    Início: effectiveRole === "dizimista" ? "Início" : "Painel",
+    Início: effectiveRole === "dizimista" ? "Início" : effectiveRole === "tesouraria" ? "Caixa" : "Painel",
+    Caixa: "Caixa de ofertas",
     Comunidade: "Meu dízimo",
     Pessoas: "Usuários",
   };
@@ -736,9 +742,12 @@ function App() {
             ["Início", House],
             ["Comunidade", Heart],
           ]
+        : effectiveRole === "tesouraria"
+        ? [["Início", PiggyBank]]
         : [
             ["Início", LayoutDashboard],
             ["Financeiro", Wallet],
+            ...(effectiveRole === "admin" ? [["Caixa", PiggyBank]] : []),
             ...(web ? [["Dizimistas", Contact]] : []),
             ["Comunicação", Megaphone],
             ["Agenda", CalendarDays],
@@ -898,6 +907,7 @@ function App() {
                 {[
                   ["admin", ShieldCheck],
                   ["agente_pastoral", Users],
+                  ["tesouraria", PiggyBank],
                   ["dizimista", Heart],
                 ].map(([role, I]) => (
                   <button
@@ -1023,7 +1033,12 @@ function App() {
                   onProfile={demo ? null : () => setProfileOpen(previewing ? "preview" : "edit")}
                 />
               )}
-              {tab === "Início" && effectiveRole !== "dizimista" && (
+              {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && effectiveRole === "admin")) && (
+                <React.Suspense fallback={<p className="muted">Carregando caixa…</p>}>
+                  <OfferingsCash db={db} session={session} demo={demo} readOnly={previewing} notify={notify} admin={effectiveRole === "admin"} />
+                </React.Suspense>
+              )}
+              {tab === "Início" && canOrganize(effectiveRole) && (
                 <React.Suspense fallback={<p className="muted">Carregando painel…</p>}>
                   <StaffDashboard
                     db={db}
@@ -1218,7 +1233,7 @@ function App() {
                 />
               )}
               {["Financeiro", "Comunicação"].includes(tab) &&
-                effectiveRole !== "dizimista" && (
+                canOrganize(effectiveRole) && (
                 <Community
                   db={db}
                   key={tab + effectiveRole}

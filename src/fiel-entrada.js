@@ -37,19 +37,22 @@ export function joinAddress({ rua, numero, bairro }) {
 }
 
 // Motivos de ajuda pelo WhatsApp da capela (tela de entrada e Meu perfil).
+// 06/12/2026: atendimento pela Pastoral do Dízimo; inclui quem é novo e quer se cadastrar.
 export const HELP_REASONS = [
+  "Não sei meu número de dizimista",
+  "Sou novo e quero me cadastrar no app",
   "Esqueci minha senha",
   "Não consigo entrar no app",
-  "Não sei meu número de dizimista",
   "Tenho uma dúvida",
 ];
 
 // Mensagem pronta que chega no WhatsApp da capela, já com o motivo.
 export function helpMessage({ reason, firstName, envelope }) {
   return [
-    "Olá! Preciso de ajuda no app Fiel Dizimista.",
+    "Olá, Pastoral do Dízimo! Preciso de ajuda no app Fiel Dizimista.",
     `Motivo: ${reason}`,
     firstName ? `Nome: ${firstName}` : null,
     envelope ? `Dizimista nº ${envelope}` : null,
+    "Pode me orientar, por favor? 🙏",
   ].filter(Boolean).join("\n");
 }

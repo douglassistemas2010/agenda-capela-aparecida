@@ -251,3 +251,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - App do fiel: mural com aviso "N novidades no mural" no topo e selo NOVO pulsando (some 2 s depois de ver o mural; `src/mural.js`); textos "número de dizimista" no lugar de "envelope".
 - "Quero ser dizimista": ao enviar abre o WhatsApp da capela com os dados prontos (`src/membership.js`); equipe vê card "Novos dizimistas" pulsando no Painel, selo no menu (Dizimistas na web, Painel no app) e "Finalizar registro" (abre a ficha preenchida); lista "Registrados nos últimos 30 dias".
 - Testes em transação desfeita (rollback): Pastoral reabre; senha de teste troca e confere; esqueci a senha confere a data; estranho é negado.
+
+## 06/12/2026 — Perfil "Tesouraria de ofertas" + ajuda da Pastoral do Dízimo (migração 029)
+
+- **029 aplicada**: papel `tesouraria` em profiles; tabela `cash_expenses` (só Adm + Tesouraria; Pastoral e Dizimista não veem); Tesouraria lê só ofertas/contribuições (nunca dízimo nem cadastro), lança coleta (Oferta sem nome, confirmada) e exclui só o que lançou. Realtime em cash_expenses.
+- Tela `src/OfferingsCash.jsx` (regras em `src/cash.js`): Caixa das ofertas — saldo em caixa (saldo anterior + entradas − despesas), entradas por celebração, despesas por categoria, gráfico 12 meses, movimentos, relatório PDF/Excel. Tesouraria vê só "Caixa"; Adm tem o menu "Caixa de ofertas"; "Ver como" ganhou Tesouraria.
+- Para dar o perfil: a pessoa entra por "Sou da equipe" e o Adm escolhe "Tesouraria de ofertas" em Usuários.
+- Entrada do fiel: "número escrito a caneta no carnê de dizimista", botão "Preciso de ajuda no WhatsApp" → Pastoral do Dízimo com motivos (inclui "Sou novo e quero me cadastrar no app").
+- Testado em rollback: Tesouraria vê 0 dízimos e 0 cadastros, lança despesa e coleta; Pastoral vê 0 despesas.
