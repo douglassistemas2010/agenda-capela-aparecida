@@ -10,14 +10,14 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export default function WeekendCelebrations({ celebrations = [], loading }) {
   const [more, setMore] = useState(false);
   if (loading) return <section className="wk" aria-busy="true"><div className="wk-card wk-skeleton" /></section>;
-  const { from, to, items } = weekendCelebrations(celebrations);
+  const { from, to, items, next } = weekendCelebrations(celebrations);
   const later = celebrations
     .filter((e) => CELEBRATION_KINDS.includes(e.type) && e.date > to)
     .slice(0, 6);
   return (
     <section className="wk" aria-label="Celebrações do fim de semana">
       <h2 className="h2-title">
-        {items.some((e) => e.when === "agora" || e.when === "hoje") ? "Hoje e neste fim de semana" : "Neste fim de semana"}
+        {items.some((e) => e.when === "agora" || e.when === "hoje") ? "Hoje e neste fim de semana" : next ? "Próximo fim de semana" : "Neste fim de semana"}
       </h2>
       {items.length ? (
         <div className={"wk-cards n" + Math.min(items.length, 3)}>

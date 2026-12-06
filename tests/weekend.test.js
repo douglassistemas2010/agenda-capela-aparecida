@@ -46,3 +46,10 @@ test("sem nada cadastrado, mostra só o fim de semana, sem inventar horário", (
   const r = weekendCelebrations([], at("2026-12-07T10:00"));
   assert.deepEqual([r.from, r.to, r.items], ["2026-12-12", "2026-12-13", []]);
 });
+test("fim de semana atual sem programação: mostra o próximo que tem celebração", () => {
+  const list = [ev("dia12", "2026-12-12", "19:30", "Culto da Palavra", "20:30")];
+  const r = weekendCelebrations(list, at("2026-12-06T10:00"));
+  assert.deepEqual([r.from, r.next, r.items.map((e) => e.id)], ["2026-12-12", true, ["dia12"]]);
+  const vazio = weekendCelebrations([], at("2026-12-06T10:00"));
+  assert.deepEqual([vazio.from, vazio.next, vazio.items], ["2026-12-05", false, []]);
+});

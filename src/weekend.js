@@ -61,26 +61,30 @@ export function weekendCelebrations(events, now = new Date()) {
   const live = (e) => e.date > day || (e.date === day && end(e) > minutes(time));
   const ok = events.filter((e) => CELEBRATION_KINDS.includes(e.type) && (!e.status || e.status !== "Cancelado"));
   const week = parseDay(day).getDay();
-  let sat = week === 6 ? day : week === 0 ? addDays(day, -1) : addDays(day, 6 - week);
-  for (let tries = 0; tries < 2; tries++) {
-    const sun = addDays(sat, 1);
-    const all = ok.filter((e) => e.date === sat || e.date === sun);
+  const sat = week === 6 ? day : week === 0 ? addDays(day, -1) : addDays(day, 6 - week);
+  const build = (s, next) => {
+    const sun = addDays(s, 1);
+    const all = ok.filter((e) => e.date === s || e.date === sun);
     const items = all.filter(live).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
-    // Fim de semana já encerrado: mostra o próximo.
-    if (items.length || !all.length || tries) {
-      return {
-        from: sat,
-        to: sun,
-        items: items.map((e) => ({
-          ...e,
-          when:
-            e.date === day && minutes(e.start_time) <= minutes(time) ? "agora"
-            : e.date === day ? "hoje"
-            : e.date === addDays(day, 1) ? "amanhã"
-            : null,
-        })),
-      };
-    }
-    sat = addDays(sat, 7);
-  }
+    return {
+      from: s,
+      to: sun,
+      next,
+      had: all.length > 0,
+      items: items.map((e) => ({
+        ...e,
+        when:
+          e.date === day && minutes(e.start_time) <= minutes(time) ? "agora"
+          : e.date === day ? "hoje"
+          : e.date === addDays(day, 1) ? "amanhã"
+          : null,
+      })),
+    };
+  };
+  const current = build(sat, false);
+  if (current.items.length) return current;
+  // Nada mais neste fim de semana (já encerrado ou sem programação):
+  // mostra o próximo se ele tiver celebração cadastrada (06/12/2026).
+  const following = build(addDays(sat, 7), true);
+  return following.items.length || current.had ? following : current;
 }
