@@ -27,3 +27,15 @@ test("celular: máscara com DDD para fixo e celular", () => {
   assert.equal(digits("nº 12a3", 12), "123");
 });
 
+
+test("ajuda no WhatsApp: mensagem com motivo, nome e envelope quando houver", async () => {
+  const { helpMessage } = await import("../src/fiel-entrada.js");
+  assert.equal(
+    helpMessage({ reason: "Esqueci minha senha", firstName: "Maria", envelope: "1762" }),
+    "Olá! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Esqueci minha senha\nNome: Maria\nEnvelope nº 1762",
+  );
+  assert.equal(
+    helpMessage({ reason: "Tenho uma dúvida" }),
+    "Olá! Preciso de ajuda no app Fiel Dizimista.\nMotivo: Tenho uma dúvida",
+  );
+});

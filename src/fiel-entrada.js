@@ -18,3 +18,21 @@ export function isoDate({ d, m, y }, today = new Date()) {
   return `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 }
 
+
+// Motivos de ajuda pelo WhatsApp da capela (tela de entrada e Meu perfil).
+export const HELP_REASONS = [
+  "Esqueci minha senha",
+  "Não consigo entrar no app",
+  "Não sei o número do meu envelope",
+  "Tenho uma dúvida",
+];
+
+// Mensagem pronta que chega no WhatsApp da capela, já com o motivo.
+export function helpMessage({ reason, firstName, envelope }) {
+  return [
+    "Olá! Preciso de ajuda no app Fiel Dizimista.",
+    `Motivo: ${reason}`,
+    firstName ? `Nome: ${firstName}` : null,
+    envelope ? `Envelope nº ${envelope}` : null,
+  ].filter(Boolean).join("\n");
+}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Pencil, ThumbsUp } from "lucide-react";
-import { BirthFields } from "./FielEntrada";
+import { ArrowLeft, Check, KeyRound, MessageCircle, Pencil, ThumbsUp } from "lucide-react";
+import { BirthFields, openHelp, PinPad } from "./FielEntrada";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { digits, isoDate, maskPhone } from "./fiel-entrada";
 
@@ -148,7 +148,43 @@ function Wizard({ db, notify, onClose, onSaved }) {
   );
 }
 
+function ChangePin({ db, notify, preview, onClose }) {
+  const [pin, setPin] = useState("");
+  const [pin1, setPin1] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (pin.length !== 4) return;
+    if (!pin1) { setPin1(pin); setPin(""); setMsg(""); return; }
+    if (pin !== pin1) { setMsg("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); return; }
+    if (preview) { notify("Visualização: nada é gravado."); return onClose(); }
+    (async () => {
+      setBusy(true);
+      const { data, error } = await db.rpc("my_pin_change", { p_pin: pin });
+      setBusy(false);
+      if (error || data?.status !== "ok") { setMsg("Não conseguimos trocar agora. Verifique a internet e tente de novo."); setPin(""); setPin1(""); return; }
+      notify("Senha alterada! Use a senha nova na próxima vez que entrar.");
+      onClose();
+    })();
+  }, [pin]);
+  return (
+    <div className="fe">
+      <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
+      <h1>{pin1 ? "Digite a senha nova de novo" : "Escolha sua senha nova"}</h1>
+      <p className="fe-sub">{pin1 ? "Só para confirmar que ficou certinho." : "4 números fáceis de lembrar. Vale também para quem usa o mesmo envelope em outro celular."}</p>
+      <PinPad value={pin} onChange={setPin} error={!!msg} />
+      {msg && <p className="fe-msg" role="alert">{msg}</p>}
+      {busy && <p className="fe-hint">Salvando…</p>}
+    </div>
+  );
+}
+
 function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
+  const [changing, setChanging] = useState(false);
+  const [wa, setWa] = useState(null);
+  useEffect(() => {
+    db?.rpc("capela_whatsapp").then(({ data }) => setWa(data || null));
+  }, [db]);
   const [p, setP] = useState(null);
   const [f, setF] = useState({ cpf: "", phone: "", address: "", city: "" });
   const [birth, setBirth] = useState({ d: "", m: "", y: "" });
@@ -187,6 +223,7 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
     onClose();
   }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  if (changing) return <ChangePin db={db} notify={notify} preview={preview} onClose={() => setChanging(false)} />;
   return (
     <form className="fe" onSubmit={save}>
       <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
@@ -214,6 +251,12 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
       </div>
       {msg && <p className="fe-msg" role="alert">{msg}</p>}
       <button className="fe-primary" disabled={busy || !p}><Check size={22} /> {busy ? "Salvando…" : "Salvar meus dados"}</button>
+      <button type="button" className="fe-soft" onClick={() => setChanging(true)}><KeyRound size={20} /> Alterar minha senha</button>
+      {wa && (
+        <button type="button" className="fe-help" onClick={() => openHelp(wa, "Tenho uma dúvida", p?.name?.trim().split(/s+/)[0], p?.number)}>
+          <MessageCircle size={19} /> Dúvidas? Fale com a capela no WhatsApp
+        </button>
+      )}
       {onLogout && <button type="button" className="fe-link" onClick={onLogout}>Sair do app</button>}
     </form>
   );

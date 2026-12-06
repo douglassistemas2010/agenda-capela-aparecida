@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Church, Check, Delete, Heart, Mail, Lock, UserPlus } from "lucide-react";
-import { digits, isoDate, maskPhone } from "./fiel-entrada";
+import { ArrowLeft, Church, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, MessageCircle, UserPlus } from "lucide-react";
+import { digits, helpMessage, HELP_REASONS, isoDate, maskPhone } from "./fiel-entrada";
+import { waLink } from "./whatsapp";
 
 // Entrada do fiel sem e-mail e sem senha (aprovada pelo Douglas em 05/12/2026).
 // 1º acesso: nº do envelope + nascimento -> cria PIN. Depois: envelope + PIN.
@@ -21,6 +22,13 @@ const MESSAGES = {
   sem_nascimento: "Seu cadastro está sem data de nascimento. Fale com a equipe da capela para completar.",
   erro: "Não conseguimos conectar agora. Verifique a internet e tente de novo.",
 };
+
+// Botão "Pedir ajuda no WhatsApp" com o motivo já escrito (abre o WhatsApp da capela).
+export function openHelp(wa, reason, firstName, envelope) {
+  const link = waLink(wa, helpMessage({ reason, firstName, envelope }));
+  if (link) window.open(link, "_blank", "noopener");
+  return !!link;
+}
 
 export function BirthFields({ value, onChange }) {
   const m = useRef(null), y = useRef(null);
@@ -45,7 +53,7 @@ export function BirthFields({ value, onChange }) {
   );
 }
 
-function PinPad({ value, onChange, dark, error }) {
+export function PinPad({ value, onChange, dark, error }) {
   const press = (k) => onChange(k === "del" ? value.slice(0, -1) : (value + k).slice(0, 4));
   return (
     <>
@@ -78,6 +86,18 @@ export default function FielEntrada({ db, onStaff }) {
   const [shake, setShake] = useState(false);
   const [req, setReq] = useState({ name: "", phone: "", address: "", city: "Palotina", notes: "" });
   const [reqBirth, setReqBirth] = useState({ d: "", m: "", y: "" });
+  const [reset, setReset] = useState(false); // "Esqueci a senha": cria senha nova com envelope + nascimento
+  const [from, setFrom] = useState("inicio"); // tela para voltar depois da ajuda
+  const [wa, setWa] = useState(null); // WhatsApp da capela (migração 027)
+  useEffect(() => {
+    db.rpc("capela_whatsapp").then(({ data }) => setWa(data || null));
+  }, [db]);
+  const help = (reason) => openHelp(wa, reason, who?.first_name, envelope);
+  const helpLink = (dark) => wa && (
+    <button type="button" className={"fe-help" + (dark ? " dark" : "")} onClick={() => { setFrom(screen); go("ajuda"); }}>
+      <MessageCircle size={19} /> Precisa de ajuda? Fale com a capela
+    </button>
+  );
 
   const go = (s) => { setMsg(""); setPin(""); setScreen(s); window.scrollTo({ top: 0 }); };
   const fail = (text) => { setMsg(text); setShake(true); setTimeout(() => setShake(false), 450); };
@@ -101,7 +121,7 @@ export default function FielEntrada({ db, onStaff }) {
     setBusy(true);
     const r = await call({ action: "verificar", envelope, nascimento });
     setBusy(false);
-    if (r.status === "ok") { setWho(r); return go("criar"); }
+    if (r.status === "ok" || (reset && r.status === "tem_pin")) { setWho(r); return go("criar"); }
     if (r.status === "tem_pin") { setWho(r); return go("pin"); }
     fail(MESSAGES[r.status] || MESSAGES.erro);
   }
@@ -115,7 +135,7 @@ export default function FielEntrada({ db, onStaff }) {
       if (pin !== pin1) { fail("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); setScreen("criar"); return; }
       (async () => {
         setBusy(true);
-        const r = await call({ action: "criar_pin", envelope, nascimento: isoDate(birth), pin });
+        const r = await call({ action: reset ? "redefinir" : "criar_pin", envelope, nascimento: isoDate(birth), pin });
         if (r.status === "ok") await openSession(r);
         else { fail(MESSAGES[r.status] || MESSAGES.erro); setPin(""); }
         setBusy(false);
@@ -171,15 +191,16 @@ export default function FielEntrada({ db, onStaff }) {
           <p className="fe-hint">Primeira vez? Tenha em mãos seu <b>envelope do dízimo</b>.</p>
           <button className="fe-link" onClick={onStaff}>Sou da equipe da capela</button>
         </div>
+        {helpLink()}
       </div>
     );
 
   if (screen === "envelope")
     return (
       <form className="fe" onSubmit={verify}>
-        {back(last ? "pin" : "inicio")}
-        <p className="fe-step">PASSO 1 DE 2</p>
-        <h1>Vamos achar o seu cadastro</h1>
+        {back(reset ? "esqueci" : last ? "pin" : "inicio")}
+        <p className="fe-step">{reset ? "SENHA NOVA · " : ""}PASSO 1 DE 2</p>
+        <h1>{reset ? "Confirme seus dados para criar a senha nova" : "Vamos achar o seu cadastro"}</h1>
         <div className="fe-card">
           <label className="fe-field">
             Número do envelope
@@ -195,6 +216,7 @@ export default function FielEntrada({ db, onStaff }) {
         {alert}
         <button className="fe-primary" disabled={busy}>{busy ? "Conferindo…" : "Continuar"}</button>
         <p className="fe-hint">Não sabe o número? Ele está no envelope ou com a secretaria da capela.</p>
+        {helpLink()}
       </form>
     );
 
@@ -202,9 +224,9 @@ export default function FielEntrada({ db, onStaff }) {
     return (
       <div className="fe">
         {back("envelope")}
-        <div className="fe-found"><span><Check size={22} /></span><div><b>Achamos você, {who?.first_name}!</b><small>Dizimista nº {who?.number}</small></div></div>
-        <p className="fe-step">PASSO 2 DE 2</p>
-        <h1>{screen === "criar" ? "Crie sua senha de 4 números" : "Digite a senha de novo"}</h1>
+        <div className="fe-found"><span><Check size={22} /></span><div><b>{reset ? "Tudo certo" : "Achamos você"}, {who?.first_name}!</b><small>Dizimista nº {who?.number}</small></div></div>
+        <p className="fe-step">{reset ? "SENHA NOVA · " : ""}PASSO 2 DE 2</p>
+        <h1>{screen === "criar" ? (reset ? "Crie sua senha nova" : "Crie sua senha de 4 números") : "Digite a senha de novo"}</h1>
         <p className="fe-sub">{screen === "criar" ? "Escolha 4 números fáceis de lembrar, como a senha do cartão do banco. Pode ser o que você quiser." : "Só para confirmar que ficou certinho."}</p>
         <PinPad value={pin} onChange={setPin} error={shake} />
         {alert}
@@ -226,23 +248,48 @@ export default function FielEntrada({ db, onStaff }) {
         {busy && <p className="fe-hint">Entrando…</p>}
         <div className="fe-dark-links">
           <button className="fe-link gold" onClick={() => go("esqueci")}>Esqueci minha senha</button>
-          <button className="fe-link" onClick={() => { localStorage.removeItem(LAST); setEnvelope(""); setWho(null); go("envelope"); }}>
+          <button className="fe-link" onClick={() => { localStorage.removeItem(LAST); setEnvelope(""); setWho(null); setReset(false); go("envelope"); }}>
             {who?.first_name ? `Não é ${who.first_name}? ` : ""}Entrar com outro envelope
           </button>
+          {helpLink(true)}
         </div>
       </div>
     );
 
+  // Auto-ajuda "Esqueci minha senha": o próprio fiel cria uma senha nova, sem e-mail.
   if (screen === "esqueci")
     return (
       <div className="fe">
-        {back("pin")}
+        {back(last ? "pin" : "inicio")}
+        <span className="fe-key"><KeyRound size={30} /></span>
         <h1>Esqueceu a senha?</h1>
-        <div className="fe-card">
-          <p className="fe-sub">Sem problema! Fale com a <b>equipe da capela</b> (secretaria ou pastoral). Eles liberam uma senha nova para você.</p>
-          <p className="fe-sub">Depois é só entrar com o <b>número do envelope</b> e a <b>data de nascimento</b> e criar a senha de novo.</p>
+        <p className="fe-sub">Sem problema! Você mesmo cria uma senha nova em 1 minuto:</p>
+        <ol className="fe-howto">
+          <li><b>1</b><span>Pegue o seu <b>envelope do dízimo</b> para ver o número.</span></li>
+          <li><b>2</b><span>Digite o <b>número do envelope</b> e a sua <b>data de nascimento</b>.</span></li>
+          <li><b>3</b><span>Escolha <b>4 números novos</b>. Pronto, você já entra no app.</span></li>
+        </ol>
+        <button className="fe-primary" onClick={() => { setReset(true); setBirth({ d: "", m: "", y: "" }); go("envelope"); }}><KeyRound size={22} /> Criar senha nova agora</button>
+        {wa && (
+          <button className="fe-soft" onClick={() => help("Esqueci minha senha")}><MessageCircle size={21} /> Pedir ajuda no WhatsApp</button>
+        )}
+        <p className="fe-hint">A senha nova vale também para quem usa o mesmo envelope em outro celular.</p>
+      </div>
+    );
+
+  // Ajuda pelo WhatsApp da capela: o fiel escolhe o motivo e a mensagem já vai pronta.
+  if (screen === "ajuda")
+    return (
+      <div className="fe">
+        {back(from)}
+        <span className="fe-key wa"><MessageCircle size={30} /></span>
+        <h1>Como podemos ajudar?</h1>
+        <p className="fe-sub">Toque no motivo. Abre o WhatsApp da capela com a mensagem pronta, é só enviar.</p>
+        <div className="fe-reasons">
+          {HELP_REASONS.map((r) => (
+            <button key={r} type="button" onClick={() => help(r)}>{r}<ChevronRight size={20} /></button>
+          ))}
         </div>
-        <button className="fe-primary" onClick={() => go("envelope")}>Já falei com a equipe</button>
       </div>
     );
 

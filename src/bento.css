@@ -3149,3 +3149,16 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .tm-chip.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
 .tm-chip.wait { background: var(--bt-gold-soft); color: #7a4d00; }
 .tm-filters { flex-wrap: wrap; }
+
+/* Entrada do fiel: esqueci a senha (auto-ajuda) e ajuda pelo WhatsApp (06/12/2026) */
+.fe-help { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #e7f6ec; color: #166534; font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.fe-help.dark { background: #ffffff1f; color: #c9f0d6; }
+.fe-key { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--bt-gold-soft); color: #8a5a00; }
+.fe-key.wa { background: #e7f6ec; color: #166534; }
+.fe-howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fe-howto li { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 2px 8px #0f295810; font-size: 1.0625rem; line-height: 1.4; }
+.fe-howto li > b { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--bt-royal); color: #fff; font-size: 1rem; }
+.fe-reasons { display: grid; gap: 10px; }
+.fe-reasons button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 0 18px; border: 0; border-radius: 18px; background: #fff; color: var(--bt-navy); font: inherit; font-size: 1.0625rem; font-weight: 700; text-align: left; box-shadow: 0 2px 8px #0f295810; cursor: pointer; }
+.fe-reasons button:active { transform: scale(0.98); }
+.fe-reasons button svg { color: #166534; flex-shrink: 0; }
