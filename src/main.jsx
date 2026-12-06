@@ -42,6 +42,7 @@ import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 import { owner, loginEmail } from "./owner";
 import DizimistaHome from "./DizimistaHome";
 import ClaimLink from "./ClaimLink";
+import FielEntrada from "./FielEntrada";
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
@@ -932,21 +933,13 @@ function App() {
             </div>
           )}
           {!demo && !session ? (
-            <section className="welcome">
-              <Church size={52} />
-              <h1>Um lugar para nossos encontros.</h1>
-              <p>
-                Entre para acompanhar a vida da Capela Nossa Senhora Aparecida e
-                contribuir com o seu dízimo.
-              </p>
-              <button
-                className="primary"
-                onClick={() => setModal({ kind: "auth", mode: "login" })}
-              >
-                Entrar na comunidade
-              </button>
-              <p>Seu acesso será liberado pelo administrador.</p>
-            </section>
+            // Fiel: envelope + nascimento + PIN (sem e-mail). Equipe: "Sou da equipe".
+            !modal && (
+              <FielEntrada
+                db={db}
+                onStaff={() => setModal({ kind: "auth", mode: "login" })}
+              />
+            )
           ) : !demo && !profile?.approved ? (
             <section className="welcome">
               <ShieldCheck size={48} />

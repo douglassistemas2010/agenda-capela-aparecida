@@ -7,6 +7,7 @@ const TitheMonth = React.lazy(() => import("./TitheMonth"));
 const Reports = React.lazy(() => import("./Reports"));
 const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
 const Parishioners = React.lazy(() => import("./Parishioners"));
+const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import {
   Heart,
@@ -97,6 +98,9 @@ export default function Community({
     [editing, setEditing] = useState(null),
     [photos, setPhotos] = useState({}),
     [detailId, setDetailId] = useState(null),
+    // Pedido "Quero ser dizimista" sendo cadastrado (preenche a ficha nova).
+    [draft, setDraft] = useState(null),
+    [requestsVersion, setRequestsVersion] = useState(0),
     [quickId, setQuickId] = useState(null),
     [payMethod, setPayMethod] = useState("Dinheiro"),
     [showImport, setShowImport] = useState(false),
@@ -812,8 +816,28 @@ export default function Community({
           guard={guard}
           notify={notify}
           reload={load}
-          onBack={() => setDetailId(null)}
-          onCreated={setDetailId}
+          draft={detailId === "novo" ? draft : null}
+          onBack={() => {
+            setDetailId(null);
+            setDraft(null);
+          }}
+          onCreated={async (id) => {
+            // Cadastro feito a partir de um pedido "Quero ser dizimista": fecha o pedido.
+            if (draft) {
+              await db
+                .from("membership_requests")
+                .update({
+                  status: "cadastrado",
+                  parishioner_id: id,
+                  handled_by: session?.user?.id,
+                  handled_at: new Date().toISOString(),
+                })
+                .eq("id", draft.id);
+              setDraft(null);
+              setRequestsVersion((v) => v + 1);
+            }
+            setDetailId(id);
+          }}
           onAccount={() => openAccount(detailPerson)}
           onProof={proof}
         />
@@ -827,6 +851,18 @@ export default function Community({
               online={online}
               notify={notify}
               onImported={load}
+            />
+          )}
+          {!demo && (
+            <MembershipRequests
+              db={db}
+              guard={guard}
+              notify={notify}
+              version={requestsVersion}
+              onRegister={(r) => {
+                setDraft(r);
+                setDetailId("novo");
+              }}
             />
           )}
           <Parishioners

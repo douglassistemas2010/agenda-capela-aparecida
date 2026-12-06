@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Archive, ArrowLeft, Camera, MessageCircle, Save, Settings2, Trash2, UserCheck } from "lucide-react";
+import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Save, Settings2, Trash2, UserCheck } from "lucide-react";
 import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
@@ -12,9 +12,9 @@ const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency",
 const br = (d) => d.slice(0, 10).split("-").reverse().join("/");
 const EMOJIS = ["🙂", "👨", "👩", "👴", "👵", "👦", "👧", "👪", "🙏", "❤️", "🌹", "🌻", "⭐", "🕊️", "⛪", "🎵"];
 const FIELDS = ["name", "phone", "secondary_phone", "birthday", "address", "city", "email", "notes"];
-const initial = (p) => ({
-  ...Object.fromEntries(FIELDS.map((k) => [k, p?.[k] || ""])),
-  phone: p?.phone ? formatPhone(p.phone) : "",
+const initial = (p, draft) => ({
+  ...Object.fromEntries(FIELDS.map((k) => [k, p?.[k] || draft?.[k] || ""])),
+  phone: p?.phone ? formatPhone(p.phone) : draft?.phone || "",
   secondary_phone: p?.secondary_phone ? formatPhone(p.secondary_phone) : "",
   external_code: "",
   active: p ? p.active !== false : true,
@@ -31,11 +31,30 @@ async function squarePhoto(file) {
 }
 
 export default function ParishionerDetail({
-  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof,
+  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft,
 }) {
   const today = dateKey(new Date());
-  const [f, setF] = useState(() => initial(person));
+  // Novo cadastro vindo de um pedido "Quero ser dizimista": já vem preenchido.
+  const [f, setF] = useState(() => initial(person, draft));
   const [saved, setSaved] = useState(() => initial(person));
+  // Acesso ao app (envelope + PIN, migração 023): sem_acesso | aguardando_pin | com_pin | bloqueado
+  const [access, setAccess] = useState(null);
+  useEffect(() => {
+    if (!db || !person) return;
+    db.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
+  }, [db, person?.id]);
+  async function resetPin() {
+    if (!guard()) return;
+    if (!(await askConfirm({
+      title: "Liberar novo PIN?",
+      text: `${person.name.split(" ")[0]} vai criar uma senha nova entrando com o número do envelope e a data de nascimento. Se o app estiver aberto em outro celular, ele será desconectado.`,
+      ok: "Liberar novo PIN",
+    }))) return;
+    const { error } = await db.rpc("fiel_reset_pin", { p_parishioner: person.id });
+    if (error) return notify("Não foi possível liberar. Confira sua permissão.");
+    setAccess(person.linked_user_id ? "aguardando_pin" : "sem_acesso");
+    notify("Pronto! Peça para entrar com o envelope e a data de nascimento e criar a senha nova.");
+  }
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -203,6 +222,25 @@ export default function ParishionerDetail({
           {person && <button type="button" className="text-button pf-account" onClick={onAccount}><Settings2 size={16} /> Conta no app</button>}
         </div>
       </section>
+
+      {person && access && (
+        <section className="white-card pf-access">
+          <h2 className="rep-h2"><KeyRound size={18} /> Acesso ao app</h2>
+          <p className="muted">
+            {{
+              sem_acesso: person.birthday
+                ? `Ainda não entrou. Para entrar: envelope nº ${person.external_code || "—"} + data de nascimento, e depois cria a senha de 4 números.`
+                : "Ainda não entrou. Falta a data de nascimento no cadastro: sem ela não dá para fazer o primeiro acesso.",
+              aguardando_pin: "Senha liberada: na próxima vez entra com o envelope e a data de nascimento e cria a senha nova.",
+              com_pin: "Usa o app com senha de 4 números.",
+              bloqueado: "Bloqueado por muitas senhas erradas. Libere um novo PIN se a pessoa esqueceu.",
+            }[access]}
+          </p>
+          {(access === "com_pin" || access === "bloqueado") && (
+            <button type="button" className="secondary" onClick={resetPin}><KeyRound size={16} /> Liberar novo PIN</button>
+          )}
+        </section>
+      )}
 
       {l && (
         <section className="white-card">

@@ -1,3 +1,7 @@
 # A própria função verifica JWT com auth.getUser, ou o segredo exclusivo do cron.
 [functions.send-push]
 verify_jwt = false
+
+# Entrada do fiel (envelope + nascimento + PIN): pública, a função confere tudo no banco.
+[functions.fiel-acesso]
+verify_jwt = false
