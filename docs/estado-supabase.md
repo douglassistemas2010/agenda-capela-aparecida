@@ -234,3 +234,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Endereço do fiel em Rua / Número / Bairro (Meu perfil e passo a passo). No banco continua um texto só em parishioners.address ("Rua X, 123 - Bairro"), separado/juntado por splitAddress/joinAddress (src/fiel-entrada.js, com testes).
 - Ao salvar: tela "Prontinho!" com check animado e o resumo do que foi salvo.
 - FASE DE TESTES (pedido do Douglas): em "Ver como Dizimista" o Meu perfil grava DE VERDADE no cadastro de teste **envelope 9999** ("Dizimista Teste (simulação)", nascimento 01/01/1980), criado em 06/12. Revisar antes da produção (src/MeusDados.jsx, TEST_ENVELOPE) e apagar/arquivar o cadastro de teste.
+
+## 06/12/2026 — Cuidar de perto (commit 5b126d3, só tela)
+
+- Painel da equipe (Adm + Pastoral, web e app): card "Cuidar de perto" mostra 5 e o botão "Ver todos os N" abre a lista completa de quem está há mais de 2 meses sem devolver.
+- 3 mensagens de cuidado em `src/care-messages.js` (Gratidão 2Cor 9,7 + CNBB; Partilha At 2,44-45 + Diocese de União da Vitória; Coração Lc 21,1-4 + Canção Nova). A escolhida fica salva no aparelho (`capela-msg-cuidado`).
+- WhatsApp abre com o texto pronto (nada é enviado sozinho); sem celular = botão "Copiar".
+- Teste `tests/care-messages.test.js` impede palavras de cobrança (pagar, atrasado, dívida...).
+- Sem migração no banco.
