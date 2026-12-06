@@ -3333,3 +3333,62 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .cx-cat { grid-template-columns: 96px 1fr auto; }
 }
 @media (max-width: 700px) { .cx .tm-head { flex-wrap: wrap; gap: 10px; } .cx .tm-actions { flex: 1 1 100%; } }
+
+/* ---------- Popups cabem na tela, sem barra de rolagem (06/12/2026) ----------
+   O popup nunca passa da altura da tela; se o conteúdo for maior, rola por
+   dentro com o dedo/roda, sem barra aparente. No celular vira painel de baixo. */
+.modal-backdrop {
+  overflow: hidden;
+  align-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+    max(16px, env(safe-area-inset-bottom));
+}
+.modal-backdrop .modal {
+  margin: 0;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.modal-backdrop .modal::-webkit-scrollbar,
+.gospel-sheet-body::-webkit-scrollbar,
+.give-sheet::-webkit-scrollbar {
+  display: none;
+}
+.gospel-sheet-body {
+  scrollbar-width: none;
+}
+.give-sheet {
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+@media (max-width: 700px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: max(10px, env(safe-area-inset-top)) 0 0;
+  }
+  .modal-backdrop .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)));
+    border-radius: 24px 24px 0 0;
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .modal-backdrop .modal h2 {
+    margin-bottom: 12px;
+  }
+  .modal-backdrop .modal .modal-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .modal-backdrop .modal {
+    animation: sheet-up 0.32s var(--ease-out) both;
+  }
+}
