@@ -2948,4 +2948,5 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   padding: 3px 10px; border-radius: 999px;
   background: #ffffff1f; border: 1px solid #ffffff33; color: var(--bt-gold);
   font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+  max-width: 8.5em; overflow: hidden; text-overflow: ellipsis;
 }

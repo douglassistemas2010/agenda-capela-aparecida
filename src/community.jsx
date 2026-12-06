@@ -397,14 +397,15 @@ export default function Community({
             p.user_id === session?.user?.id,
         )
         .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
-  // Totais do ano do fiel (só o que a equipe já confirmou).
+  // Totais do ano do fiel (só o que a equipe já confirmou). Mesmo critério do
+  // "Por mês": ano da referência (competência) ou, sem ela, da data do pagamento.
   const yearTotal = (kind) =>
     myPayments
       .filter(
         (p) =>
           (!kind || p.kind === kind) &&
           p.status === "Confirmado" &&
-          p.paid_on.startsWith(String(year)),
+          (p.competence || p.paid_on).startsWith(String(year)),
       )
       .reduce((sum, p) => sum + Number(p.amount), 0);
   const total = (kind) =>
@@ -760,6 +761,7 @@ export default function Community({
                 onGive={(k) => {
                   setGiveKind(k);
                   setSection("Contribuir");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               />
             )}
