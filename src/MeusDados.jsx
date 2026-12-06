@@ -148,7 +148,7 @@ function Wizard({ db, notify, onClose, onSaved }) {
   );
 }
 
-function EditForm({ db, notify, onClose, onSaved }) {
+function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
   const [p, setP] = useState(null);
   const [f, setF] = useState({ cpf: "", phone: "", address: "", city: "" });
   const [birth, setBirth] = useState({ d: "", m: "", y: "" });
@@ -156,15 +156,21 @@ function EditForm({ db, notify, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (preview) { // Modo análise (Administrador vendo como Dizimista): exemplo, nada é gravado.
+      const d = { name: "Maria da Silva", number: "0000", cpf: "52998224725", phone: "44999990000", address: "Rua Exemplo, 100, Bairro União", city: "Palotina", birthday: "1960-05-10" };
+      setP(d);
+      return setF({ cpf: maskCpf(d.cpf), phone: maskPhone(d.phone), address: d.address, city: d.city });
+    }
     db.rpc("my_profile").then(({ data }) => {
       if (!data) return;
       setP(data);
       setF({ cpf: maskCpf(data.cpf), phone: data.phone ? maskPhone(data.phone) : "", address: data.address || "", city: data.city || "" });
     });
-  }, [db]);
+  }, [db, preview]);
 
   async function save(e) {
     e.preventDefault();
+    if (preview) return notify("Visualização: nada é gravado.");
     if (!cpfValid(f.cpf)) return setMsg(MSG.cpf_invalido);
     const typed = birth.d || birth.m || birth.y;
     const nasc = typed ? isoDate(birth) : null;
@@ -184,8 +190,9 @@ function EditForm({ db, notify, onClose, onSaved }) {
   return (
     <form className="fe" onSubmit={save}>
       <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
-      <h1>Meus dados</h1>
-      <p className="fe-sub">Mantenha seus dados em dia para a equipe da capela falar com você.</p>
+      <h1>Meu perfil</h1>
+      {p && <p className="fe-sub"><b>{p.name}</b>{p.number ? " · nº " + p.number : ""}</p>}
+      <p className="fe-sub">Atualize seus dados quando quiser. A equipe da capela vê a alteração no seu cadastro, com a data e a hora.</p>
       <div className="fe-card">
         <label className="fe-field">CPF
           <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={f.cpf} onChange={(e) => setF({ ...f, cpf: maskCpf(e.target.value) })} />
@@ -207,6 +214,7 @@ function EditForm({ db, notify, onClose, onSaved }) {
       </div>
       {msg && <p className="fe-msg" role="alert">{msg}</p>}
       <button className="fe-primary" disabled={busy || !p}><Check size={22} /> {busy ? "Salvando…" : "Salvar meus dados"}</button>
+      {onLogout && <button type="button" className="fe-link" onClick={onLogout}>Sair do app</button>}
     </form>
   );
 }

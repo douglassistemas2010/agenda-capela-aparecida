@@ -104,7 +104,7 @@ export default function DizimistaHome({
 
       {onProfile && (
         <button type="button" className="h2-profile" onClick={onProfile}>
-          <UserRound size={18} /> Meus dados
+          <UserRound size={18} /> Meu perfil
         </button>
       )}
 

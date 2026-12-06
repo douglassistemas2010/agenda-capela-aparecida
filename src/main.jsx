@@ -855,7 +855,9 @@ function App() {
               className="profile"
               onClick={() =>
                 session
-                  ? setModal({ kind: "account" })
+                  ? effectiveRole === "dizimista" && !demo
+                    ? setProfileOpen(previewing ? "preview" : "edit")
+                    : setModal({ kind: "account" })
                   : setModal({ kind: "auth", mode: "login" })
               }
             >
@@ -1003,7 +1005,7 @@ function App() {
                     setCommunityEntry("Meu histórico");
                     setTab("Comunidade");
                   }}
-                  onProfile={demo || previewing ? null : () => setProfileOpen("edit")}
+                  onProfile={demo ? null : () => setProfileOpen(previewing ? "preview" : "edit")}
                 />
               )}
               {tab === "Início" && effectiveRole !== "dizimista" && (
@@ -1339,8 +1341,8 @@ function App() {
           </footer>
         </main>
       </div>
-      {profileOpen && session && !demo && !previewing && effectiveRole === "dizimista" && (
-        <MeusDados db={db} notify={notify} first={profileOpen === "first"} onClose={() => setProfileOpen(null)} />
+      {profileOpen && session && !demo && effectiveRole === "dizimista" && (previewing ? profileOpen === "preview" : profileOpen !== "preview") && (
+        <MeusDados db={db} notify={notify} first={profileOpen === "first"} preview={previewing} onLogout={() => db.auth.signOut()} onClose={() => setProfileOpen(null)} />
       )}
       {(demo || (session && profile?.approved)) && (
       <nav className="bottom-nav">

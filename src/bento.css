@@ -3106,3 +3106,37 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .fe-steps, .fe-party h1, .fe-party-big, .fe-party-card, .fe-party .fe-primary, .fe-party-halo { animation: none; }
   .fe-petals { display: none; }
 }
+
+/* =====================================================================
+   Tipografia da equipe (Administrador e Agente de Pastoral) — 06/12/2026.
+   Pedido do Douglas: padrão de SaaS de mercado, letras adaptadas à tela,
+   sem títulos gigantes. Só .staff-portal; o app do Dizimista não muda.
+   A entrada do fiel (.fe) é isolada com :not(.fe *).
+   ===================================================================== */
+.app.staff-portal { font-family: "Inter", sans-serif; font-size: 0.875rem; line-height: 1.5; }
+.app.staff-portal .fe { font-size: 1rem; }
+.app.staff-portal :is(h1, h2, h3):not(.fe *) { font-family: "Inter", sans-serif; letter-spacing: -0.01em; }
+.app.staff-portal .page-heading h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
+.app.staff-portal :is(h2, .rep-h2):not(.fe *) { font-size: 1rem; font-weight: 600; }
+.app.staff-portal h3:not(.fe *) { font-size: 0.9375rem; font-weight: 600; }
+/* Nomes dos dizimistas: lista, Financeiro, Painel, ficha e lançamento */
+.app.staff-portal .pl-who b,
+.app.staff-portal .tm-name,
+.app.staff-portal .dh-lists li b { font-size: 0.875rem; font-weight: 600; }
+.app.staff-portal .pl-who small,
+.app.staff-portal .pl-state small,
+.app.staff-portal .dh-lists li small { font-size: 0.75rem; }
+.app.staff-portal .pd-id h1 { font-size: 1.25rem; font-weight: 700; }
+.app.staff-portal .ql-who h2 { font-size: 1rem; font-weight: 600; }
+.app.staff-portal .pf-top input { font-size: 1rem; font-weight: 600; min-height: 44px; }
+/* Números de destaque mais sóbrios */
+.app.staff-portal .kpi > b { font-size: 1.375rem; font-weight: 650; }
+.app.staff-portal .stats b { font-size: 1.5rem; font-weight: 650; }
+.app.staff-portal .tm-main > b { font-size: 1.5rem; font-weight: 650; }
+.app.staff-portal .dh-hero { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; }
+@media (max-width: 700px) {
+  .app.staff-portal .page-heading h1 { font-size: 1.375rem; }
+  .app.staff-portal .tm-main > b { font-size: 1.375rem; }
+  /* iPhone amplia a tela em campos com letra menor que 16px */
+  .app.staff-portal :is(input, textarea):not(.fe *) { font-size: 16px; }
+}

@@ -267,7 +267,7 @@ export default function ParishionerDetail({
             <Disclosure className="pf-audit" summary="Alterações registradas">
               {audit.map((a) => (
                 <div className="audit-row" key={a.id}>
-                  <small>{new Date(a.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>
+                  <small>{new Date(a.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
                   <span><b>{a.user_name}</b> {a.action} <small>· {a.summary}</small></span>
                 </div>
               ))}

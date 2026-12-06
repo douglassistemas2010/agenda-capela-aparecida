@@ -214,3 +214,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Migração **024** aplicada com OK dele (cópia antes: banco-2026-12-06T12-19-31-436Z.json): coluna parishioners.cpf (11 dígitos), cpf_valid, my_profile e my_profile_save (só usuário logado; nascimento só preenche se vazio; CPF repetido recusado). Ficha da equipe ganhou campo CPF.
 - Nascimento já cadastrado não é corrigível pelo fiel (só equipe), para não enfraquecer a entrada.
 - PENDENTE: os 30 dizimistas sem nascimento ainda não entram; a equipe completa a data na ficha.
+
+## Meu perfil sempre editável + log + tipografia da equipe — publicado 06/12/2026
+
+- Fiel: tocar no nome/avatar do cabeçalho (ou no botão "Meu perfil" do Início) abre "Meu perfil": CPF, celular, endereço, cidade (nascimento só se vazio) e "Sair do app". Em modo análise abre com dados de exemplo, sem gravar.
+- Migração **025** aplicada: audit_parishioner registra CPF e marca "Nome (dizimista, pelo app)". A ficha da equipe mostra "Alterações registradas" com dia/mês/ano e hora.
+- Tipografia só da equipe (.staff-portal no fim de src/bento.css): Inter, base 14px, títulos 24px/700, nomes 14px/600, números de destaque menores. App do Dizimista sem mudança.
