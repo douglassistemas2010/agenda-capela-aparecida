@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, Lock, LockOpen, MoreHorizontal,
-  Plus, Printer, QrCode, Search, TriangleAlert, X,
+  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, Landmark, Lock, LockOpen, MoreHorizontal,
+  Plus, Printer, Search, Square, SquareCheck, TriangleAlert, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthLabel } from "./whatsapp";
@@ -15,6 +15,13 @@ import { giverOf, launchDate, monthRows, parseValue, shiftMonth, summary, weeken
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.split("-").reverse().join("/");
 const plain = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+// Origem do dízimo (06/12/2026, pedido do Douglas): no banco continua "Dinheiro" / "Pix".
+// Balcão dízimo = entregue pessoalmente na capela; Pix bancário = conferido no extrato do banco.
+export const SOURCE = {
+  Dinheiro: { label: "Balcão dízimo", short: "Balcão", I: Banknote },
+  Pix: { label: "Pix bancário", short: "Pix", I: Landmark },
+};
+const FILTERS = [["Todos", "Todos"], ["Falta", "Falta"], ["Lançados", "Lançados"], ["Balcão", "Balcão"], ["Pix", "Pix bancário"]];
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export default function TitheMonth({
@@ -30,7 +37,7 @@ export default function TitheMonth({
   const [weekKey, setWeekKey] = useState(startWeek.key);
   const week = weeks.find((w) => w.key === weekKey) || weeks[0];
   const [date, setDate] = useState(() => launchDate(startWeek, today));
-  const [method, setMethod] = useState("Dinheiro");
+  const [pix, setPix] = useState({}); // dizimistas com "Pix bancário" marcado na linha
   const [filter, setFilter] = useState("Todos");
   const [query, setQuery] = useState("");
   const [values, setValues] = useState({});
@@ -75,9 +82,16 @@ export default function TitheMonth({
     return m;
   }, [rows, people]);
   const q = plain(query.trim());
+  const match = (p) => {
+    const g = given[p.id];
+    if (filter === "Todos") return true;
+    if (filter === "Falta") return !g;
+    if (filter === "Lançados") return !!g;
+    return !!g?.some((x) => x.method === (filter === "Balcão" ? "Dinheiro" : "Pix"));
+  };
   const list = people
     .filter((p) => p.active !== false || given[p.id])
-    .filter((p) => (closing ? given[p.id] : filter === "Todos" || (filter === "Falta") === !given[p.id]) || (q && !closing))
+    .filter((p) => (closing ? given[p.id] && match(p) : match(p)) || (q && !closing))
     .filter((p) => !q || (/^\d+$/.test(q) ? String(p.external_code || "").startsWith(q) : plain(p.name).includes(q)))
     .sort((a, b) =>
       (q ? Number(String(b.external_code) === q) - Number(String(a.external_code) === q) : 0) ||
@@ -131,10 +145,11 @@ export default function TitheMonth({
     if (saving || !guard({ offline: true })) return;
     if (!date || date > today) return notify("A data não pode ser futura.");
     setSaving(person.id);
+    // Balcão e Pix conferido no extrato entram confirmados (equipe; migração 026).
+    const method = pix[person.id] ? "Pix" : "Dinheiro";
     const row = {
       id: crypto.randomUUID(), kind: "Dízimo", amount, paid_on: date, competence: date.slice(0, 7),
-      parishioner_id: person.id, user_id: session.user.id, method,
-      status: method === "Dinheiro" ? "Confirmado" : "Pendente",
+      parishioner_id: person.id, user_id: session.user.id, method, status: "Confirmado",
     };
     const r = await insertOrQueue(db, row);
     setSaving(null);
@@ -142,10 +157,11 @@ export default function TitheMonth({
     setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
     setQueue(queued().length);
     setValues((v) => ({ ...v, [person.id]: "" }));
+    setPix((x) => ({ ...x, [person.id]: false }));
     setMore(null);
     setQuery("");
     searchRef.current?.focus({ preventScroll: true });
-    notify(`${person.name.split(" ")[0]}: ${money(amount)}${r === "fila" ? " guardado no aparelho até a internet voltar." : " lançado."}`);
+    notify(`${person.name.split(" ")[0]}: ${money(amount)} · ${SOURCE[method].label}${r === "fila" ? " guardado no aparelho até a internet voltar." : " lançado."}`);
     if (r === "ok") reload();
   }
 
@@ -230,28 +246,32 @@ button{margin:20px 0;padding:12px 20px}tr{break-inside:avoid}@media print{button
 <h1>Capela Nossa Senhora Aparecida · Bairro União</h1>
 <p>Fechamento do dízimo · ${esc(monthLabel(comp))} · ${closing ? `fechado em ${new Date(closing.closed_at).toLocaleDateString("pt-BR")} por ${esc(closing.closer_name)}` : "PRÉVIA, mês ainda aberto"}</p>
 <table class="s"><tr><td>Total do mês</td><td class="v"><b>${money(total.total)}</b></td></tr>
-<tr><td>Dinheiro</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix</td><td class="v">${money(total.pix)}</td></tr>
+<tr><td>Balcão dízimo</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix bancário</td><td class="v">${money(total.pix)}</td></tr>
 <tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v"><b>${money(total.chapel)}</b></td></tr>
 <tr><td>Dizimistas que devolveram</td><td class="v">${total.givers}</td></tr></table>
-<table><thead><tr><th>Nº</th><th>Dizimista</th><th class="v">Dinheiro</th><th class="v">Pix</th><th class="v">Total</th></tr></thead><tbody>
+<table><thead><tr><th>Nº</th><th>Dizimista</th><th class="v">Balcão dízimo</th><th class="v">Pix bancário</th><th class="v">Total</th></tr></thead><tbody>
 ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || "Sem cadastro vinculado")}</td><td class="v">${r.cash ? money(r.cash / 100) : ""}</td><td class="v">${r.pix ? money(r.pix / 100) : ""}</td><td class="v">${money((r.cash + r.pix) / 100)}</td></tr>`).join("")}
 </tbody></table><div class="sign"><div>Capela</div><div>Secretaria paroquial</div></div>
 <button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
     w.document.close();
   }
 
-  const chip = (p) => (
-    <button
-      key={p.id}
-      className={"tm-chip" + (p.status === "Pendente" ? " wait" : "")}
-      disabled={!canRemove(p)}
-      onClick={() => setModal({ type: "remove", p })}
-      data-tip={`${br(p.paid_on)} · ${p.method}${p.status === "Pendente" ? " · a conferir" : ""}${canRemove(p) ? " · toque para excluir" : ""}`}
-    >
-      {p._queued ? <CloudOff size={14} /> : p.method === "Dinheiro" ? <Banknote size={14} /> : <QrCode size={14} />}
-      {money(p.amount)}
-    </button>
-  );
+  const chip = (p) => {
+    const src = SOURCE[p.method] || SOURCE.Pix;
+    return (
+      <button
+        key={p.id}
+        className={"tm-chip " + (p.method === "Dinheiro" ? "balcao" : "pix") + (p.status === "Pendente" ? " wait" : "")}
+        disabled={!canRemove(p)}
+        onClick={() => setModal({ type: "remove", p })}
+        data-tip={`${br(p.paid_on)} · ${src.label}${p.status === "Pendente" ? " · a conferir" : ""}${canRemove(p) ? " · toque para excluir" : ""}`}
+      >
+        {p._queued ? <CloudOff size={14} /> : <src.I size={14} />}
+        {money(p.amount)}
+        <small>{src.label}</small>
+      </button>
+    );
+  };
   const nameOf = (p) => byId[giverOf(p, people)]?.name || p.note || "Sem cadastro vinculado";
 
   return (
@@ -295,8 +315,8 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
           </div>
         </div>
         <div className="tm-kpi"><small>Devolveram</small><b>{total.givers}</b><span>de {active.length} dizimistas</span></div>
-        <div className="tm-kpi"><small><Banknote size={15} /> Dinheiro</small><b>{money(total.cash)}</b></div>
-        <div className="tm-kpi"><small><QrCode size={15} /> Pix</small><b>{money(total.pix)}</b></div>
+        <div className="tm-kpi"><small><Banknote size={15} /> Balcão dízimo</small><b>{money(total.cash)}</b></div>
+        <div className="tm-kpi"><small><Landmark size={15} /> Pix bancário</small><b>{money(total.pix)}</b></div>
       </section>
 
       <nav className="tm-weeks" aria-label="Fins de semana">
@@ -310,7 +330,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
         })}
       </nav>
       <p className="tm-week-line">
-        Fim de semana {week.label}: <b>{money(weekSum.total)}</b> · {weekSum.givers} dizimista{weekSum.givers === 1 ? "" : "s"} · dinheiro {money(weekSum.cash)} · Pix {money(weekSum.pix)}
+        Fim de semana {week.label}: <b>{money(weekSum.total)}</b> · {weekSum.givers} dizimista{weekSum.givers === 1 ? "" : "s"} · balcão {money(weekSum.cash)} · Pix bancário {money(weekSum.pix)}
         {late.length > 0 && <> · inclui no mês {money(summary(late, people).total)} de mês já fechado</>}
       </p>
 
@@ -330,7 +350,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
         <Disclosure className="tm-wait" summary={<>{waiting.length} a conferir · {money(waiting.reduce((s, p) => s + Number(p.amount), 0))} <small>(só entra no saldo depois de confirmado)</small></>}>
           {waiting.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on)).map((p) => (
             <div key={p.id}>
-              <span><b>{nameOf(p)}</b><small>{p.kind} · {p.method} · {br(p.paid_on)}</small></span>
+              <span><b>{nameOf(p)}</b><small>{p.kind} · {(SOURCE[p.method] || SOURCE.Pix).label} · {br(p.paid_on)}</small></span>
               <strong>{money(p.amount)}</strong>
               {p.proof_path && <button className="text-button" onClick={() => onProof(p)}>Comprovante</button>}
               {canConfirm && <button className="secondary small" onClick={() => confirm(p)}><Check size={15} /> Confirmar</button>}
@@ -364,25 +384,18 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
           </label>
           {!closing && (
             <>
-              <div className="tm-method" role="radiogroup" aria-label="Forma">
-                {[["Dinheiro", Banknote], ["Pix", QrCode]].map(([m, I]) => (
-                  <button key={m} role="radio" aria-checked={method === m} className={method === m ? "selected" : ""} onClick={() => setMethod(m)}>
-                    <I size={17} /> {m}
-                  </button>
-                ))}
-              </div>
               <DateInput
                 className="tm-date" required label="Data do recebimento" value={date || ""}
                 min={comp + "-01"} max={weeks[weeks.length - 1].to < today ? weeks[weeks.length - 1].to : today}
                 onChange={(v) => { setDate(v); setWeekKey(weekendOf(weeks, v).key); }}
               />
-              <div className="segmented">
-                {["Todos", "Falta", "Lançados"].map((f) => (
-                  <button key={f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>{f}</button>
-                ))}
-              </div>
             </>
           )}
+          <div className="segmented tm-filters" role="group" aria-label="Mostrar">
+            {FILTERS.filter(([f]) => !(closing && f === "Falta")).map(([f, label]) => (
+              <button key={f} className={filter === f ? "selected" : ""} aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>
+            ))}
+          </div>
         </div>
         <div className="tm-list">
           {list.map((p) => {
@@ -403,7 +416,17 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
                         onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
                         onKeyDown={(e) => { if (e.key === "Enter") launch(p); if (e.key === "Escape") setMore(null); }}
                       />
-                      <button className="tm-ok" aria-label={`Lançar ${method} de ${p.name}`} disabled={!values[p.id] || saving === p.id} onClick={() => launch(p)}><Check size={19} /></button>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={!!pix[p.id]}
+                        className={"tm-pix" + (pix[p.id] ? " on" : "")}
+                        data-tip="Marque quando o dízimo veio por Pix, conferido no extrato do banco"
+                        onClick={() => setPix((x) => ({ ...x, [p.id]: !x[p.id] }))}
+                      >
+                        {pix[p.id] ? <SquareCheck size={17} /> : <Square size={17} />} Pix bancário
+                      </button>
+                      <button className="tm-ok" aria-label={`Lançar ${pix[p.id] ? "Pix bancário" : "Balcão dízimo"} de ${p.name}`} disabled={!values[p.id] || saving === p.id} onClick={() => launch(p)}><Check size={19} /></button>
                     </>
                   )}
                   {!open && !closing && p.active !== false && (
@@ -472,7 +495,7 @@ ${per.map((r) => `<tr><td>${esc(r.p?.external_code)}</td><td>${esc(r.p?.name || 
             {modal.type === "remove" && (
               <>
                 <h2>Excluir lançamento?</h2>
-                <p>{nameOf(modal.p)} · <b>{money(modal.p.amount)}</b> · {modal.p.method} · {br(modal.p.paid_on)}</p>
+                <p>{nameOf(modal.p)} · <b>{money(modal.p.amount)}</b> · {(SOURCE[modal.p.method] || SOURCE.Pix).label} · {br(modal.p.paid_on)}</p>
                 <button className="primary full big" disabled={busy} onClick={() => remove(modal.p)}><X size={18} /> Excluir</button>
               </>
             )}
