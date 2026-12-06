@@ -1130,6 +1130,26 @@ button.bento-tile {
   .app .analysis-bar {
     display: none;
   }
+  /* Aberto por link de visão (?ver=...): barra compacta no celular, sem Web/App. */
+  .app .analysis-bar.view-link {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+  }
+  .analysis-bar.view-link .analysis-title,
+  .analysis-bar.view-link .analysis-group[aria-label="Formato"] {
+    display: none;
+  }
+  .analysis-bar.view-link .analysis-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 16px;
+  }
+  .analysis-bar.view-link .analysis-group button {
+    justify-content: center;
+    font-size: 0.8rem;
+  }
 }
 
 /* Moldura de iPhone com o próprio app dentro (iframe ?embed=1). */

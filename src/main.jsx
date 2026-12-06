@@ -205,6 +205,14 @@ const demoEvents = [
     amount: fee(e.type, e.contributor),
   };
 });
+const VER_ALIASES = {
+  adm: "admin",
+  admin: "admin",
+  pastoral: "agente_pastoral",
+  agente_pastoral: "agente_pastoral",
+  dizimista: "dizimista",
+  tesouraria: "tesouraria",
+};
 function App() {
   const [session, setSession] = useState(null),
     [profile, setProfile] = useState(null),
@@ -228,7 +236,19 @@ function App() {
   const asParam = roleKeys.includes(urlParams.get("as"))
     ? urlParams.get("as")
     : null;
-  const [previewRole, setPreviewRole] = useState(asParam || "admin");
+  // Links de visão p/ testar no celular (06/12/2026): ?ver=adm|pastoral|dizimista|tesouraria.
+  // Só funciona logado como Administrador. Guardado no aparelho até o login
+  // (o link mágico do e-mail volta sem o ?ver).
+  const verParam = VER_ALIASES[(urlParams.get("ver") || "").toLowerCase()] || null;
+  const [viewLink] = useState(() => {
+    try {
+      if (verParam) localStorage.setItem("capela-ver", verParam);
+      return VER_ALIASES[localStorage.getItem("capela-ver")] || null;
+    } catch {
+      return verParam;
+    }
+  });
+  const [previewRole, setPreviewRole] = useState(asParam || viewLink || "admin");
   const [appFrame, setAppFrame] = useState(false);
   // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
   const [entryFilter, setEntryFilter] = useState(null);
@@ -255,6 +275,13 @@ function App() {
       : profile?.role;
   // Vendo como outro perfil: somente visualização, nada é gravado.
   const previewing = configured && ownerAdmin && previewRole !== "admin";
+  // Link de visão aplicado: limpa o pedido guardado no aparelho.
+  useEffect(() => {
+    if (ownerAdmin && viewLink)
+      try {
+        localStorage.removeItem("capela-ver");
+      } catch {}
+  }, [ownerAdmin]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab, communityEntry, effectiveRole]);
@@ -353,6 +380,12 @@ function App() {
   useEffect(() => {
     document.body.classList.toggle("embed", embed);
   }, [embed]);
+  function leaveViewLink() {
+    try {
+      localStorage.removeItem("capela-ver");
+    } catch {}
+    window.location.replace(window.location.pathname);
+  }
   function switchRole(role) {
     setPreviewRole(role);
     setTab("Início");
@@ -899,7 +932,11 @@ function App() {
         </header>
         <main>
           {analysis && !embed && (
-            <div className="analysis-bar" role="group" aria-label="Modo análise">
+            <div
+              className={"analysis-bar" + (viewLink ? " view-link" : "")}
+              role="group"
+              aria-label="Modo análise"
+            >
               <span className="analysis-title">
                 <Eye size={16} /> Modo análise
               </span>
@@ -964,7 +1001,49 @@ function App() {
               </button>
             </div>
           )}
-          {!demo && !session ? (
+          {!demo && !session && viewLink ? (
+            // Link de visão (?ver=...): vai direto ao login da equipe.
+            !modal && (
+              <section className="welcome">
+                <Eye size={48} />
+                <h1>Visão {roleLabel(previewRole)}</h1>
+                <p>
+                  Para testar as visões por perfil, entre com o seu e-mail de
+                  Administrador.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => setModal({ kind: "auth", mode: "login" })}
+                >
+                  Entrar como equipe
+                </button>
+                <button className="secondary" onClick={leaveViewLink}>
+                  Voltar ao Portal do Dizimista
+                </button>
+              </section>
+            )
+          ) : !demo && viewLink && profile && !ownerAdmin ? (
+            <section className="welcome">
+              <ShieldCheck size={48} />
+              <h1>Este aparelho está conectado como {roleLabel(profile.role)}</h1>
+              <p>
+                As visões por perfil são só para o Administrador. Saia e entre
+                com o e-mail da equipe.
+              </p>
+              <button
+                className="primary"
+                onClick={async () => {
+                  await db.auth.signOut();
+                  setModal({ kind: "auth", mode: "login" });
+                }}
+              >
+                Sair e entrar como equipe
+              </button>
+              <button className="secondary" onClick={leaveViewLink}>
+                Continuar como {roleLabel(profile.role)}
+              </button>
+            </section>
+          ) : !demo && !session ? (
             // Fiel: envelope + nascimento + PIN (sem e-mail). Equipe: "Sou da equipe".
             !modal && (
               <FielEntrada
