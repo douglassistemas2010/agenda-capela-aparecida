@@ -1,0 +1,79 @@
+[
+  {
+    "name": "migrations",
+    "applied": 29,
+    "last": "029_tesouraria_ofertas.sql"
+  },
+  {
+    "name": "pastoral_can_link_administrator",
+    "bug": true,
+    "linkedRole": "admin",
+    "accessRpcReturnsLinkedAdministrator": true
+  },
+  {
+    "name": "treasury_insert_and_isolation",
+    "bug": false,
+    "inserted": true,
+    "visibleTithes": 0,
+    "visiblePeople": 0
+  },
+  {
+    "name": "revoked_fiel_can_read_and_write_profile",
+    "bug": true,
+    "profileReadable": true,
+    "saveStatus": "ok"
+  },
+  {
+    "name": "cpf_duplicate_allowed_by_staff",
+    "bug": true,
+    "rowsWithSameCpf": 2
+  },
+  {
+    "name": "same_account_can_be_linked_to_multiple_people",
+    "bug": true,
+    "linkedPeople": 2
+  },
+  {
+    "name": "treasury_expense_deletion_has_no_audit",
+    "bug": true,
+    "auditRows": 0
+  },
+  {
+    "name": "treasury_can_delete_other_users_expenses",
+    "bug": true,
+    "deleted": 1
+  },
+  {
+    "name": "reset_self_does_not_revoke_sessions",
+    "bug": true,
+    "resetStatus": "ok",
+    "remainingSessions": 1
+  },
+  {
+    "name": "public_membership_request_has_no_quota",
+    "bug": true,
+    "anonymousRequestsInOneStatement": 25
+  },
+  {
+    "name": "report_uses_different_month_than_finance",
+    "bug": true,
+    "financeDecember": 1,
+    "reportDecember": 0
+  },
+  {
+    "name": "csv_keeps_formula_prefix",
+    "bug": true,
+    "formulaPreserved": true
+  },
+  {
+    "name": "queue_loses_item_added_during_flush",
+    "bug": true,
+    "remaining": []
+  },
+  {
+    "name": "queue_reports_saved_when_storage_fails",
+    "bug": true,
+    "result": "fila",
+    "persisted": 0
+  }
+]

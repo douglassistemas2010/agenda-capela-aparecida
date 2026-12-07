@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownAZ, Check, Hash, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
 import { dateKey } from "./domain";
 import { waLink, waNumber } from "./whatsapp";
-import { ACTIVITY, activity, formatPhone, lastTithe, mobile, phoneHint } from "./parishioner-life";
+import { ACTIVITY, activity, formatPhone, indexPayments, lastTithe, mobile, phoneHint } from "./parishioner-life";
 
 // Cadastro dos dizimistas (Adm e Pastoral; só web). Aqui só se cuida do cadastro:
 // lançamentos ficam no Financeiro.
@@ -61,7 +61,10 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
   const [filter, setFilter] = useState(initialFilter || "todos");
   const [order, setOrder] = useState("nome");
   const rows = useMemo(
-    () => people.map((p) => ({ p, act: activity(p, payments, today), last: lastTithe(p, payments), cel: mobile(p) })),
+    () => {
+      const indexed = indexPayments(payments);
+      return people.map((p) => ({ p, act: activity(p, indexed, today), last: lastTithe(p, indexed), cel: mobile(p) }));
+    },
     [people, payments, today],
   );
   const inUse = rows.filter((r) => r.p.active !== false);

@@ -262,6 +262,8 @@ export default function Notifications({
           notify(
             "Aviso salvo na fila. O serviço de envio precisa ser ativado ou reprocessado.",
           );
+        else if (result.data?.results?.some((r) => r.status === "queued" || r.status === "not_claimed"))
+          notify("Aviso na fila de envio. Acompanhe os destinatários pendentes no histórico.");
         else
           notify(
             "Processamento concluído. Confira o histórico de aceites e falhas.",

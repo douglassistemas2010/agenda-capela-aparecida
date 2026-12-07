@@ -5,3 +5,6 @@ verify_jwt = false
 # Entrada do fiel (envelope + nascimento + PIN): pública, a função confere tudo no banco.
 [functions.fiel-acesso]
 verify_jwt = false
+
+[functions.pedido-dizimista]
+verify_jwt = false

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
 if (!existsSync(join(dist, 'index.html'))) throw Error('Execute npm run build primeiro.');
-const run = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const run = (args, cwd) => execFileSync('git', ['-c', 'safe.directory=' + cwd.replaceAll('\\', '/'), ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const remote = run(['remote', 'get-url', 'origin'], root);
 const checkout = mkdtempSync(join(tmpdir(), 'capela-pages-'));
 const exists = run(['ls-remote', '--heads', remote, 'gh-pages'], root);

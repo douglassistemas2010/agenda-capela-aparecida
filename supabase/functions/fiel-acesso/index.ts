@@ -5,6 +5,7 @@
 // A sessão é aberta com um link mágico gerado aqui (nenhum e-mail é enviado):
 // o app troca o token_hash por sessão com auth.verifyOtp.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requestIp, takeSlot } from "../_shared/public-limit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
     const action = body?.action;
     const envelope = String(body?.envelope ?? "").trim();
     if (!envelopeOk(envelope)) return json({ status: "nao_confere" });
+    if (!(await takeSlot(admin, "entrada-ip:" + requestIp(req), 30, 600))) return json({ status: "bloqueado" });
 
     // Abre a sessão da conta ligada ao cadastro (cria a conta na 1ª vez).
     async function session(r: Record<string, string>) {
@@ -47,10 +49,9 @@ Deno.serve(async (req) => {
         });
         if (created.error) {
           // Conta já existe (tentativa anterior interrompida): reaproveita.
-          const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-          const found = data?.users?.find((u) => u.email === techEmail(r.id));
+          const { data: found } = await admin.rpc("fiel_technical_user", { p_parishioner: r.id });
           if (!found) throw created.error;
-          userId = found.id;
+          userId = found;
         } else userId = created.data.user!.id;
         const link = await admin.rpc("fiel_link_user", {
           p_parishioner: r.id,
@@ -58,6 +59,10 @@ Deno.serve(async (req) => {
         });
         if (link.error) throw link.error;
       }
+      // Defesa adicional: nunca emitir sessão de equipe pela entrada do fiel.
+      const { data: profile } = await admin.from("profiles").select("role,approved").eq("id", userId).maybeSingle();
+      const { data: person } = await admin.from("parishioners").select("id").eq("id", r.id).eq("linked_user_id", userId).eq("active", true).maybeSingle();
+      if (!profile?.approved || profile.role !== "dizimista" || !person) return { status: "negado" };
       const { data: u } = await admin.auth.admin.getUserById(userId);
       const email = u?.user?.email;
       if (!email) throw new Error("conta sem e-mail");

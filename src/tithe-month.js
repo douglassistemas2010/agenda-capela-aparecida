@@ -56,9 +56,16 @@ export function monthRows(payments, closings, items, comp) {
     return !id && cashMonth(p.paid_on, closed) === comp;
   });
 }
+export function reportRows(payments, closings, items, prefix) {
+  const comps = prefix.length === 7 ? [prefix] : Array.from({ length: 12 }, (_, i) => `${prefix}-${String(i + 1).padStart(2, "0")}`);
+  return [...comps.flatMap((comp) => monthRows(payments, closings, items, comp)), ...payments.filter((p) => p.kind !== "Dízimo" && p.paid_on.startsWith(prefix))];
+}
 
+const linkedIndexes = new WeakMap();
 export function giverOf(p, people) {
-  return p.parishioner_id || people.find((x) => x.linked_user_id && x.linked_user_id === p.user_id)?.id || p.user_id;
+  if (p.parishioner_id) return p.parishioner_id;
+  if (!linkedIndexes.has(people)) linkedIndexes.set(people, new Map(people.filter((x) => x.linked_user_id).map((x) => [x.linked_user_id, x.id])));
+  return linkedIndexes.get(people).get(p.user_id) || p.user_id;
 }
 
 // Soma em centavos para não acumular erro de arredondamento.

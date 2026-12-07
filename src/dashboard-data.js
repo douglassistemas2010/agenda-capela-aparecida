@@ -1,6 +1,6 @@
 import { dateKey, parseDay } from "./domain.js";
 import { cashMonth, monthRows, shiftMonth, summary, weekends } from "./tithe-month.js";
-import { activity, lastTithe, mobile, monthsAgo } from "./parishioner-life.js";
+import { activity, indexPayments, lastTithe, mobile, monthsAgo } from "./parishioner-life.js";
 
 // Números do painel: as MESMAS regras do Financeiro (dia do recebimento, 60/40,
 // fechamento) e do cadastro (Ativo, Anual, Sem devolver, celular).
@@ -25,7 +25,8 @@ export function dashboard({ payments, people, closings, items, percent, today })
     if (m < current) open[m] = (open[m] || 0) + Math.round(Number(p.amount) * 100);
   });
   const waiting = payments.filter((p) => p.status === "Pendente");
-  const inUse = people.filter((p) => p.active !== false).map((p) => ({ p, act: activity(p, payments, today), last: lastTithe(p, payments), cel: mobile(p) }));
+  const indexed = indexPayments(payments);
+  const inUse = people.filter((p) => p.active !== false).map((p) => ({ p, act: activity(p, indexed, today), last: lastTithe(p, indexed), cel: mobile(p) }));
   const limit = monthsAgo(today, 2);
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = parseDay(today);

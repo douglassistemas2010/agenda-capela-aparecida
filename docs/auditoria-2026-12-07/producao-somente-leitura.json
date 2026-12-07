@@ -1,0 +1,237 @@
+{
+  "catalog": [
+    {
+      "section": "functions",
+      "data": [
+        {
+          "name": "close_month",
+          "definition": "CREATE OR REPLACE FUNCTION public.close_month(p_competence text, p_total numeric)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare cid uuid; pct numeric; who text; t numeric; c numeric; n int; picked uuid[];\nbegin\n if not has_role(array['admin','agente_pastoral']) then raise exception 'Sem permissão para fechar o mês.'; end if;\n if p_competence is null or p_competence !~ '^\\d{4}-(0[1-9]|1[0-2])$'\n   or p_competence > to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM')\n   then raise exception 'Mês inválido para fechamento.'; end if;\n lock table month_closings in share row exclusive mode;\n if exists(select 1 from month_closings where competence = p_competence) then raise exception 'Este mês já está fechado.'; end if;\n select array_agg(x.id) into picked from (\n   select k.id from contributions k\n   where k.kind='Dízimo' and k.status='Confirmado'\n     and k.paid_on < (to_date(p_competence,'YYYY-MM') + interval '1 month')\n     and not exists(select 1 from month_closing_items i where i.contribution_id = k.id)\n     and tithe_cash_month(k.paid_on) = p_competence\n   for update of k) x;\n if picked is null then raise exception 'Nenhuma devolução confirmada neste mês.'; end if;\n select sum(k.amount), coalesce(sum(k.amount) filter (where k.method='Dinheiro'),0),\n   count(distinct coalesce(k.parishioner_id,(select q.id from parishioners q where q.linked_user_id=k.user_id limit 1),k.user_id))\n   into t, c, n from contributions k where k.id = any(picked);\n if t is distinct from round(p_total,2) then\n   raise exception 'Os valores mudaram enquanto você conferia. Atualize a tela e confira de novo.'; end if;\n select coalesce((select parish_percent from community_settings where id=1),60) into pct;\n select name into who from profiles where id = auth.uid();\n insert into month_closings(competence,total,cash,pix,givers,parish_percent,parish_amount,chapel_amount,closed_by,closer_name)\n values(p_competence,t,c,t-c,n,pct,round(t*pct/100,2),t-round(t*pct/100,2),auth.uid(),coalesce(who,'Equipe')) returning id into cid;\n insert into month_closing_items(contribution_id,closing_id) select unnest(picked), cid;\n insert into audit_log(user_id,user_name,entity,row_id,action,summary)\n values(auth.uid(),coalesce(who,'Equipe'),'fechamento',cid,'fechou o mês',p_competence||' · R$ '||replace(t::text,'.',','));\n return cid;\nend $function$\n"
+        },
+        {
+          "name": "fiel_link_user",
+          "definition": "CREATE OR REPLACE FUNCTION public.fiel_link_user(p_parishioner uuid, p_user uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare t parishioners%rowtype;\nbegin\n  select * into t from parishioners where id = p_parishioner;\n  if not found then raise exception 'cadastro inexistente'; end if;\n  if t.linked_user_id is not null and t.linked_user_id <> p_user then\n    raise exception 'cadastro já ligado a outra conta';\n  end if;\n  perform set_config('capela.self_claim', '1', true);\n  update parishioners set linked_user_id = p_user where id = p_parishioner;\n  perform set_config('capela.self_claim', '', true);\n  insert into profiles(id, name, role, approved) values (p_user, t.name, 'dizimista', true)\n  on conflict (id) do update set name = t.name, role = 'dizimista', approved = true\n   where profiles.role = 'dizimista';\nend $function$\n"
+        },
+        {
+          "name": "fiel_pin_login",
+          "definition": "CREATE OR REPLACE FUNCTION public.fiel_pin_login(p_code text, p_pin text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'extensions'\nAS $function$\ndeclare c text := upper(trim(coalesce(p_code, ''))); t parishioners%rowtype; a fiel_access%rowtype;\nbegin\n  select * into t from parishioners where upper(trim(external_code)) = c and active is not false limit 1;\n  if not found then return json_build_object('status', 'nao_confere'); end if;\n  select * into a from fiel_access where parishioner_id = t.id;\n  if not found or a.pin_hash is null then return json_build_object('status', 'sem_pin'); end if;\n  if a.locked_until is not null and a.locked_until > now() then\n    return json_build_object('status', 'bloqueado', 'until', a.locked_until);\n  end if;\n  if coalesce(p_pin, '') !~ '^\\d{4}$' or crypt(p_pin, a.pin_hash) <> a.pin_hash then\n    update fiel_access set fails = fails + 1,\n      locked_until = case when fails + 1 >= 10 then now() + interval '24 hours'\n                          when fails + 1 >= 5 then now() + interval '15 minutes'\n                          else null end\n     where parishioner_id = t.id;\n    return json_build_object('status', 'nao_confere');\n  end if;\n  update fiel_access set fails = 0, locked_until = null where parishioner_id = t.id;\n  return json_build_object('status', 'ok', 'id', t.id, 'name', t.name, 'code', t.external_code,\n    'user_id', t.linked_user_id);\nend $function$\n"
+        },
+        {
+          "name": "fiel_reset_self",
+          "definition": "CREATE OR REPLACE FUNCTION public.fiel_reset_self(p_code text, p_birthday date, p_pin text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'extensions'\nAS $function$\r\ndeclare c text := upper(trim(coalesce(p_code, ''))); t parishioners%rowtype; fails int;\r\nbegin\r\n  if coalesce(p_pin, '') !~ '^\\d{4}$' then return json_build_object('status', 'pin_invalido'); end if;\r\n  if c = '' then return json_build_object('status', 'nao_confere'); end if;\r\n  select count(*) into fails from fiel_attempts where code = c and at > now() - interval '1 day';\r\n  if fails >= 5 then return json_build_object('status', 'bloqueado'); end if;\r\n  select * into t from parishioners where upper(trim(external_code)) = c and active is not false limit 1;\r\n  if not found then\r\n    insert into fiel_attempts(code) values (c);\r\n    return json_build_object('status', 'nao_confere');\r\n  end if;\r\n  if t.birthday is null then return json_build_object('status', 'sem_nascimento'); end if;\r\n  if p_birthday is null or t.birthday <> p_birthday then\r\n    insert into fiel_attempts(code) values (c);\r\n    return json_build_object('status', 'nao_confere');\r\n  end if;\r\n  insert into fiel_access(parishioner_id, pin_hash, fails, locked_until, updated_at)\r\n  values (t.id, crypt(p_pin, gen_salt('bf', 8)), 0, null, now())\r\n  on conflict (parishioner_id) do update\r\n    set pin_hash = excluded.pin_hash, fails = 0, locked_until = null, updated_at = now();\r\n  return json_build_object('status', 'ok', 'id', t.id, 'name', t.name, 'code', t.external_code,\r\n    'user_id', t.linked_user_id);\r\nend $function$\n"
+        },
+        {
+          "name": "fiel_set_pin",
+          "definition": "CREATE OR REPLACE FUNCTION public.fiel_set_pin(p_code text, p_birthday date, p_pin text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'extensions'\nAS $function$\ndeclare r json; pid uuid;\nbegin\n  if p_pin !~ '^\\d{4}$' then return json_build_object('status', 'pin_invalido'); end if;\n  r := public.fiel_check(p_code, p_birthday);\n  if r->>'status' <> 'ok' then return r; end if;\n  pid := (r->>'id')::uuid;\n  insert into fiel_access(parishioner_id, pin_hash, fails, locked_until, updated_at)\n  values (pid, crypt(p_pin, gen_salt('bf', 8)), 0, null, now())\n  on conflict (parishioner_id) do update\n    set pin_hash = excluded.pin_hash, fails = 0, locked_until = null, updated_at = now()\n    where fiel_access.pin_hash is null;\n  return r;\nend $function$\n"
+        },
+        {
+          "name": "is_member",
+          "definition": "CREATE OR REPLACE FUNCTION public.is_member()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n select public.has_role(array['admin','agente_pastoral','dizimista'])\r\n$function$\n"
+        },
+        {
+          "name": "link_parishioner_account",
+          "definition": "CREATE OR REPLACE FUNCTION public.link_parishioner_account(p_person_id uuid, p_user_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n if not public.has_role(array['admin','agente_pastoral']) then raise exception 'Acesso negado';end if;\n if p_user_id is not null and not exists(select 1 from profiles where id=p_user_id and approved) then raise exception 'A conta precisa estar aprovada';end if;\n if p_user_id is not null and exists(select 1 from parishioners where linked_user_id=p_user_id and id<>p_person_id)\n  then raise exception 'Esta conta já está vinculada a outro dizimista';end if;\n update parishioners set linked_user_id=p_user_id where id=p_person_id;\n if not found then raise exception 'Dizimista não encontrado';end if;\nend $function$\n"
+        },
+        {
+          "name": "my_profile",
+          "definition": "CREATE OR REPLACE FUNCTION public.my_profile()\n RETURNS json\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare t parishioners%rowtype;\nbegin\n  select * into t from parishioners where linked_user_id = auth.uid() and active is not false limit 1;\n  if not found then return null; end if;\n  return json_build_object('name', t.name, 'number', t.external_code, 'cpf', t.cpf, 'phone', t.phone,\n    'address', t.address, 'city', t.city, 'birthday', t.birthday);\nend $function$\n"
+        },
+        {
+          "name": "my_profile_save",
+          "definition": "CREATE OR REPLACE FUNCTION public.my_profile_save(p_cpf text, p_phone text, p_address text, p_city text, p_birthday date DEFAULT NULL::date)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare t parishioners%rowtype; c text := nullif(regexp_replace(coalesce(p_cpf, ''), '\\D', '', 'g'), '');\n  ph text := nullif(regexp_replace(coalesce(p_phone, ''), '\\D', '', 'g'), '');\nbegin\n  select * into t from parishioners where linked_user_id = auth.uid() and active is not false limit 1;\n  if not found then return json_build_object('status', 'sem_cadastro'); end if;\n  if c is not null and not public.cpf_valid(c) then return json_build_object('status', 'cpf_invalido'); end if;\n  if c is not null and exists(select 1 from parishioners where cpf = c and id <> t.id) then\n    return json_build_object('status', 'cpf_em_uso');\n  end if;\n  if ph is not null and length(ph) not between 10 and 11 then return json_build_object('status', 'celular_invalido'); end if;\n  update parishioners set\n    cpf = coalesce(c, cpf),\n    phone = coalesce(ph, phone),\n    address = coalesce(nullif(left(btrim(p_address), 200), ''), address),\n    city = coalesce(nullif(left(btrim(p_city), 80), ''), city),\n    birthday = case when birthday is null and p_birthday between date '1900-01-01' and current_date\n                    then p_birthday else birthday end\n   where id = t.id;\n  return json_build_object('status', 'ok');\nend $function$\n"
+        },
+        {
+          "name": "protect_parishioner_link",
+          "definition": "CREATE OR REPLACE FUNCTION public.protect_parishioner_link()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n if coalesce(current_setting('capela.self_claim', true), '') = '1' then return new; end if;\n if not public.has_role(array['admin','agente_pastoral']) and\n ((tg_op='INSERT' and new.linked_user_id is not null) or (tg_op='UPDATE' and new.linked_user_id is distinct from old.linked_user_id))\n then raise exception 'Somente Administrador ou Agente de Pastoral pode vincular um dizimista a uma conta';end if;\n return new;\nend $function$\n"
+        },
+        {
+          "name": "reopen_month",
+          "definition": "CREATE OR REPLACE FUNCTION public.reopen_month(p_competence text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare who text; r public.month_closings%rowtype;\nbegin\n if not has_role(array['admin','agente_pastoral']) then raise exception 'Somente a equipe pode reabrir o mês.'; end if;\n delete from month_closings where competence = p_competence returning * into r;\n if r.id is null then raise exception 'Este mês não está fechado.'; end if;\n select name into who from profiles where id = auth.uid();\n insert into audit_log(user_id,user_name,entity,row_id,action,summary)\n values(auth.uid(),coalesce(who,'Equipe'),'fechamento',r.id,'reabriu o mês',p_competence||' · era R$ '||replace(r.total::text,'.',','));\nend $function$\n"
+        },
+        {
+          "name": "test_pin_change",
+          "definition": "CREATE OR REPLACE FUNCTION public.test_pin_change(p_pin text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'extensions'\nAS $function$\ndeclare pid uuid;\nbegin\n  if not has_role(array['admin','agente_pastoral']) then return json_build_object('status', 'negado'); end if;\n  if coalesce(p_pin, '') !~ '^\\d{4}$' then return json_build_object('status', 'pin_invalido'); end if;\n  select id into pid from parishioners where external_code = '9999' limit 1;\n  if pid is null then return json_build_object('status', 'sem_cadastro'); end if;\n  insert into fiel_access(parishioner_id, pin_hash, fails, locked_until, updated_at)\n  values (pid, crypt(p_pin, gen_salt('bf', 8)), 0, null, now())\n  on conflict (parishioner_id) do update\n    set pin_hash = excluded.pin_hash, fails = 0, locked_until = null, updated_at = now();\n  return json_build_object('status', 'ok');\nend $function$\n"
+        }
+      ]
+    },
+    {
+      "section": "policies",
+      "data": [
+        {
+          "cmd": "ALL",
+          "qual": "has_role(ARRAY['admin'::text, 'tesouraria'::text])",
+          "tablename": "cash_expenses",
+          "policyname": "cash_expenses_all",
+          "with_check": "(has_role(ARRAY['admin'::text, 'tesouraria'::text]) AND (created_by = auth.uid()))"
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "((proof_path IS NULL) AND (has_role(ARRAY['admin'::text]) OR (has_role(ARRAY['agente_pastoral'::text]) AND (user_id = auth.uid()) AND (parishioner_id IS NOT NULL))))",
+          "tablename": "contributions",
+          "policyname": "contributions_delete",
+          "with_check": null
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "(has_role(ARRAY['tesouraria'::text]) AND (user_id = auth.uid()) AND (kind = 'Oferta'::text) AND (parishioner_id IS NULL) AND (proof_path IS NULL))",
+          "tablename": "contributions",
+          "policyname": "contributions_delete_tesouraria",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "tablename": "contributions",
+          "policyname": "contributions_insert",
+          "with_check": "(is_member() AND (user_id = auth.uid()) AND ((parishioner_id IS NULL) OR has_role(ARRAY['admin'::text, 'agente_pastoral'::text])) AND ((proof_path IS NULL) OR (proof_path ~~ ((auth.uid())::text || '/%'::text))) AND (((status = 'Pendente'::text) AND (confirmed_by IS NULL) AND (confirmed_at IS NULL)) OR ((status = 'Confirmado'::text) AND (method = ANY (ARRAY['Dinheiro'::text, 'Pix'::text])) AND has_role(ARRAY['admin'::text, 'agente_pastoral'::text]) AND (confirmed_by = auth.uid()))))"
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "tablename": "contributions",
+          "policyname": "contributions_insert_tesouraria",
+          "with_check": "(has_role(ARRAY['tesouraria'::text]) AND (user_id = auth.uid()) AND (kind = 'Oferta'::text) AND (parishioner_id IS NULL) AND (proof_path IS NULL) AND (status = 'Confirmado'::text) AND (method = ANY (ARRAY['Dinheiro'::text, 'Pix'::text])) AND (confirmed_by = auth.uid()))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(is_member() AND ((user_id = auth.uid()) OR has_role(ARRAY['admin'::text, 'conselho_economico'::text, 'pastoral_dizimo'::text])))",
+          "tablename": "contributions",
+          "policyname": "contributions_read",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(parishioner_id IN ( SELECT my_parishioner_ids() AS my_parishioner_ids))",
+          "tablename": "contributions",
+          "policyname": "contributions_read_linked",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(has_role(ARRAY['tesouraria'::text]) AND (kind <> 'Dízimo'::text))",
+          "tablename": "contributions",
+          "policyname": "contributions_read_tesouraria",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "has_role(ARRAY['admin'::text, 'conselho_economico'::text])",
+          "tablename": "contributions",
+          "policyname": "contributions_update",
+          "with_check": "has_role(ARRAY['admin'::text, 'conselho_economico'::text])"
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "tablename": "membership_requests",
+          "policyname": "membership_requests_insert",
+          "with_check": "((status = 'novo'::text) AND (parishioner_id IS NULL) AND (handled_by IS NULL) AND (handled_at IS NULL))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "has_role(ARRAY['admin'::text, 'agente_pastoral'::text])",
+          "tablename": "membership_requests",
+          "policyname": "membership_requests_read",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "has_role(ARRAY['admin'::text, 'agente_pastoral'::text])",
+          "tablename": "membership_requests",
+          "policyname": "membership_requests_update",
+          "with_check": "has_role(ARRAY['admin'::text, 'agente_pastoral'::text])"
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "tablename": "parishioners",
+          "policyname": "parishioners_insert",
+          "with_check": "(has_role(ARRAY['admin'::text, 'conselho_economico'::text, 'pastoral_dizimo'::text]) AND (created_by = auth.uid()))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "has_role(ARRAY['admin'::text, 'conselho_economico'::text, 'pastoral_dizimo'::text])",
+          "tablename": "parishioners",
+          "policyname": "parishioners_read",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "has_role(ARRAY['admin'::text, 'conselho_economico'::text, 'pastoral_dizimo'::text])",
+          "tablename": "parishioners",
+          "policyname": "parishioners_update",
+          "with_check": "has_role(ARRAY['admin'::text, 'conselho_economico'::text, 'pastoral_dizimo'::text])"
+        }
+      ]
+    },
+    {
+      "section": "cash_expense_triggers",
+      "data": []
+    },
+    {
+      "section": "aggregates",
+      "data": {
+        "duplicate_cpf_groups": 0,
+        "test_envelope_present": true,
+        "whatsapp_matches_documented_simulation": false,
+        "privileged_accounts_linked_to_parishioners": 0
+      }
+    },
+    {
+      "section": "indexes",
+      "data": [
+        {
+          "indexdef": "CREATE UNIQUE INDEX cash_expenses_pkey ON public.cash_expenses USING btree (id)",
+          "tablename": "cash_expenses"
+        },
+        {
+          "indexdef": "CREATE INDEX cash_expenses_spent_on ON public.cash_expenses USING btree (spent_on)",
+          "tablename": "cash_expenses"
+        },
+        {
+          "indexdef": "CREATE UNIQUE INDEX contributions_pkey ON public.contributions USING btree (id)",
+          "tablename": "contributions"
+        },
+        {
+          "indexdef": "CREATE INDEX fiel_attempts_code_at ON public.fiel_attempts USING btree (code, at)",
+          "tablename": "fiel_attempts"
+        },
+        {
+          "indexdef": "CREATE UNIQUE INDEX parishioners_pkey ON public.parishioners USING btree (id)",
+          "tablename": "parishioners"
+        },
+        {
+          "indexdef": "CREATE UNIQUE INDEX parishioners_external_code ON public.parishioners USING btree (external_code) WHERE (external_code IS NOT NULL)",
+          "tablename": "parishioners"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "path": "/auth/v1/settings",
+      "status": 200,
+      "emailEnabled": true,
+      "autoconfirm": false,
+      "signupDisabled": false
+    },
+    {
+      "path": "/rest/v1/events?select=id&limit=1",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/profiles?select=id&limit=1",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/cash_expenses?select=id&limit=1",
+      "status": 401
+    }
+  ],
+  "published": {
+    "status": 200,
+    "assets": [
+      "./assets/index-BAkDDCKz.js",
+      "./assets/index-Hiotk9tc.css"
+    ]
+  }
+}

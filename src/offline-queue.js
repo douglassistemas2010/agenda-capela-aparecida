@@ -1,83 +1,102 @@
-// Fila de lançamentos sem internet (modo celebração). Só dinheiro, sem arquivo.
-// Guarda no aparelho e envia quando a conexão voltar. Cada item tem um id
-// próprio (uuid) usado também no banco, então reenviar não duplica.
+// Um item por chave: enviar A nunca sobrescreve B incluído durante a rede.
+// O UUID é também a chave no banco. Cada conta só lê e envia a própria fila.
 const KEY = "capela-fila-lancamentos";
-
-export function queued() {
+import { insertOnce } from "./insert-once.js";
+const PREFIX = KEY + ":item:";
+const REFUSED = KEY + ":recusado:";
+const storageError = () => new Error("Não foi possível guardar no aparelho. Libere espaço ou habilite o armazenamento e tente novamente. O lançamento não foi salvo.");
+function put(key, value) {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]");
-  } catch {
-    return [];
+    const text = JSON.stringify(value);
+    localStorage.setItem(key, text);
+    if (localStorage.getItem(key) !== text) throw storageError();
+  } catch { throw storageError(); }
+}
+function read(key, fallback) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return fallback;
+  try { return JSON.parse(raw); }
+  catch { throw new Error("Há um lançamento guardado que precisa de recuperação. Não limpe os dados deste navegador; procure a equipe."); }
+}
+function migrate() {
+  for (const [oldKey, prefix] of [[KEY, PREFIX], [KEY + "-recusados", REFUSED]]) {
+    const list = read(oldKey, []);
+    if (!Array.isArray(list)) throw storageError();
+    for (const row of list) {
+      if (!row?.id || !row.user_id) throw storageError();
+      if (!localStorage.getItem(prefix + row.id)) put(prefix + row.id, row);
+    }
+    if (list.length) localStorage.removeItem(oldKey);
   }
 }
-function save(list) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {}
+function list(prefix, userId) {
+  migrate();
+  const rows = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(prefix)) {
+      const row = read(key, null);
+      if (row && row.user_id === userId) rows.push(row);
+    }
+  }
+  return rows;
+}
+export const queued = (userId) => list(PREFIX, userId);
+export const rejected = (userId) => list(REFUSED, userId);
+export function clearRejected(userId) {
+  for (const row of rejected(userId)) localStorage.removeItem(REFUSED + row.id);
 }
 export function enqueue(row) {
-  save([...queued(), row]);
+  if (!row?.id || !row.user_id || row.proof_path) throw storageError();
+  put(PREFIX + row.id, row);
 }
 const isNetworkError = (err) =>
   !navigator.onLine || /fetch|network|failed to|load failed/i.test(String(err?.message || err));
-
-// Insere já tentando o banco; se for falta de rede, coloca na fila.
-// Retorna "ok" | "fila" | mensagem de erro.
 export async function insertOrQueue(db, row) {
-  if (!navigator.onLine) {
-    enqueue(row);
-    return "fila";
-  }
+  // Persiste ANTES da rede: fechar a aba durante a requisição mantém o registro.
+  try { enqueue(row); } catch (e) { return e.message; }
+  if (!navigator.onLine) return "fila";
   try {
-    const { error } = await db.from("contributions").insert(row);
-    if (!error) return "ok";
-    if (isNetworkError(error)) {
-      enqueue(row);
-      return "fila";
+    const { error } = await insertOnce(db, "contributions", row);
+    if (!error) {
+      localStorage.removeItem(PREFIX + row.id);
+      return "ok";
     }
+    if (isNetworkError(error)) return "fila";
+    put(REFUSED + row.id, { ...row, erro: error.message });
+    localStorage.removeItem(PREFIX + row.id);
     return error.message;
   } catch (e) {
-    if (isNetworkError(e)) {
-      enqueue(row);
-      return "fila";
+    if (isNetworkError(e)) return "fila";
+    return "O lançamento continua guardado para nova tentativa. " + e.message;
+  }
+}
+const active = new Map();
+export function flush(db, userId) {
+  if (!userId) return Promise.resolve({ sent: 0, left: 0, refused: 0 });
+  if (active.has(userId)) return active.get(userId);
+  const run = async () => {
+    let sent = 0, refused = 0;
+    for (const row of queued(userId)) {
+      if (!navigator.onLine) break;
+      let error;
+      try { ({ error } = await insertOnce(db, "contributions", row)); }
+      catch { break; }
+      if (!error) {
+        localStorage.removeItem(PREFIX + row.id);
+        sent++;
+      } else if (isNetworkError(error)) break;
+      else {
+        put(REFUSED + row.id, { ...row, erro: error.message });
+        localStorage.removeItem(PREFIX + row.id);
+        refused++;
+      }
     }
-    return String(e.message || e);
-  }
-}
-
-// Envia o que estiver na fila. Itens já gravados (id repetido) são descartados.
-export function rejected() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY + "-recusados") || "[]");
-  } catch {
-    return [];
-  }
-}
-export function clearRejected() {
-  try {
-    localStorage.removeItem(KEY + "-recusados");
-  } catch {}
-}
-export async function flush(db) {
-  const list = queued();
-  if (!list.length || !navigator.onLine) return { sent: 0, left: list.length, refused: 0 };
-  const left = [];
-  const refused = [];
-  let sent = 0;
-  for (const row of list) {
-    try {
-      const { error } = await db.from("contributions").insert(row);
-      if (!error || /duplicate key|already exists/i.test(error.message)) sent++;
-      else if (isNetworkError(error)) left.push(row);
-      else refused.push({ ...row, erro: error.message }); // recusado pelo banco: guarda para revisar
-    } catch {
-      left.push(row);
-    }
-  }
-  save(left);
-  if (refused.length)
-    try {
-      localStorage.setItem(KEY + "-recusados", JSON.stringify([...rejected(), ...refused]));
-    } catch {}
-  return { sent, left: left.length, refused: refused.length };
+    return { sent, left: queued(userId).length, refused };
+  };
+  const task = (navigator.locks
+    ? navigator.locks.request(KEY + ":" + userId, run)
+    : run()).finally(() => active.delete(userId));
+  active.set(userId, task);
+  return task;
 }

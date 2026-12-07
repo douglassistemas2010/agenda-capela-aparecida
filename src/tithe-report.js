@@ -1,4 +1,5 @@
 import { giverOf } from "./tithe-month.js";
+import { csvCell } from "./csv.js";
 
 // Relatório "Dízimo · Fechamento do mês" (06/12/2026): para levar à matriz e lançar
 // no sistema central. SÓ DÍZIMO: ofertas e contribuições ficam 100% na capela e não entram.
@@ -43,6 +44,6 @@ export function titheReportCsv(report, { label, total, parish, chapel, pct }) {
     ["", `Dizimistas que devolveram: ${report.lines.length}`],
   ];
   return [head, ...body, ...foot]
-    .map((l) => l.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";"))
+    .map((l) => l.map(csvCell).join(";"))
     .join("\r\n");
 }

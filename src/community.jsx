@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import ResponsiveForm from "./ResponsiveForm";
 // Telas da equipe carregadas sob demanda (o app do fiel fica mais leve).
 const Notifications = React.lazy(() => import("./Notifications"));
@@ -108,6 +108,8 @@ export default function Community({
     [accounts, setAccounts] = useState([]),
     [linkTo, setLinkTo] = useState("");
   const detailPerson = detailId ? people.find((x) => x.id === detailId) : null;
+  const [loadError, setLoadError] = useState(null);
+  const loadVersion = useRef(0);
   const quickPerson = quickId ? people.find((x) => x.id === quickId) : null;
   // Vincular a conta do app ao cadastro (o banco também confere o perfil).
   function openAccount(p) {
@@ -134,19 +136,24 @@ export default function Community({
     admin = profile?.role === "admin";
   async function load() {
     if (!db) return;
+    const version = ++loadVersion.current;
+    const financialArea = area !== "Comunicação";
     const tables = [
       "announcements",
-      "community_settings",
-      ...(finance ? ["parishioners", "month_closings", "month_closing_items"] : []),
-      "contributions",
+      ...(financialArea ? ["community_settings"] : []),
+      ...(finance && financialArea ? ["parishioners", "month_closings", "month_closing_items"] : []),
+      ...(financialArea ? ["contributions"] : []),
     ];
     const results = await Promise.all(
       tables.map((t) =>
         fetchAll(db, t, "*", t === "month_closing_items" ? "contribution_id" : "id"),
       ),
     );
+    if (version !== loadVersion.current) return;
+    const failure = results.find((r) => r.error);
+    if (failure) { setLoadError(failure.error.message); return notify("Não foi possível atualizar todos os dados. Tente novamente."); }
+    setLoadError(null);
     results.forEach((r, i) => {
-      if (r.error) return notify(r.error.message);
       if (tables[i] === "announcements") setNotices(r.data);
       if (tables[i] === "community_settings") setSettings(r.data[0]);
       if (tables[i] === "parishioners") setPeople(r.data);
@@ -238,6 +245,7 @@ export default function Community({
   }, [people]);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
+    if (loadError) { notify("Atualize os dados antes de continuar."); return false; }
     if (readOnly) {
       notify("Modo análise: somente visualização, nada foi gravado.");
       return false;
@@ -465,6 +473,7 @@ export default function Community({
     };
   });
   const max = Math.max(1, ...chart.map((x) => x.t + x.o));
+  if (loadError) return <section className="white-card"><h2>Não foi possível atualizar os dados</h2><p>Confira a conexão e tente novamente para continuar com os valores completos.</p><button className="primary" onClick={load}>Tentar novamente</button></section>;
   return (
     <React.Suspense fallback={<p className="muted">Carregando…</p>}>
     <>
@@ -903,13 +912,14 @@ export default function Community({
           <button className="text-button" onClick={() => setSection("Dízimos")}>
             <ArrowLeft size={18} /> Voltar ao financeiro
           </button>
-          <Reports db={db} demo={demo} payments={payments} people={people} notify={notify} />
+          <Reports db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
         </>
       )}
       {section === "Dízimos" && finance && (
         <TitheMonth
           db={db}
           session={session}
+          readOnly={demo || readOnly}
           people={people}
           payments={payments}
           closings={closings}

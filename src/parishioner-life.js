@@ -19,8 +19,20 @@ export function monthsAgo(day, n) {
 }
 
 // Lançamentos do cadastro e os feitos pela conta do app ligada a ele.
+export function indexPayments(payments) {
+  const byPerson = new Map(), byUser = new Map();
+  for (const row of payments) {
+    const map = row.parishioner_id ? byPerson : byUser;
+    const id = row.parishioner_id || row.user_id;
+    if (!map.has(id)) map.set(id, []);
+    map.get(id).push(row);
+  }
+  return { byPerson, byUser };
+}
 export const paymentsOf = (person, payments) =>
-  payments.filter(
+  !Array.isArray(payments)
+  ? [...(payments.byPerson.get(person.id) || []), ...(person.linked_user_id ? payments.byUser.get(person.linked_user_id) || [] : [])]
+  : payments.filter(
     (p) =>
       p.parishioner_id === person.id ||
       (person.linked_user_id && !p.parishioner_id && p.user_id === person.linked_user_id),

@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-12-07T19:20:40.523Z",
+  "checks": {
+    "cashAudit": true,
+    "cpfUnique": true,
+    "agendaRealtime": true,
+    "testPinRemoved": true,
+    "cashAuditPrivacy": true,
+    "sessionValidation": true,
+    "linkedAccountUnique": true,
+    "sessionReadPermission": true,
+    "cashAuthorDeletePolicy": true,
+    "privateRpcNotExecutable": true,
+    "sessionRevokePermission": true,
+    "anonymousRequestInsertDenied": true
+  },
+  "endpoints": [
+    {
+      "name": "fiel-acesso",
+      "status": 200
+    },
+    {
+      "name": "pedido-dizimista",
+      "status": 405
+    },
+    {
+      "name": "send-push",
+      "status": 401
+    }
+  ],
+  "cors": true,
+  "mainAsset": "./assets/index-CUyI0VfW.js",
+  "entries": [
+    {
+      "role": "adm",
+      "status": 200,
+      "latestBuild": false,
+      "observedAsset": "./assets/index-BAkDDCKz.js"
+    },
+    {
+      "role": "pastoral",
+      "status": 200,
+      "latestBuild": false,
+      "observedAsset": "./assets/index-BAkDDCKz.js"
+    },
+    {
+      "role": "tesouraria",
+      "status": 200,
+      "latestBuild": false,
+      "observedAsset": "./assets/index-BAkDDCKz.js"
+    },
+    {
+      "role": "dizimista",
+      "status": 200,
+      "latestBuild": false,
+      "observedAsset": "./assets/index-BAkDDCKz.js"
+    }
+  ]
+}

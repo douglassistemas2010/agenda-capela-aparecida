@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, Printer, History } from "lucide-react";
 import { methodLabel } from "./payment-source";
+import { reportRows, giverOf } from "./tithe-month";
+import { csvCell } from "./csv";
 
 // Relatórios para Conselho e Cúria (Adm e Pastoral): mês ou ano, por tipo e
 // forma (Dinheiro/Pix), dizimistas que devolveram, Excel (CSV) e impressão/PDF.
@@ -12,7 +14,7 @@ const KINDS = ["Dízimo", "Oferta", "Contribuição"];
 const METHODS = ["Dinheiro", "Pix"];
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-export default function Reports({ db, demo, payments, people, notify }) {
+export default function Reports({ db, demo, payments, people, closings = [], items = [], notify }) {
   const now = new Date();
   const [mode, setMode] = useState("Mês");
   const [year, setYear] = useState(now.getFullYear());
@@ -26,18 +28,16 @@ export default function Reports({ db, demo, payments, people, notify }) {
 
   const prefix = mode === "Mês" ? `${year}-${String(month).padStart(2, "0")}` : String(year);
   const label = mode === "Mês" ? `${MONTHS[month - 1]}/${year}` : String(year);
-  const rows = useMemo(
-    () => payments.filter((p) => p.status === "Confirmado" && p.competence.startsWith(prefix)),
-    [payments, prefix],
-  );
-  const pending = payments.filter((p) => p.status === "Pendente" && p.competence.startsWith(prefix));
-  const sum = (f) => rows.filter(f).reduce((s, p) => s + Number(p.amount), 0);
+  const periodRows = useMemo(() => reportRows(payments, closings, items, prefix), [payments, closings, items, prefix]);
+  const rows = periodRows.filter((p) => p.status === "Confirmado");
+  const pending = periodRows.filter((p) => p.status === "Pendente");
+  const sum = (f) => rows.filter(f).reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100;
   const byId = Object.fromEntries(people.map((p) => [p.id, p]));
   const perPerson = Object.values(
     rows
-      .filter((p) => p.kind === "Dízimo" && p.parishioner_id)
+      .filter((p) => p.kind === "Dízimo")
       .reduce((acc, p) => {
-        const k = p.parishioner_id;
+        const k = giverOf(p, people);
         acc[k] ||= { person: byId[k], total: 0, count: 0 };
         acc[k].total += Number(p.amount);
         acc[k].count++;
@@ -56,8 +56,7 @@ export default function Reports({ db, demo, payments, people, notify }) {
 
   function csv() {
     const head = ["Data", "Competência", "Tipo", "Forma", "Valor", "Nº envelope", "Dizimista", "Observação", "Situação"];
-    const lines = payments
-      .filter((p) => p.competence.startsWith(prefix))
+    const lines = periodRows.slice()
       .sort((a, b) => a.paid_on.localeCompare(b.paid_on))
       .map((p) => [
         p.paid_on.split("-").reverse().join("/"),
@@ -65,12 +64,12 @@ export default function Reports({ db, demo, payments, people, notify }) {
         p.kind,
         methodLabel(p.method),
         Number(p.amount).toFixed(2).replace(".", ","),
-        byId[p.parishioner_id]?.external_code || "",
-        byId[p.parishioner_id]?.name || (p.parishioner_id ? "" : "Sem nome"),
+        byId[giverOf(p, people)]?.external_code || "",
+        byId[giverOf(p, people)]?.name || "Sem nome",
         p.note || "",
         p.status,
       ]);
-    const text = [head, ...lines].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const text = [head, ...lines].map((l) => l.map(csvCell).join(";")).join("\r\n");
     const blob = new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

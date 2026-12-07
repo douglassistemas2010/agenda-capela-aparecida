@@ -29,6 +29,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
   initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
+  readOnly = false,
 }) {
   const today = dateKey(new Date());
   const current = today.slice(0, 7);
@@ -47,8 +48,8 @@ export default function TitheMonth({
   const [saving, setSaving] = useState(null);
   const [local, setLocal] = useState([]); // lançados agora (inclui os guardados sem internet)
   const [gone, setGone] = useState([]);
-  const [queue, setQueue] = useState(queued().length);
-  const [refused, setRefused] = useState(rejected());
+  const [queue, setQueue] = useState(0);
+  const [refused, setRefused] = useState([]);
   const [modal, setModal] = useState(null);
   const [menu, setMenu] = useState(false);
   const [collect, setCollect] = useState({ value: "", note: "", date: today });
@@ -101,28 +102,37 @@ export default function TitheMonth({
   const loose = Object.keys(given).filter((id) => !byId[id]).flatMap((id) => given[id]);
 
   async function sync() {
-    if (!db || !queued().length) return;
-    const r = await flush(db);
+    if (!db || readOnly || !session?.user?.id) return;
+    try {
+    const uid = session.user.id;
+    const r = await flush(db, uid);
     setQueue(r.left);
-    setRefused(rejected());
+    setRefused(rejected(uid));
     if (r.sent) {
       // O que foi recusado deixa de contar; o que foi enviado vem do banco.
-      const keep = new Set(queued().map((x) => x.id));
+      const keep = new Set(queued(uid).map((x) => x.id));
       await reload();
       setLocal((l) => l.filter((x) => !x._queued || keep.has(x.id)));
       notify(`${r.sent} lançamento(s) guardado(s) sem internet foram enviados.`);
     } else if (r.refused) {
-      const keep = new Set(queued().map((x) => x.id));
+      const keep = new Set(queued(uid).map((x) => x.id));
       setLocal((l) => l.filter((x) => !x._queued || keep.has(x.id)));
     }
+    } catch (error) { notify(error.message); }
   }
   useEffect(() => {
-    const kept = queued();
+    if (readOnly || !db || !session?.user?.id) return;
+    let kept;
+    try {
+      kept = queued(session.user.id);
+      setRefused(rejected(session.user.id));
+      setQueue(kept.length);
+    } catch (error) { notify(error.message); return; }
     if (kept.length) setLocal((l) => [...kept.filter((r) => !l.some((x) => x.id === r.id)).map((r) => ({ ...r, _queued: true })), ...l]);
     sync();
     window.addEventListener("online", sync);
     return () => window.removeEventListener("online", sync);
-  }, []);
+  }, [db, readOnly, session?.user?.id]);
 
   function pickWeek(w) {
     const d = launchDate(w, today);
@@ -157,7 +167,7 @@ export default function TitheMonth({
     setSaving(null);
     if (r !== "ok" && r !== "fila") return notify(r);
     setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
-    setQueue(queued().length);
+    setQueue(queued(session.user.id).length);
     setValues((v) => ({ ...v, [person.id]: "" }));
     setPix((x) => ({ ...x, [person.id]: false }));
     setMore(null);
@@ -181,7 +191,7 @@ export default function TitheMonth({
     setBusy(false);
     if (r !== "ok" && r !== "fila") return notify(r);
     setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
-    setQueue(queued().length);
+    setQueue(queued(session.user.id).length);
     setCollect((c) => ({ ...c, value: "" }));
     notify(`Coleta de ${money(amount)} ${r === "fila" ? "guardada no aparelho até a internet voltar." : "lançada."}`);
     if (r === "ok") reload();
@@ -359,7 +369,7 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
           <span>
             Não gravado, lance de novo: {refused.map((r) => `${byId[r.parishioner_id]?.name || "Coleta"} ${money(r.amount)} (${br(r.paid_on)})`).join("; ")}
           </span>
-          <button className="text-button" onClick={() => { clearRejected(); setRefused([]); }}>Já anotei</button>
+          <button className="text-button" onClick={() => { try { clearRejected(session?.user?.id); setRefused([]); } catch (e) { notify(e.message); } }}>Já anotei</button>
         </div>
       )}
       {waiting.length > 0 && (

@@ -7,7 +7,7 @@ import {
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-cron-secret",
+    "authorization, apikey, content-type, x-client-info, x-region, x-cron-secret, x-queue-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (data: unknown, status = 200) =>
@@ -23,17 +23,19 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!,
       anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const secret = Deno.env.get("NOTIFICATION_CRON_SECRET");
+    const queueSecret = Deno.env.get("NOTIFICATION_QUEUE_SECRET");
     const cron =
       !!secret &&
       secret.length >= 32 &&
       req.headers.get("x-cron-secret") === secret;
+    const queueWorker = !!queueSecret && queueSecret.length >= 32 && req.headers.get("x-queue-secret") === queueSecret;
     const body = await req.json();
     const service = createClient(
       url,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { persistSession: false } },
     );
-    if (!cron) {
+    if (!cron && !queueWorker) {
       if (!uuid(body.campaign_id))
         return json({ error: "Informe um aviso válido" }, 400);
       const client = createClient(url, anon, {
@@ -68,7 +70,7 @@ Deno.serve(async (req) => {
       return json({ error: "Serviço push ainda não configurado" }, 503);
     webpush.setVapidDetails(subject, pub, priv);
     let ids: string[];
-    if (cron) {
+    if (cron || queueWorker) {
       const cutoff = new Date(Date.now() - 600000).toISOString();
       const { data, error } = await service
         .from("notification_campaigns")
@@ -83,7 +85,12 @@ Deno.serve(async (req) => {
       ids = (data || []).map((item) => item.id);
     } else ids = [body.campaign_id];
     const results = [];
-    for (const id of ids) results.push(await dispatch(service, id));
+    const deadline = Date.now() + 90000;
+    for (const id of ids) {
+      let result;
+      do { result = await dispatch(service, id); } while (result.status === "queued" && Date.now() < deadline);
+      results.push(result);
+    }
     return json({ results });
   } catch {
     return json(

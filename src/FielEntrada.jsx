@@ -23,6 +23,8 @@ const MESSAGES = {
   bloqueado: "Muitas tentativas. Aguarde um pouco ou fale com a equipe da capela.",
   sem_nascimento: "Seu cadastro está sem data de nascimento. Fale com a equipe da capela para completar.",
   erro: "Não conseguimos conectar agora. Verifique a internet e tente de novo.",
+  ajuda_necessaria: "Peça à Pastoral do Dízimo para liberar uma senha nova.",
+  negado: "Seu acesso precisa ser conferido pela Pastoral do Dízimo.",
 };
 
 // Botão "Pedir ajuda no WhatsApp" com o motivo já escrito (abre o WhatsApp da capela).
@@ -113,7 +115,7 @@ export default function FielEntrada({ db, onStaff }) {
   async function openSession(r) {
     const { error } = await db.auth.verifyOtp({ token_hash: r.token_hash, type: "magiclink" });
     if (error) return fail(MESSAGES.erro);
-    localStorage.setItem(LAST, JSON.stringify({ envelope, first_name: r.first_name, number: r.number }));
+    try { localStorage.setItem(LAST, JSON.stringify({ envelope, first_name: r.first_name, number: r.number })); } catch {}
   }
 
   async function verify(e) {
@@ -168,12 +170,12 @@ export default function FielEntrada({ db, onStaff }) {
     if (link) window.open(link, "_blank", "noopener");
     setWaSent(!!link);
     setBusy(true);
-    const { error } = await db.from("membership_requests").insert({
+    const { error, data } = await db.functions.invoke("pedido-dizimista", { body: {
       name: req.name.trim(), phone: req.phone, address: req.address.trim() || null,
       city: req.city.trim() || null, birthday, notes: req.notes.trim() || null,
-    });
+    } });
     setBusy(false);
-    if (error) return fail(MESSAGES.erro);
+    if (error || data?.status !== "ok") return fail(data?.status === "limite" ? "Já recebemos um pedido recente. Aguarde ou fale com a Pastoral." : MESSAGES.erro);
     go("pedido_ok");
   }
 
@@ -275,13 +277,13 @@ export default function FielEntrada({ db, onStaff }) {
         {back(last ? "pin" : "inicio")}
         <span className="fe-key"><KeyRound size={30} /></span>
         <h1>Esqueceu a senha?</h1>
-        <p className="fe-sub">Sem problema! Você mesmo cria uma senha nova em 1 minuto:</p>
+        <p className="fe-sub">A Pastoral do Dízimo ajuda você a liberar uma senha nova:</p>
         <ol className="fe-howto">
-          <li><b>1</b><span>Tenha em mãos o seu <b>número de dizimista</b>.</span></li>
-          <li><b>2</b><span>Digite o <b>número de dizimista</b> e a sua <b>data de nascimento</b>.</span></li>
-          <li><b>3</b><span>Escolha <b>4 números novos</b>. Pronto, você já entra no app.</span></li>
+          <li><b>1</b><span>Fale com a Pastoral e informe seu <b>número de dizimista</b>.</span></li>
+          <li><b>2</b><span>A equipe confere seu cadastro e libera o acesso.</span></li>
+          <li><b>3</b><span>Depois, entre com número e nascimento para escolher <b>4 números novos</b>.</span></li>
         </ol>
-        <button className="fe-primary" onClick={() => { setReset(true); setBirth({ d: "", m: "", y: "" }); go("envelope"); }}><KeyRound size={22} /> Criar senha nova agora</button>
+        <button className="fe-primary" onClick={() => { setReset(false); setBirth({ d: "", m: "", y: "" }); go("envelope"); }}><KeyRound size={22} /> A equipe já liberou meu acesso</button>
         {wa && (
           <button className="fe-soft" onClick={() => help("Esqueci minha senha")}><MessageCircle size={21} /> Pedir ajuda no WhatsApp</button>
         )}

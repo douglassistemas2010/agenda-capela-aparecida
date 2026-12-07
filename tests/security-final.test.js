@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+
+test("Revisão final: todas as migrações e permissões dos quatro perfis", async (t) => {
+  const db = new PGlite({ extensions: { btree_gist, pgcrypto } });
+  const ids = Object.fromEntries(["admin", "pastoral", "tesouraria", "fiel", "outro"].map((k, i) => [k, `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`]));
+  const as = async (who, fn, role = "authenticated", sid = null) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)", [ids[who], JSON.stringify(sid ? { sub: ids[who], session_id: sid } : {})]);
+    await db.exec(`set role ${role}`);
+    try { return await fn(); } finally { await db.exec("reset role"); }
+  };
+  try {
+    await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+      create schema auth;create schema storage;create schema extensions;create extension pgcrypto;
+      create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz);
+      create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid);
+      create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets,name text);
+      create function storage.foldername(text) returns text[] language sql immutable as $$select string_to_array($1,'/')$$;
+      alter table storage.objects enable row level security;
+      grant usage on schema public,auth,storage,extensions to authenticated,anon,service_role;
+      grant all on storage.objects to authenticated,service_role;
+      alter default privileges in schema public grant all on tables to authenticated,service_role;
+      create publication supabase_realtime;`);
+    for (const name of readdirSync(new URL("../supabase/migrations/", import.meta.url)).filter((n) => n.endsWith(".sql")).sort()) {
+      await db.exec(readFileSync(new URL("../supabase/migrations/" + name, import.meta.url), "utf8"));
+    }
+    for (const [who, role] of Object.entries({ admin: "admin", pastoral: "agente_pastoral", tesouraria: "tesouraria", fiel: "dizimista", outro: "dizimista" })) {
+      await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())", [ids[who], who + "@example.test"]);
+      await db.query("update profiles set role=$1,approved=true where id=$2", [role, ids[who]]);
+    }
+    const person = (await as("admin", () => db.query("insert into parishioners(name,external_code,birthday) values('Pessoa fictícia','A1','1980-01-01') returning id"))).rows[0].id;
+    await t.test("Pastoral não vincula ADM nem Tesouraria pelo RPC ou diretamente", async () => {
+      await assert.rejects(as("pastoral", () => db.query("select link_parishioner_account($1,$2)", [person, ids.admin])), /Dizimista/);
+      await assert.rejects(as("pastoral", () => db.query("update parishioners set linked_user_id=$1 where id=$2", [ids.tesouraria, person])), /Dizimista/);
+      await as("pastoral", () => db.query("select link_parishioner_account($1,$2)", [person, ids.fiel]));
+      await assert.rejects(as("pastoral", () => db.query("insert into parishioners(name,linked_user_id) values('Repetido',$1)", [ids.fiel])), /unique/);
+      await assert.rejects(as("admin", () => db.query("select manage_member($1,'admin',true)", [ids.fiel])), /Desvincule/);
+    });
+    await t.test("CPF é validado e único inclusive nas gravações diretas", async () => {
+      await assert.rejects(as("pastoral", () => db.query("update parishioners set cpf='11111111111' where id=$1", [person])), /check constraint/);
+      await as("pastoral", () => db.query("update parishioners set cpf='52998224725' where id=$1", [person]));
+      await assert.rejects(as("pastoral", () => db.query("insert into parishioners(name,cpf) values('Outro','52998224725')")), /unique/);
+    });
+    await t.test("Fiel revogado não lê nem edita dados ou PIN", async () => {
+      await db.query("update profiles set approved=false where id=$1", [ids.fiel]);
+      const r = (await as("fiel", () => db.query("select my_profile() p,my_profile_save(null,null,'Rua',null,null) s,my_pin_change('1234') k,my_envelope() n"))).rows[0];
+      assert.equal(r.p, null); assert.equal(r.n, null); assert.equal(r.s.status, "negado"); assert.equal(r.k.status, "negado");
+      await db.query("update profiles set approved=true where id=$1", [ids.fiel]);
+      await assert.rejects(as("fiel", () => db.query("select capela_private.my_profile()")), /permission denied/);
+    });
+    await t.test("PIN existente não pode ser substituído só por nascimento", async () => {
+      const first = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','1234') r"), "service_role");
+      assert.equal(first.rows[0].r.status, "ok");
+      const again = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','9999') r,fiel_reset_self('A1','1980-01-01','9999') s"), "service_role");
+      assert.equal(again.rows[0].r.status, "tem_pin"); assert.equal(again.rows[0].s.status, "ajuda_necessaria");
+      const login = await as("fiel", () => db.query("select fiel_pin_login('A1','1234') r"), "service_role");
+      assert.equal(login.rows[0].r.status, "ok");
+    });
+    await t.test("Trocar PIN encerra outras sessões e tokens removidos perdem acesso", async () => {
+      const a = crypto.randomUUID(), b = crypto.randomUUID();
+      await db.query("insert into auth.sessions(id,user_id) values($1,$3),($2,$3)", [a, b, ids.fiel]);
+      assert.equal((await as("fiel", () => db.query("select my_pin_change('4321') r"), "authenticated", a)).rows[0].r.status, "ok");
+      assert.equal((await db.query("select count(*)::int n from auth.sessions where user_id=$1", [ids.fiel])).rows[0].n, 1);
+      assert.equal((await as("fiel", () => db.query("select my_profile() p"), "authenticated", b)).rows[0].p, null);
+      assert.ok((await as("fiel", () => db.query("select my_profile() p"), "authenticated", a)).rows[0].p);
+      await as("pastoral", () => db.query("select fiel_reset_pin($1)", [person]));
+      assert.equal((await db.query("select count(*)::int n from auth.sessions where user_id=$1", [ids.fiel])).rows[0].n, 0);
+      assert.equal((await as("fiel", () => db.query("select my_profile() p"), "authenticated", a)).rows[0].p, null);
+    });
+    let expense;
+    await t.test("Caixa: autor e ADM excluem, outros usuários não; histórico preservado", async () => {
+      expense = (await as("admin", () => db.query("insert into cash_expenses(spent_on,amount,category,description) values(current_date,15,'Liturgia','Velas') returning id"))).rows[0].id;
+      assert.equal((await as("tesouraria", () => db.query("delete from cash_expenses where id=$1 returning id", [expense]))).rows.length, 0);
+      assert.equal((await as("pastoral", () => db.query("select * from cash_expenses"))).rows.length, 0);
+      assert.equal((await as("fiel", () => db.query("select * from cash_expenses"))).rows.length, 0);
+      await as("admin", () => db.query("delete from cash_expenses where id=$1", [expense]));
+      assert.equal((await db.query("select count(*)::int n from audit_log where row_id=$1", [expense])).rows[0].n, 2);
+      assert.equal((await as("pastoral", () => db.query("select * from audit_log where entity='despesa'"))).rows.length, 0);
+      assert.equal((await as("tesouraria", () => db.query("select * from audit_log where entity='despesa'"))).rows.length, 2);
+      const own = (await as("tesouraria", () => db.query("insert into cash_expenses(spent_on,amount,category,description) values(current_date,10,'Outros','Coleta') returning id"))).rows[0].id;
+      assert.equal((await as("tesouraria", () => db.query("delete from cash_expenses where id=$1 returning id", [own]))).rows.length, 1);
+    });
+    await t.test("Tesouraria lê somente ofertas e contribuições; sem cadastro ou dízimos", async () => {
+      await as("admin", () => db.exec("insert into contributions(kind,amount,paid_on,competence,method,status) values('Dízimo',25,current_date,to_char(current_date,'YYYY-MM'),'Dinheiro','Confirmado')"));
+      await as("tesouraria", () => db.exec("insert into contributions(kind,amount,paid_on,competence,method,status) values('Oferta',10,current_date,to_char(current_date,'YYYY-MM'),'Pix','Confirmado')"));
+      assert.equal((await as("tesouraria", () => db.query("select * from parishioners"))).rows.length, 0);
+      assert.equal((await as("tesouraria", () => db.query("select * from contributions where kind='Dízimo'"))).rows.length, 0);
+      assert.equal((await as("tesouraria", () => db.query("select * from contributions where kind='Oferta'"))).rows.length, 1);
+      await assert.rejects(as("tesouraria", () => db.exec("insert into contributions(kind,amount,paid_on,competence) values('Dízimo',1,current_date,to_char(current_date,'YYYY-MM'))")), /row-level/);
+    });
+    await t.test("Pedidos: API direta fechada e limite público efetivo", async () => {
+      await assert.rejects(as("fiel", () => db.exec("insert into membership_requests(name,phone) values('Pessoa Teste','44999999999')"), "anon"), /permission denied/);
+      for (const expected of [true, true, false]) {
+        assert.equal((await as("fiel", () => db.query("select take_public_slot('teste',2,600) b"), "service_role")).rows[0].b, expected);
+      }
+      await assert.rejects(as("fiel", () => db.query("select take_public_slot('x',2,600)")), /permission denied/);
+      assert.equal((await db.query("select to_regprocedure('public.test_pin_change(text)') f")).rows[0].f, null);
+    });
+  } finally { await db.close(); }
+});

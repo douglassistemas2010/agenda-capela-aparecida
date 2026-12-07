@@ -1,4 +1,5 @@
 import { shiftMonth } from "./tithe-month.js";
+import { csvCell } from "./csv.js";
 
 // Caixa das ofertas (06/12/2026): Tesouraria de ofertas e Administrador.
 // Entradas = ofertas e contribuições confirmadas (coletas das celebrações e Pix de ofertas).
@@ -75,5 +76,5 @@ export function cashCsv(list, { label, m }) {
     ["", "", "Despesas do mês", "", "", "-" + money(m.out)],
     ["", "", "Saldo em caixa", "", "", money(m.balance)],
   ];
-  return rows.map((l) => l.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  return rows.map((l) => l.map(csvCell).join(";")).join("\r\n");
 }

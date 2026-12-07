@@ -1,5 +1,19 @@
 # Verificação do Supabase — 28/11/2026
 
+## Correções e entradas separadas em 07/12/2026
+
+- Autorizado por Douglas: seguir com os ajustes da inspeção e avançar aos testes finais em links separados. Após a escolha inicial de simulação, ele informou que usará contas reais para cada perfil; prevalece essa decisão.
+- Migrações **030** e **031** aplicadas no projeto dedicado `eaxmgxoprvyfxnbbyize`, com backup privado anterior em `dados-privados/backups/antes-revisao-final-2026-12-07T*.json`. Nenhum pagamento, cadastro ou conta foi excluído pela migração.
+- Vínculos aceitam somente conta Dizimista aprovada, única por cadastro. CPF válido e único no banco. Aprovação e existência da sessão são verificadas nas operações do fiel; PIN novo encerra outras sessões, e liberação pela equipe encerra todas. Recuperação de PIN existente por nascimento foi substituída pela liberação da Pastoral.
+- Caixa: autoria protegida na exclusão e auditoria de despesas; histórico de despesas invisível para a Pastoral. Removida `test_pin_change`; nenhum caminho da demonstração altera o cadastro 9999, que foi preservado.
+- Funções **fiel-acesso**, **pedido-dizimista** e **send-push** publicadas. Pedidos diretos anônimos fechados; novo endpoint aplica limites. Push processa mais de um lote por chamada e aceita os cabeçalhos usados pelo cliente.
+- A revisão automática rejeitou a ativação de um processador persistente da fila de push por envolver notificações externas. Sua ativação foi perguntada separadamente; não foi executada nesta publicação. As verificações não enviaram notificações.
+- Links `?visao=adm`, `?visao=pastoral`, `?visao=tesouraria` e `?visao=dizimista` usam sessões independentes e o cargo real do banco. Seletor do cabeçalho e iframe de simulação removidos. Parâmetros antigos `ver`/`as` são aliases de entrada; não concedem cargo.
+- Fila offline grava por item antes da rede, separa autores, preserva novas inclusões durante sincronização e informa falhas de armazenamento. Exportações CSV protegidas; relatórios gerais usam recebimento/fechamento. Leituras por chave, índices e cálculos por pessoa reduzem trabalho repetido; telas de entrada, perfil e gestão separadas do pacote inicial.
+- **109 testes passaram**, build aprovado; teste SQL adicional confirmou a privacidade da auditoria da Tesouraria. Conferência do catálogo em produção confirmou índices, políticas, auditoria e permissões para ler/revogar sessões. Testes públicos sem identidade válida retornaram 200 com dados inválidos no fiel, 405 para GET em pedidos e 401 no push, sem criar registros.
+- Na consulta de contas para preparar os testes havia **1 ADM aprovado e 1 Dizimista aprovado**, sem Pastoral ou Tesouraria. A criação das contas restantes foi perguntada ao Douglas; nenhuma conta ou senha foi criada sem resolver essa informação.
+- [Roteiro e links dos testes finais](testes-finais.md). Navegador automatizado indisponível; conferência visual e testes pessoais dos quatro perfis permanecem necessários.
+
 ## Estado confirmado em 28/11/2026
 
 ### Último estado operacional

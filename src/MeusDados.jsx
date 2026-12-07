@@ -52,32 +52,16 @@ function Celebration({ name, onClose }) {
 }
 
 // Onde ler e gravar. Fiel: as funções do banco (my_profile / my_profile_save).
-// Simulação (Administrador em "Ver como Dizimista", fase de testes): lê e grava DE VERDADE
-// o cadastro de teste (envelope TEST_ENVELOPE). Revisar antes da produção.
-export const TEST_ENVELOPE = "9999";
+// A demonstração usa dados fictícios e nunca escolhe um cadastro real.
 function profileApi(db, preview) {
   if (!preview)
     return {
       load: () => db.rpc("my_profile").then(({ data }) => data || null),
       save: (args) => db.rpc("my_profile_save", args).then(({ data, error }) => (error ? null : data)),
     };
-  let id = null;
   return {
-    load: async () => {
-      const { data } = await db.from("parishioners")
-        .select("id,name,external_code,cpf,phone,address,city,birthday").eq("external_code", TEST_ENVELOPE).maybeSingle();
-      if (!data) return null;
-      id = data.id;
-      return { ...data, number: data.external_code };
-    },
-    save: async ({ p_cpf, p_phone, p_address, p_city, p_birthday }) => {
-      const phone = String(p_phone || "").replace(/\D/g, "");
-      if (phone && (phone.length < 10 || phone.length > 11)) return { status: "celular_invalido" };
-      const row = { cpf: p_cpf || null, phone: phone || null, address: p_address || null, city: p_city || null };
-      if (p_birthday) row.birthday = p_birthday;
-      const { data, error } = await db.from("parishioners").update(row).eq("id", id).select("id");
-      return error || !data?.length ? null : { status: "ok" };
-    },
+    load: async () => ({ name: "Dizimista Exemplo", number: "Exemplo", cpf: "", phone: "", address: "", city: "Palotina", birthday: "1980-01-01" }),
+    save: async () => ({ status: "simulacao" }),
   };
 }
 
@@ -235,9 +219,9 @@ function ChangePin({ db, notify, preview, onClose }) {
     if (!pin1) { setPin1(pin); setPin(""); setMsg(""); return; }
     if (pin !== pin1) { setMsg("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); return; }
     (async () => {
+      if (preview) { setMsg("Demonstração: nenhuma senha é alterada."); setPin(""); setPin1(""); return; }
       setBusy(true);
-      // Simulação ("Ver como Dizimista"): troca a senha do cadastro de teste nº 9999 (migração 028).
-      const { data, error } = await db.rpc(preview ? "test_pin_change" : "my_pin_change", { p_pin: pin });
+      const { data, error } = await db.rpc("my_pin_change", { p_pin: pin });
       setBusy(false);
       if (error || data?.status !== "ok") { setMsg("Não conseguimos trocar agora. Verifique a internet e tente de novo."); setPin(""); setPin1(""); return; }
       notify("Senha alterada! Use a senha nova na próxima vez que entrar.");
@@ -308,7 +292,7 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
       <button type="button" className="fe-back" aria-label="Voltar" onClick={onClose}><ArrowLeft size={22} /></button>
       <h1>Meu perfil</h1>
       {preview && (
-        <p className="fe-sim">Simulação: o que você salvar aqui grava de verdade no cadastro de teste (dizimista nº {TEST_ENVELOPE}).</p>
+        <p className="fe-sim">Demonstração com dados fictícios. Nenhuma alteração é gravada.</p>
       )}
       {missing && <p className="fe-msg" role="alert">Não encontramos o seu cadastro. Fale com a equipe da capela.</p>}
       {p && <p className="fe-sub"><b>{p.name}</b>{p.number ? " · nº " + p.number : ""}</p>}

@@ -26,7 +26,6 @@ import {
   Sparkles,
   Contact,
   Eye,
-  Monitor,
   Smartphone,
   LayoutDashboard,
   Wallet,
@@ -39,17 +38,20 @@ import "./style.css";
 import "./identity.css";
 import "./experience.css";
 import "./responsive.css";
-import Community from "./community";
+const Community = React.lazy(() => import("./community"));
 import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
 const OfferingsCash = React.lazy(() => import("./OfferingsCash"));
 import { owner, loginEmail } from "./owner";
 import DizimistaHome from "./DizimistaHome";
-import MeusDados from "./MeusDados";
+const MeusDados = React.lazy(() => import("./MeusDados"));
 import ClaimLink from "./ClaimLink";
-import FielEntrada from "./FielEntrada";
+const FielEntrada = React.lazy(() => import("./FielEntrada"));
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
 import { subscribeLive } from "./live";
+import { entryRole, authStorageKey, entryRedirect, entryMatches } from "./profile-entry";
+import { fetchAll } from "./fetch-all";
+import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
@@ -57,6 +59,7 @@ import "./bento.css";
 const localPreview =
   window.location.protocol === "file:" ||
   window.location.pathname.toUpperCase().endsWith("/PREVIA-APP.HTML");
+const requestedRole = entryRole(window.location.search);
 const configured =
   !localPreview &&
   !!(
@@ -66,10 +69,7 @@ const db = configured
   ? createClient(
       import.meta.env.VITE_SUPABASE_URL,
       import.meta.env.VITE_SUPABASE_ANON_KEY,
-      // Na moldura "App" (embed) só a janela principal renova o login.
-      new URLSearchParams(window.location.search).get("embed") === "1"
-        ? { auth: { autoRefreshToken: false } }
-        : undefined,
+      requestedRole ? { auth: { storageKey: authStorageKey(requestedRole) } } : undefined,
     )
   : null;
 const now = new Date();
@@ -206,15 +206,8 @@ const demoEvents = [
     amount: fee(e.type, e.contributor),
   };
 });
-const VER_ALIASES = {
-  adm: "admin",
-  admin: "admin",
-  pastoral: "agente_pastoral",
-  agente_pastoral: "agente_pastoral",
-  dizimista: "dizimista",
-  tesouraria: "tesouraria",
-};
 function App() {
+  const [now, setNow] = useState(() => new Date());
   const [session, setSession] = useState(null),
     [profile, setProfile] = useState(null),
     [events, setEvents] = useState(configured ? [] : demoEvents),
@@ -230,27 +223,9 @@ function App() {
     [busy, setBusy] = useState(false),
     [members, setMembers] = useState([]),
     [loading, setLoading] = useState(configured);
-  // Modo análise (?as=perfil, ?embed=1 dentro da moldura de iPhone).
-  // Perfis x canais: só Administrador aprovado (ou demonstração), só web.
-  const urlParams = new URLSearchParams(window.location.search);
-  const embed = urlParams.get("embed") === "1";
-  const asParam = roleKeys.includes(urlParams.get("as"))
-    ? urlParams.get("as")
-    : null;
-  // Links de visão p/ testar no celular (06/12/2026): ?ver=adm|pastoral|dizimista|tesouraria.
-  // Só funciona logado como Administrador. Guardado no aparelho até o login
-  // (o link mágico do e-mail volta sem o ?ver).
-  const verParam = VER_ALIASES[(urlParams.get("ver") || "").toLowerCase()] || null;
-  const [viewLink] = useState(() => {
-    try {
-      if (verParam) localStorage.setItem("capela-ver", verParam);
-      return VER_ALIASES[localStorage.getItem("capela-ver")] || null;
-    } catch {
-      return verParam;
-    }
-  });
-  const [previewRole, setPreviewRole] = useState(asParam || viewLink || "admin");
-  const [appFrame, setAppFrame] = useState(false);
+  // Links separados, com sessão própria. O cargo sempre vem da conta real.
+  const viewLink = requestedRole;
+  const previewRole = requestedRole || "admin"; // só a demonstração usa um perfil fictício
   // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
   const [entryFilter, setEntryFilter] = useState(null);
   const [communityEntry, setCommunityEntry] = useState("Contribuir");
@@ -268,21 +243,16 @@ function App() {
   // "Meus dados" do fiel: abre sozinho no 1º acesso enquanto faltar o CPF (migração 024).
   const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
-  const analysis = !configured || ownerAdmin;
-  const effectiveRole = !configured
-    ? previewRole
-    : ownerAdmin
-      ? previewRole
-      : profile?.role;
-  // Vendo como outro perfil: somente visualização, nada é gravado.
-  const previewing = configured && ownerAdmin && previewRole !== "admin";
-  // Link de visão aplicado: limpa o pedido guardado no aparelho.
+  const matchingEntry = !configured || entryMatches(requestedRole, profile);
+  const effectiveRole = !configured ? previewRole : profile?.role;
+  const previewing = false;
   useEffect(() => {
-    if (ownerAdmin && viewLink)
-      try {
-        localStorage.removeItem("capela-ver");
-      } catch {}
-  }, [ownerAdmin]);
+    try { localStorage.removeItem("capela-ver"); } catch {}
+    const refreshDay = () => setNow(new Date());
+    const timer = setInterval(refreshDay, 60000);
+    window.addEventListener("focus", refreshDay);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refreshDay); };
+  }, []);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab, communityEntry, effectiveRole]);
@@ -376,21 +346,13 @@ function App() {
     : profile && { ...profile, role: effectiveRole };
   const demo = !configured,
     canWrite =
-      !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
-    admin = ownerAdmin && !previewing;
-  useEffect(() => {
-    document.body.classList.toggle("embed", embed);
-  }, [embed]);
+      !demo && matchingEntry && !previewing && canOrganize(profile?.role) && profile?.approved,
+    admin = ownerAdmin && matchingEntry && !previewing;
   function leaveViewLink() {
     try {
       localStorage.removeItem("capela-ver");
     } catch {}
     window.location.replace(window.location.pathname);
-  }
-  function switchRole(role) {
-    setPreviewRole(role);
-    setTab("Início");
-    setModal(null);
   }
   const notify = (m) => setToast(m);
   async function load(role = profile?.role) {
@@ -402,13 +364,9 @@ function App() {
     }
     setLoading(true);
     try {
-      const { data, error } = await db
-        .from("events")
-        .select("*")
-        .order("date")
-        .order("start_time");
+      const { data, error } = await fetchAll(db, "events");
       if (error) throw error;
-      setEvents(data || []);
+      setEvents((data || []).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)));
     } catch (e) {
       notify("Não foi possível atualizar a agenda. " + e.message);
     } finally {
@@ -468,6 +426,10 @@ function App() {
     };
   }, [session?.user?.id]);
   useEffect(() => {
+    if (!db || !profile?.approved || !canOrganize(profile.role)) return;
+    return subscribeLive(db, ["events"], () => load(profile.role));
+  }, [profile?.role, profile?.approved, session?.user?.id]);
+  useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(t);
@@ -487,12 +449,9 @@ function App() {
     return subscribeLive(db, ["membership_requests"], count);
   }, [staffView, session?.user?.id]);
   async function loadMembers() {
-    const { data, error } = await db
-      .from("profiles")
-      .select("*")
-      .order("created_at");
+    const { data, error } = await fetchAll(db, "profiles");
     if (error) notify(error.message);
-    else setMembers(data);
+    else setMembers(data.sort((a, b) => a.created_at.localeCompare(b.created_at)));
   }
   async function changeMember(id, updates) {
     if (id === session.user.id)
@@ -591,7 +550,7 @@ function App() {
     return () => {
       alive = false;
     };
-  }, [effectiveRole, profile?.approved]);
+  }, [effectiveRole, profile?.approved, session?.user?.id, dateKey(now)]);
   function move(n) {
     let d = new Date(date);
     if (view === "Mês") d = new Date(d.getFullYear(), d.getMonth() + n, 1, 12);
@@ -646,7 +605,6 @@ function App() {
       return notify(
         "Já existe uma reserva neste horário. Escolha outro intervalo.",
       );
-    setBusy(true);
     const payload = {
       title: value.title,
       date: value.date,
@@ -662,16 +620,17 @@ function App() {
     let batch = [payload];
     let skipped = 0;
     if (!value.id && modal.event.repeat && value.repeat_until) {
-      batch = [];
-      const d = parseDay(value.date);
-      while (dateKey(d) <= value.repeat_until && batch.length < 60) {
-        const item = { ...payload, date: dateKey(d) };
-        if (dateKey(d) === value.date || !conflicts(events, { ...value, date: item.date })) batch.push(item);
-        else skipped++;
-        if (modal.event.repeat === "semana") d.setDate(d.getDate() + 7);
-        else d.setMonth(d.getMonth() + 1);
-      }
+      try {
+        batch = recurringDates(value.date, value.repeat_until, modal.event.repeat)
+          .filter((day) => {
+            const free = !conflicts(events, { ...value, date: day });
+            if (!free) skipped++;
+            return free;
+          }).map((day) => ({ ...payload, date: day }));
+      } catch (error) { return notify(error.message); }
     }
+    if (!batch.length) return notify("Nenhuma data livre nesse período.");
+    setBusy(true);
     const result = value.id
       ? await db.from("events").update(payload).eq("id", value.id)
       : await db.from("events").insert(batch);
@@ -700,7 +659,7 @@ function App() {
     const f = new FormData(e.currentTarget);
     setBusy(true);
     let result;
-    const redirect = window.location.origin + window.location.pathname;
+    const redirect = entryRedirect(window.location, requestedRole);
     if (modal.mode === "code") {
       if (!modal.sent) {
         const email = loginEmail(f.get("email"));
@@ -764,7 +723,7 @@ function App() {
     const { error } = await db.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: window.location.origin + window.location.pathname,
+        redirectTo: entryRedirect(window.location, requestedRole),
       },
     });
     if (error) notify(error.message);
@@ -932,56 +891,6 @@ function App() {
           </div>
         </header>
         <main>
-          {analysis && !embed && (
-            <div
-              className={"analysis-bar" + (viewLink ? " view-link" : "")}
-              role="group"
-              aria-label="Modo análise"
-            >
-              <span className="analysis-title">
-                <Eye size={16} /> Modo análise
-              </span>
-              <div className="analysis-group" aria-label="Ver como">
-                {[
-                  ["admin", ShieldCheck],
-                  ["agente_pastoral", Users],
-                  ["tesouraria", PiggyBank],
-                  ["dizimista", Heart],
-                ].map(([role, I]) => (
-                  <button
-                    key={role}
-                    className={previewRole === role ? "selected" : ""}
-                    aria-pressed={previewRole === role}
-                    onClick={() => switchRole(role)}
-                  >
-                    <I size={16} /> {roleLabel(role)}
-                  </button>
-                ))}
-              </div>
-              <div className="analysis-group" aria-label="Formato">
-                <button
-                  className={!appFrame ? "selected" : ""}
-                  aria-pressed={!appFrame}
-                  onClick={() => setAppFrame(false)}
-                >
-                  <Monitor size={16} /> Web
-                </button>
-                <button
-                  className={appFrame ? "selected" : ""}
-                  aria-pressed={appFrame}
-                  onClick={() => setAppFrame(true)}
-                >
-                  <Smartphone size={16} /> App
-                </button>
-              </div>
-              {previewing && (
-                <small className="analysis-note">
-                  Somente visualização: nada é gravado enquanto você vê como{" "}
-                  {roleLabel(previewRole)}.
-                </small>
-              )}
-            </div>
-          )}
           {!online && (
             <div className="notice error">
               <WifiOff size={18} />
@@ -1002,15 +911,14 @@ function App() {
               </button>
             </div>
           )}
-          {!demo && !session && viewLink ? (
+          {!demo && !session && viewLink && viewLink !== "dizimista" ? (
             // Link de visão (?ver=...): vai direto ao login da equipe.
             !modal && (
               <section className="welcome">
                 <Eye size={48} />
                 <h1>Visão {roleLabel(previewRole)}</h1>
                 <p>
-                  Para testar as visões por perfil, entre com o seu e-mail de
-                  Administrador.
+                  Entre com a conta de {roleLabel(viewLink)} para testar este acesso.
                 </p>
                 <button
                   className="primary"
@@ -1023,13 +931,13 @@ function App() {
                 </button>
               </section>
             )
-          ) : !demo && viewLink && profile && !ownerAdmin ? (
+          ) : !demo && viewLink && profile && !entryMatches(viewLink, profile) ? (
             <section className="welcome">
               <ShieldCheck size={48} />
               <h1>Este aparelho está conectado como {roleLabel(profile.role)}</h1>
               <p>
-                As visões por perfil são só para o Administrador. Saia e entre
-                com o e-mail da equipe.
+                Este link é exclusivo de {roleLabel(viewLink)}. Saia e entre
+                com a conta desse perfil.
               </p>
               <button
                 className="primary"
@@ -1038,10 +946,10 @@ function App() {
                   setModal({ kind: "auth", mode: "login" });
                 }}
               >
-                Sair e entrar como equipe
+                Entrar com a conta correta
               </button>
               <button className="secondary" onClick={leaveViewLink}>
-                Continuar como {roleLabel(profile.role)}
+                Ir para a entrada principal
               </button>
             </section>
           ) : !demo && !session ? (
@@ -1464,7 +1372,7 @@ function App() {
       {profileOpen && session && !demo && effectiveRole === "dizimista" && (previewing ? profileOpen === "preview" : profileOpen !== "preview") && (
         <MeusDados db={db} notify={notify} first={profileOpen === "first"} preview={previewing} onLogout={() => db.auth.signOut()} onClose={() => setProfileOpen(null)} />
       )}
-      {(demo || (session && profile?.approved)) && (
+      {(demo || (session && profile?.approved && matchingEntry)) && (
       <nav className="bottom-nav">
         <Nav />
         {["admin", "agente_pastoral"].includes(effectiveRole) && tab === "Agenda" && (
@@ -1530,48 +1438,6 @@ function App() {
               Ver o dia na agenda
             </button>
           </section>
-        </div>
-      )}
-      {appFrame && analysis && !embed && (
-        <div className="app-frame-backdrop" onClick={() => setAppFrame(false)}>
-          <div className="app-frame-stage" onClick={(e) => e.stopPropagation()}>
-            <div className="app-frame-head">
-              <b>
-                <Smartphone size={17} /> Visão app
-              </b>
-              <div className="analysis-group">
-                {roleKeys.map((role) => (
-                  <button
-                    key={role}
-                    className={previewRole === role ? "selected" : ""}
-                    onClick={() => switchRole(role)}
-                  >
-                    {roleLabel(role)}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="icon-btn"
-                aria-label="Fechar visão app"
-                onClick={() => setAppFrame(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="iphone">
-              <span className="iphone-island" aria-hidden="true" />
-              <iframe
-                key={previewRole}
-                aria-label={"Visão app · " + roleLabel(previewRole)}
-                src={window.location.pathname + "?embed=1&as=" + previewRole}
-              />
-            </div>
-            <small>
-              Simulação de iPhone (390 × 844). {previewing || demo
-                ? "Somente visualização."
-                : ""}
-            </small>
-          </div>
         </div>
       )}
       {modal &&
@@ -2126,7 +1992,7 @@ function MiniCalendar({ date, setDate, events, onPick }) {
             <button
               type="button"
               className={
-                (dateKey(d) === dateKey(now) ? "today " : "") +
+                (dateKey(d) === dateKey(new Date()) ? "today " : "") +
                 (events.some(
                   (e) => e.date === dateKey(d) && e.status !== "Cancelado",
                 )
@@ -2152,6 +2018,7 @@ function MiniCalendar({ date, setDate, events, onPick }) {
 }
 // Resumo de hoje e dos próximos 7 dias (Adm e Pastoral).
 function AgendaSummary({ events, open, pickDay }) {
+  const now = new Date();
   const today = dateKey(now);
   const end = new Date(now);
   end.setDate(end.getDate() + 6);
@@ -2236,7 +2103,7 @@ function MonthGrid({ date, events, pick, pickDate }) {
               onClick={() => pickDate(d)}
             >
               <button
-                className={dateKey(d) === dateKey(now) ? "today" : ""}
+                className={dateKey(d) === dateKey(new Date()) ? "today" : ""}
                 aria-label={"Abrir dia " + d.getDate()}
                 onClick={(ev) => {
                   ev.stopPropagation();
@@ -2282,7 +2149,7 @@ function TimeField({ name, label, value, onChange }) {
     </label>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}><App /></React.Suspense>);
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

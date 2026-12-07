@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownCircle, ArrowUpCircle, Banknote, ChevronLeft, ChevronRight, FileSpreadsheet, FileText,
   Landmark, Printer, Trash2, Wallet,
@@ -9,6 +9,7 @@ import { dateKey } from "./domain";
 import { monthLabel } from "./whatsapp";
 import { fetchAll } from "./fetch-all";
 import { subscribeLive } from "./live";
+import { insertOnce } from "./insert-once";
 import { shiftMonth } from "./tithe-month";
 import { CELEBRATIONS, EXPENSE_CATEGORIES, byCategory, cashCsv, cashMonth, cashYear, movements } from "./cash";
 
@@ -46,11 +47,13 @@ export default function OfferingsCash({ db, session, demo, readOnly, notify, adm
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [hover, setHover] = useState(null);
+  const saving = useRef(false);
+  const requestId = useRef(null);
 
   async function load() {
     if (demo || !db) return setData(demoCash());
     const [e, x] = await Promise.all([
-      fetchAll(db, "contributions", "id,kind,amount,status,method,paid_on,note,parishioner_id,user_id"),
+      fetchAll(db, "contributions", "id,kind,amount,status,method,paid_on,note,parishioner_id,user_id", "id", 1000, (q) => q.neq("kind", "Dízimo")),
       fetchAll(db, "cash_expenses"),
     ]);
     if (e.error || x.error) return setData("erro");
@@ -74,32 +77,38 @@ export default function OfferingsCash({ db, session, demo, readOnly, notify, adm
     return true;
   };
   const openForm = (type) => {
+    requestId.current = crypto.randomUUID();
     setForm({ value: "", date: comp === current ? today : `${comp}-01`, what: type === "in" ? "Missa" : "Liturgia", note: "", method: "Dinheiro" });
     setModal(type);
   };
 
   async function save() {
+    if (saving.current || !form) return;
     const amount = moneyNumber(form.value);
     if (!(amount > 0)) return notify("Digite o valor.");
     if (!form.date || form.date > today) return notify("Confira a data (não pode ser futura).");
     if (modal === "out" && form.note.trim().length < 2) return notify("Escreva com o que foi a despesa.");
     if (!guard()) return;
+    saving.current = true;
     setBusy(true);
+    try {
     const uid = session.user.id;
     const res = modal === "in"
-      ? await db.from("contributions").insert({
-          id: crypto.randomUUID(), kind: "Oferta", amount, paid_on: form.date, competence: form.date.slice(0, 7),
+      ? await insertOnce(db, "contributions", {
+          id: requestId.current, kind: "Oferta", amount, paid_on: form.date, competence: form.date.slice(0, 7),
           parishioner_id: null, user_id: uid, method: form.method, status: "Confirmado",
           note: `${form.what} · ${form.note.trim() || "coleta"}`.slice(0, 120),
         })
-      : await db.from("cash_expenses").insert({
-          spent_on: form.date, amount, category: form.what, description: form.note.trim().slice(0, 160), method: form.method, created_by: uid,
+      : await insertOnce(db, "cash_expenses", {
+          id: requestId.current, spent_on: form.date, amount, category: form.what, description: form.note.trim().slice(0, 160), method: form.method, created_by: uid,
         });
     setBusy(false);
     if (res.error) return notify("Não foi possível lançar: " + res.error.message);
     notify(`${modal === "in" ? "Entrada" : "Despesa"} de ${money(amount)} lançada.`);
     setModal(null);
     load();
+    } catch (e) { notify("Não foi possível confirmar o envio. Tente novamente nesta janela: " + e.message); }
+    finally { saving.current = false; setBusy(false); }
   }
 
   const canRemove = (x) => !readOnly && !demo && (admin || x.row.user_id === session?.user?.id || x.row.created_by === session?.user?.id) && !(x.type === "in" && x.row.parishioner_id);
