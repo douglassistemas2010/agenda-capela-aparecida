@@ -12,6 +12,7 @@
 - Fila offline grava por item antes da rede, separa autores, preserva novas inclusões durante sincronização e informa falhas de armazenamento. Exportações CSV protegidas; relatórios gerais usam recebimento/fechamento. Leituras por chave, índices e cálculos por pessoa reduzem trabalho repetido; telas de entrada, perfil e gestão separadas do pacote inicial.
 - **109 testes passaram**, build aprovado; teste SQL adicional confirmou a privacidade da auditoria da Tesouraria. Conferência do catálogo em produção confirmou índices, políticas, auditoria e permissões para ler/revogar sessões. Testes públicos sem identidade válida retornaram 200 com dados inválidos no fiel, 405 para GET em pedidos e 401 no push, sem criar registros.
 - Na consulta de contas para preparar os testes havia **1 ADM aprovado e 1 Dizimista aprovado**, sem Pastoral ou Tesouraria. A criação das contas restantes foi perguntada ao Douglas; nenhuma conta ou senha foi criada sem resolver essa informação.
+- **Site publicado em 07/12/2026** (commit 7d58211, finalizado pelo Claude Code após o Codex): build `index-CUyI0VfW.js` no ar; `scripts/verify-final-review.mjs` confirmou as 12 checagens do banco, as 3 funções e os 4 links `?visao=` servindo o build novo.
 - [Roteiro e links dos testes finais](testes-finais.md). Navegador automatizado indisponível; conferência visual e testes pessoais dos quatro perfis permanecem necessários.
 
 ## Estado confirmado em 28/11/2026
