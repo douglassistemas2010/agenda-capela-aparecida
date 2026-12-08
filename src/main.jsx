@@ -1315,6 +1315,16 @@ function App() {
                         required
                         autoComplete="username"
                         defaultValue={modal.user || ""}
+                        onPaste={(e) => {
+                          // "usuário senha" colado de uma vez (botão Copiar acesso): preenche os dois.
+                          const [u, p, ...rest] = e.clipboardData.getData("text").trim().split(/s+/);
+                          const pass = e.currentTarget.form?.elements.password;
+                          if (!p || rest.length || !pass) return;
+                          e.preventDefault();
+                          e.currentTarget.value = u;
+                          pass.value = p;
+                          pass.focus();
+                        }}
                         autoCapitalize="none"
                         spellCheck={false}
                         placeholder="nome.sobrenome"
