@@ -30,6 +30,8 @@ O build separa as telas de entrada, perfil e gestão para reduzir o JavaScript i
 
 ## Dados usados nos testes
 
+Contas de teste (07/12/2026): Pastoral `pastoral@teste.invalid`, Tesouraria `tesouraria@teste.invalid`, Dizimista pelo número 9999 + PIN. Administrador = conta do Douglas. As senhas não ficam neste repositório; estão na página privada "Meus projetos" do Douglas. O domínio `.invalid` nunca recebe e-mail: "esqueci a senha" não funciona nessas contas (redefinir pelo painel do Supabase).
+
 Os testes manuais feitos no site online gravam de verdade quando a conta tem permissão. Identifique lançamentos fictícios e revise o histórico ao finalizar. O cadastro antigo 9999 foi preservado; o código não o escolhe mais automaticamente, e a função de troca de senha de simulação foi removida.
 
 ## Referências de segurança
