@@ -68,6 +68,16 @@ if (!localPreview) {
   const cleaned = cleanEntryParams(window.location.href);
   if (cleaned) window.history.replaceState(null, "", cleaned);
 }
+// ?usuario=nome.sobrenome abre a "Área da equipe" com o usuário preenchido (só o usuário:
+// senha nunca vai no link; o iPhone/navegador oferece a senha salva). Sai do endereço na hora.
+const linkUser = (() => {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("usuario")) return null;
+  const u = String(url.searchParams.get("usuario") || "").trim().toLowerCase();
+  url.searchParams.delete("usuario");
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  return /^[a-z0-9._-]{2,60}$/.test(u) ? u : null;
+})();
 const configured =
   !localPreview &&
   !!(
@@ -383,7 +393,13 @@ function App() {
     if (db) {
       db.auth
         .getSession()
-        .then(({ data }) => alive && setSession(data.session));
+        .then(({ data }) => {
+          if (!alive) return;
+          setSession(data.session);
+          // Link com ?usuario=: abre o login já preenchido, a menos que seja a mesma pessoa já conectada.
+          if (linkUser && loginEmail(linkUser) !== String(data.session?.user?.email || "").toLowerCase())
+            setModal({ kind: "auth", mode: "login", user: linkUser });
+        });
       // Renovação do token, foco da janela e a moldura "App" (outra cópia logada)
       // disparam eventos o tempo todo. Só limpa o perfil se a PESSOA mudar;
       // senão a tela piscava entre "entrar/aguardando" e o app.
@@ -1298,6 +1314,7 @@ function App() {
                         type="text"
                         required
                         autoComplete="username"
+                        defaultValue={modal.user || ""}
                         autoCapitalize="none"
                         spellCheck={false}
                         placeholder="nome.sobrenome"
@@ -1311,6 +1328,7 @@ function App() {
                           type="password"
                           required
                           autoComplete="current-password"
+                          autoFocus={!!modal.user}
                         />
                       </label>
                     )}
