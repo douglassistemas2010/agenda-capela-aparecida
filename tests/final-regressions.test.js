@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { entryRole, authStorageKey, entryRedirect, entryMatches } from "../src/profile-entry.js";
+import { entryRole, cleanEntryParams } from "../src/profile-entry.js";
+import { staffLogin, uniqueLogin, staffEmail, isStaffEmail } from "../supabase/functions/_shared/staff-login.js";
+import { loginEmail } from "../src/owner.js";
 import { recurringDates } from "../src/recurrence.js";
 import { csvCell } from "../src/csv.js";
 import { enqueue, queued, rejected, flush, insertOrQueue } from "../src/offline-queue.js";
@@ -14,14 +16,25 @@ function storage() {
   Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true });
   return data;
 }
-test("Links fixos: sessões distintas e URL não altera o cargo da conta", () => {
+test("Link único: ?visao só escolhe o exemplo da prévia e sai do endereço real", () => {
   const roles = ["admin", "agente_pastoral", "tesouraria", "dizimista"];
-  assert.equal(new Set(roles.map(authStorageKey)).size, 4);
   assert.deepEqual(["adm", "pastoral", "tesouraria", "dizimista"].map((r) => entryRole("?visao=" + r)), roles);
   assert.equal(entryRole("?ver=pastoral"), "agente_pastoral");
   assert.equal(entryRole("?visao=inventado"), null);
-  assert.equal(entryMatches("admin", { role: "agente_pastoral" }), false);
-  assert.equal(entryRedirect({ origin: "https://example.test", pathname: "/capela/" }, "tesouraria"), "https://example.test/capela/?visao=tesouraria");
+  assert.equal(cleanEntryParams("https://x.test/capela/?visao=adm&numero=12#a"), "/capela/?numero=12#a");
+  assert.equal(cleanEntryParams("https://x.test/capela/"), null);
+});
+test("Usuário da equipe: nome.sobrenome sem acento nem partícula, sem repetir", () => {
+  assert.equal(staffLogin("Maria Aparecida", "da Silva"), "maria.silva");
+  assert.equal(staffLogin("José", "Conceição dos Santos"), "jose.santos");
+  assert.equal(staffLogin("Ana", ""), null);
+  assert.equal(staffLogin("", "Silva"), null);
+  assert.equal(uniqueLogin("maria.silva", ["maria.silva", "maria.silva2"]), "maria.silva3");
+  assert.equal(uniqueLogin("joao.lima", []), "joao.lima");
+  assert.equal(staffEmail("maria.silva"), "maria.silva@equipe.invalid");
+  assert.equal(isStaffEmail("Maria.Silva@equipe.invalid"), true);
+  assert.equal(loginEmail("Maria.Silva"), "maria.silva@equipe.invalid");
+  assert.equal(loginEmail("alguem@exemplo.com"), "alguem@exemplo.com");
 });
 test("Repetição conserva dia 31 e ano bissexto, sem truncar silenciosamente", () => {
   assert.deepEqual(recurringDates("2027-01-31", "2027-04-30", "mes"), ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]);

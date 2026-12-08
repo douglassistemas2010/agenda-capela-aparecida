@@ -1,7 +1,8 @@
 // Entrada do fiel sem e-mail e sem senha (migração 023).
 //   verificar  {envelope, nascimento}        -> confere o cadastro
 //   criar_pin  {envelope, nascimento, pin}   -> grava o PIN e entra
-//   entrar     {envelope, pin}               -> entra com o PIN
+//   entrar     {envelope, pin}               -> entra com o PIN (provisória -> status "trocar")
+//   trocar_pin {envelope, pin, novo}         -> troca a senha provisória e entra (migração 032)
 // A sessão é aberta com um link mágico gerado aqui (nenhum e-mail é enviado):
 // o app troca o token_hash por sessão com auth.verifyOtp.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -119,6 +120,21 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.rpc("fiel_pin_login", {
         p_code: envelope,
         p_pin: body.pin,
+      });
+      if (error) throw error;
+      // Senha provisória (migração 032): pede para criar a própria antes de entrar.
+      if (data.status === "trocar")
+        return json({ status: "trocar", first_name: firstName(data.name), number: data.code });
+      if (data.status !== "ok") return json({ status: data.status, until: data.until });
+      return json(await session(data));
+    }
+    if (action === "trocar_pin") {
+      // {envelope, pin: provisória, novo}: troca a provisória pela senha do fiel e entra.
+      if (!pinOk(body?.pin) || !pinOk(body?.novo)) return json({ status: "nao_confere" });
+      const { data, error } = await admin.rpc("fiel_temp_swap", {
+        p_code: envelope,
+        p_temp: body.pin,
+        p_new: body.novo,
       });
       if (error) throw error;
       if (data.status !== "ok") return json({ status: data.status, until: data.until });

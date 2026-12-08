@@ -102,5 +102,44 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       await assert.rejects(as("fiel", () => db.query("select take_public_slot('x',2,600)")), /permission denied/);
       assert.equal((await db.query("select to_regprocedure('public.test_pin_change(text)') f")).rows[0].f, null);
     });
+    await t.test("Senha provisória do dizimista: Pastoral gera, troca obrigatória, vence em 7 dias", async () => {
+      await assert.rejects(as("tesouraria", () => db.query("select fiel_temp_pin($1)", [person])), /Acesso negado/);
+      await db.query("insert into auth.sessions(user_id) values($1)", [ids.fiel]);
+      const pin = (await as("pastoral", () => db.query("select fiel_temp_pin($1) r", [person]))).rows[0].r.pin;
+      assert.match(pin, /^[0-9]{4}$/);
+      assert.equal((await db.query("select count(*)::int n from auth.sessions where user_id=$1", [ids.fiel])).rows[0].n, 0);
+      assert.equal((await as("pastoral", () => db.query("select fiel_access_status($1) s", [person]))).rows[0].s, "provisoria");
+      assert.equal((await as("fiel", () => db.query("select fiel_pin_login('A1',$1) r", [pin]), "service_role")).rows[0].r.status, "trocar");
+      assert.equal((await as("fiel", () => db.query("select fiel_temp_swap('A1',$1,$1) r", [pin]), "service_role")).rows[0].r.status, "mesma_senha");
+      const novo = pin === "2468" ? "1357" : "2468";
+      assert.equal((await as("fiel", () => db.query("select fiel_temp_swap('A1','0000',$1) r", [novo]), "service_role")).rows[0].r.status, "nao_confere");
+      assert.equal((await as("fiel", () => db.query("select fiel_temp_swap('A1',$1,'12a4') r", [pin]), "service_role")).rows[0].r.status, "pin_invalido");
+      assert.equal((await as("fiel", () => db.query("select fiel_temp_swap('A1',$1,$2) r", [pin, novo]), "service_role")).rows[0].r.status, "ok");
+      assert.equal((await db.query("select temp_until from fiel_access where parishioner_id=$1", [person])).rows[0].temp_until, null);
+      assert.equal((await as("fiel", () => db.query("select fiel_pin_login('A1',$1) r", [novo]), "service_role")).rows[0].r.status, "ok");
+      const velho = (await as("pastoral", () => db.query("select fiel_temp_pin($1) r", [person]))).rows[0].r.pin;
+      await db.query("update fiel_access set temp_until=now()-interval '1 minute' where parishioner_id=$1", [person]);
+      assert.equal((await as("fiel", () => db.query("select fiel_pin_login('A1',$1) r", [velho]), "service_role")).rows[0].r.status, "expirada");
+      await assert.rejects(as("pastoral", () => db.query("select fiel_temp_swap('A1',$1,'1111')", [velho])), /permission denied/);
+    });
+    await t.test("Equipe: senha padrão só do ADM e colunas de login protegidas", async () => {
+      await assert.rejects(as("pastoral", () => db.query("select staff_default_password_set('SenhaPadrao1')")), /Administrador/);
+      await assert.rejects(as("admin", () => db.query("select staff_default_password_set('curta')")), /8/);
+      await as("admin", () => db.query("select staff_default_password_set('SenhaPadrao1')"));
+      assert.equal((await as("admin", () => db.query("select staff_default_password_defined() d"))).rows[0].d, true);
+      assert.equal((await as("pastoral", () => db.query("select staff_default_password_defined() d"))).rows[0].d, false);
+      await assert.rejects(as("admin", () => db.query("select staff_default_password_get()")), /permission denied/);
+      assert.equal((await as("admin", () => db.query("select staff_default_password_get() p"), "service_role")).rows[0].p, "SenhaPadrao1");
+      await assert.rejects(as("pastoral", () => db.query("select * from capela_private.staff_settings")), /permission denied/);
+      await assert.rejects(as("admin", () => db.query("select staff_revoke_sessions($1)", [ids.pastoral])), /permission denied/);
+      await db.query("update profiles set login='pastoral.teste',must_change_password=true where id=$1", [ids.pastoral]);
+      await as("pastoral", () => db.query("update profiles set must_change_password=false where id=$1", [ids.pastoral])).catch(() => {});
+      await as("admin", () => db.query("update profiles set login='outro.login' where id=$1", [ids.pastoral])).catch(() => {});
+      const row = (await db.query("select login,must_change_password m from profiles where id=$1", [ids.pastoral])).rows[0];
+      assert.equal(row.login, "pastoral.teste"); assert.equal(row.m, true);
+      await as("pastoral", () => db.query("select my_password_changed()"));
+      assert.equal((await db.query("select must_change_password m from profiles where id=$1", [ids.pastoral])).rows[0].m, false);
+      await assert.rejects(db.query("update profiles set login='Maria Silva' where id=$1", [ids.tesouraria]), /check/);
+    });
   } finally { await db.close(); }
 });

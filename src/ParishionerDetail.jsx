@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Save, Settings2, Trash2, UserCheck } from "lucide-react";
+import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
 import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
@@ -46,18 +46,21 @@ export default function ParishionerDetail({
     if (!db || !person) return;
     db.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
   }, [db, person?.id]);
-  async function resetPin() {
+  // Senha provisória (migração 032): 4 números, vale uma entrada por 7 dias; enviada pelo WhatsApp.
+  const [temp, setTemp] = useState(null);
+  async function tempPin() {
     if (!guard()) return;
     if (!(await askConfirm({
-      title: "Liberar novo PIN?",
-      text: `${person.name.split(" ")[0]} vai criar uma senha nova entrando com o número do envelope e a data de nascimento. Se o app estiver aberto em outro celular, ele será desconectado.`,
-      ok: "Liberar novo PIN",
+      title: "Gerar senha provisória?",
+      text: `${person.name.split(" ")[0]} entra com o número de dizimista e essa senha, e o app pede para criar a dele. Se o app estiver aberto em outro celular, ele será desconectado.`,
+      ok: "Gerar senha",
     }))) return;
-    const { error } = await db.rpc("fiel_reset_pin", { p_parishioner: person.id });
-    if (error) return notify("Não foi possível liberar. Confira sua permissão.");
-    setAccess(person.linked_user_id ? "aguardando_pin" : "sem_acesso");
-    notify("Pronto! Peça para entrar com o envelope e a data de nascimento e criar a senha nova.");
+    const { data, error } = await db.rpc("fiel_temp_pin", { p_parishioner: person.id });
+    if (error || !data?.pin) return notify("Não foi possível gerar. Confira sua permissão e o número de dizimista.");
+    setAccess("provisoria");
+    setTemp(data);
   }
+  const tempText = temp && `Olá, ${String(temp.name).split(" ")[0]}! Sua nova senha do Portal do Dizimista é ${temp.pin}. Entre com o seu número ${temp.code} e esta senha: ${window.location.origin + window.location.pathname}?numero=${encodeURIComponent(temp.code)} — o app vai pedir para você criar a sua.`;
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -235,17 +238,35 @@ export default function ParishionerDetail({
           <p className="muted">
             {{
               sem_acesso: person.birthday
-                ? `Ainda não entrou. Para entrar: envelope nº ${person.external_code || "—"} + data de nascimento, e depois cria a senha de 4 números.`
+                ? `Ainda não entrou. Para entrar: número de dizimista ${person.external_code || "—"} + data de nascimento, e depois cria a senha de 4 números.`
                 : "Ainda não entrou. Falta a data de nascimento no cadastro: sem ela não dá para fazer o primeiro acesso.",
-              aguardando_pin: "Senha liberada: na próxima vez entra com o envelope e a data de nascimento e cria a senha nova.",
-              com_pin: "Usa o app com senha de 4 números.",
-              bloqueado: "Bloqueado por muitas senhas erradas. Libere um novo PIN se a pessoa esqueceu.",
+              aguardando_pin: "Senha liberada: na próxima vez entra com o número de dizimista e a data de nascimento e cria a senha nova.",
+              com_pin: "Usa o app com senha de 4 números. Se esqueceu, gere uma nova senha e envie pelo WhatsApp.",
+              bloqueado: "Bloqueado por muitas senhas erradas. Gere uma nova senha e envie pelo WhatsApp.",
+              provisoria: "Senha provisória enviada: vale uma entrada, por 7 dias. Ao entrar, cria a senha dele.",
+              provisoria_vencida: "A senha provisória venceu sem uso. Gere outra se a pessoa ainda precisar.",
             }[access]}
           </p>
-          {(access === "com_pin" || access === "bloqueado") && (
-            <button type="button" className="secondary" onClick={resetPin}><KeyRound size={16} /> Liberar novo PIN</button>
+          {person.external_code && access !== "sem_acesso" && (
+            <button type="button" className="secondary" onClick={tempPin}><KeyRound size={16} /> Nova senha (WhatsApp)</button>
           )}
         </section>
+      )}
+
+      {temp && (
+        <div className="modal-backdrop" onClick={() => setTemp(null)}>
+          <section className="modal" role="dialog" aria-modal="true" aria-label="Senha provisória" onClick={(e) => e.stopPropagation()}>
+            <button className="close icon-btn" aria-label="Fechar" onClick={() => setTemp(null)}><X /></button>
+            <span className="modal-icon"><KeyRound /></span>
+            <h2>Senha provisória</h2>
+            <p className="pf-pin" aria-label={`Senha ${temp.pin.split("").join(" ")}`}>{temp.pin.split("").map((d, i) => <span key={i}>{d}</span>)}</p>
+            <p className="muted">Vale para uma entrada, por 7 dias. Número de dizimista: <b>{temp.code}</b>.</p>
+            {cel ? (
+              <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Enviar pelo WhatsApp</a>
+            ) : <p className="muted">Sem celular no cadastro: copie a mensagem e envie por outro meio.</p>}
+            <button type="button" className="secondary full" onClick={() => { navigator.clipboard?.writeText(tempText); notify("Mensagem copiada."); }}>Copiar mensagem</button>
+          </section>
+        </div>
       )}
 
       {l && (

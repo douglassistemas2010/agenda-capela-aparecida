@@ -8,11 +8,26 @@ import { requestMessage } from "./membership";
 // 1º acesso: número de dizimista (envelope no banco) + nascimento -> cria PIN. Depois: número + PIN.
 // 06/12/2026: para o fiel, sempre "número de dizimista" (nunca "envelope").
 // "Quero ser dizimista": pedido com dados básicos (tabela membership_requests).
-// Equipe (Adm/Pastoral) continua entrando com e-mail pelo link "Sou da equipe".
+// 07/12/2026: a entrada é só do dizimista. A equipe entra pelo link pequeno "Área da equipe"
+// no rodapé. Senha provisória (enviada pela Pastoral no WhatsApp) obriga a criar a própria.
 const LAST = "fiel_ultimo_acesso";
 const readLast = () => {
   try {
     return JSON.parse(localStorage.getItem(LAST) || "null");
+  } catch {
+    return null;
+  }
+};
+// Link da mensagem do WhatsApp: ?numero=1234 abre direto a tela da senha desse número.
+const readLinkNumber = () => {
+  try {
+    const url = new URL(window.location.href);
+    const n = digits(url.searchParams.get("numero") || "", 12);
+    if (url.searchParams.has("numero")) {
+      url.searchParams.delete("numero");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    return n || null;
   } catch {
     return null;
   }
@@ -23,8 +38,10 @@ const MESSAGES = {
   bloqueado: "Muitas tentativas. Aguarde um pouco ou fale com a equipe da capela.",
   sem_nascimento: "Seu cadastro está sem data de nascimento. Fale com a equipe da capela para completar.",
   erro: "Não conseguimos conectar agora. Verifique a internet e tente de novo.",
-  ajuda_necessaria: "Peça à Pastoral do Dízimo para liberar uma senha nova.",
+  ajuda_necessaria: "Peça à Pastoral do Dízimo uma senha provisória: ela manda no seu WhatsApp.",
   negado: "Seu acesso precisa ser conferido pela Pastoral do Dízimo.",
+  expirada: "Essa senha provisória venceu. Peça uma nova à Pastoral do Dízimo.",
+  mesma_senha: "Escolha números diferentes da senha provisória.",
 };
 
 // Botão "Pedir ajuda no WhatsApp" com o motivo já escrito (abre o WhatsApp da capela).
@@ -78,11 +95,17 @@ export function PinPad({ value, onChange, dark, error }) {
 }
 
 export default function FielEntrada({ db, onStaff }) {
+  const [linkNumber] = useState(readLinkNumber);
   const last = readLast();
-  const [screen, setScreen] = useState(last ? "pin" : "inicio");
-  const [envelope, setEnvelope] = useState(last?.envelope || "");
+  const sameAsLast = last && (!linkNumber || last.envelope === linkNumber);
+  const [screen, setScreen] = useState(linkNumber || last ? "pin" : "inicio");
+  const [envelope, setEnvelope] = useState(linkNumber || last?.envelope || "");
   const [birth, setBirth] = useState({ d: "", m: "", y: "" });
-  const [who, setWho] = useState(last ? { first_name: last.first_name, number: last.number } : null);
+  const [who, setWho] = useState(
+    sameAsLast ? { first_name: last.first_name, number: last.number } : linkNumber ? { number: linkNumber } : null,
+  );
+  const [temp, setTemp] = useState(""); // senha provisória digitada (troca obrigatória)
+  const swap = !!temp;
   const [pin, setPin] = useState("");
   const [pin1, setPin1] = useState("");
   const [msg, setMsg] = useState("");
@@ -140,8 +163,11 @@ export default function FielEntrada({ db, onStaff }) {
       if (pin !== pin1) { fail("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); setScreen("criar"); return; }
       (async () => {
         setBusy(true);
-        const r = await call({ action: reset ? "redefinir" : "criar_pin", envelope, nascimento: isoDate(birth), pin });
+        const r = swap
+          ? await call({ action: "trocar_pin", envelope, pin: temp, novo: pin })
+          : await call({ action: reset ? "redefinir" : "criar_pin", envelope, nascimento: isoDate(birth), pin });
         if (r.status === "ok") await openSession(r);
+        else if (swap && r.status === "mesma_senha") { fail(MESSAGES.mesma_senha); setPin(""); setPin1(""); setScreen("criar"); }
         else { fail(MESSAGES[r.status] || MESSAGES.erro); setPin(""); }
         setBusy(false);
       })();
@@ -151,6 +177,13 @@ export default function FielEntrada({ db, onStaff }) {
         const r = await call({ action: "entrar", envelope, pin });
         setBusy(false);
         if (r.status === "ok") return openSession(r);
+        if (r.status === "trocar") {
+          // Senha provisória certa: agora cria a própria (2 passos) e entra.
+          setTemp(pin);
+          setWho({ first_name: r.first_name, number: r.number });
+          setPin(""); setPin1(""); setMsg("");
+          return setScreen("criar");
+        }
         setPin("");
         if (r.status === "sem_pin") { setMsg("A equipe liberou uma senha nova. Confirme seus dados para criar."); return setScreen("envelope"); }
         fail(r.status === "nao_confere" ? "Senha errada. Tente de novo." : MESSAGES[r.status] || MESSAGES.erro);
@@ -199,10 +232,33 @@ export default function FielEntrada({ db, onStaff }) {
           <button className="fe-primary" onClick={() => go("envelope")}><Heart size={24} /> Sou dizimista</button>
           <button className="fe-soft" onClick={() => go("novo")}><UserPlus size={21} /> Quero ser dizimista</button>
           <p className="fe-hint">Primeira vez? Tenha em mãos seu <b>número de dizimista</b>.</p>
-          <button className="fe-link" onClick={onStaff}>Sou da equipe da capela</button>
         </div>
         {helpLink()}
+        <button type="button" className="fe-staff-link" onClick={onStaff}>Área da equipe</button>
       </div>
+    );
+
+  // Só o número: para quem recebeu a senha provisória da Pastoral pelo WhatsApp.
+  if (screen === "numero")
+    return (
+      <form className="fe" onSubmit={(e) => {
+        e.preventDefault();
+        if (!digits(envelope, 12)) return fail("Digite o seu número de dizimista.");
+        setWho({ number: envelope }); go("pin");
+      }}>
+        {back("esqueci")}
+        <h1>Qual é o seu número de dizimista?</h1>
+        <div className="fe-card">
+          <label className="fe-field">
+            Número de dizimista
+            <input className="fe-big" inputMode="numeric" autoComplete="off" value={envelope}
+              onChange={(e) => setEnvelope(digits(e.target.value, 12))} placeholder="Ex.: 1234" />
+          </label>
+          <p className="fe-tip"><Mail size={20} /> Está na mensagem da Pastoral e escrito a caneta no seu carnê.</p>
+        </div>
+        {alert}
+        <button className="fe-primary">Continuar</button>
+      </form>
     );
 
   if (screen === "envelope")
@@ -237,11 +293,13 @@ export default function FielEntrada({ db, onStaff }) {
   if (screen === "criar" || screen === "confirmar")
     return (
       <div className="fe">
-        {back("envelope")}
-        <div className="fe-found"><span><Check size={22} /></span><div><b>{reset ? "Tudo certo" : "Achamos você"}, {who?.first_name}!</b><small>Dizimista nº {who?.number}</small></div></div>
-        <p className="fe-step">{reset ? "SENHA NOVA · " : ""}PASSO 2 DE 2</p>
-        <h1>{screen === "criar" ? (reset ? "Crie sua senha nova" : "Crie sua senha de 4 números") : "Digite a senha de novo"}</h1>
-        <p className="fe-sub">{screen === "criar" ? "Escolha 4 números fáceis de lembrar, como a senha do cartão do banco. Pode ser o que você quiser." : "Só para confirmar que ficou certinho."}</p>
+        {swap
+          ? <button type="button" className="fe-back" aria-label="Voltar" onClick={() => { setTemp(""); go("pin"); }}><ArrowLeft size={22} /></button>
+          : back("envelope")}
+        <div className="fe-found"><span><Check size={22} /></span><div><b>{swap ? "Senha provisória aceita" : reset ? "Tudo certo" : "Achamos você"}{who?.first_name ? `, ${who.first_name}` : ""}!</b><small>Dizimista nº {who?.number}</small></div></div>
+        <p className="fe-step">{swap || reset ? "SENHA NOVA · " : ""}PASSO 2 DE 2</p>
+        <h1>{screen === "criar" ? (swap ? "Agora crie a sua senha" : reset ? "Crie sua senha nova" : "Crie sua senha de 4 números") : "Digite a senha de novo"}</h1>
+        <p className="fe-sub">{screen === "criar" ? (swap ? "Escolha 4 números que só você saiba. A senha provisória deixa de valer." : "Escolha 4 números fáceis de lembrar, como a senha do cartão do banco. Pode ser o que você quiser.") : "Só para confirmar que ficou certinho."}</p>
         <PinPad value={pin} onChange={setPin} error={shake} />
         {alert}
         {busy && <p className="fe-hint">Entrando…</p>}
@@ -262,7 +320,7 @@ export default function FielEntrada({ db, onStaff }) {
         {busy && <p className="fe-hint">Entrando…</p>}
         <div className="fe-dark-links">
           <button className="fe-link gold" onClick={() => go("esqueci")}>Esqueci minha senha</button>
-          <button className="fe-link" onClick={() => { localStorage.removeItem(LAST); setEnvelope(""); setWho(null); setReset(false); go("envelope"); }}>
+          <button className="fe-link" onClick={() => { try { localStorage.removeItem(LAST); } catch {} setEnvelope(""); setWho(null); setReset(false); setTemp(""); go("envelope"); }}>
             {who?.first_name ? `Não é ${who.first_name}? ` : ""}Entrar com outro número
           </button>
           {helpLink(true)}
@@ -277,17 +335,17 @@ export default function FielEntrada({ db, onStaff }) {
         {back(last ? "pin" : "inicio")}
         <span className="fe-key"><KeyRound size={30} /></span>
         <h1>Esqueceu a senha?</h1>
-        <p className="fe-sub">A Pastoral do Dízimo ajuda você a liberar uma senha nova:</p>
+        <p className="fe-sub">A Pastoral do Dízimo manda uma senha nova para você:</p>
         <ol className="fe-howto">
           <li><b>1</b><span>Fale com a Pastoral e informe seu <b>número de dizimista</b>.</span></li>
-          <li><b>2</b><span>A equipe confere seu cadastro e libera o acesso.</span></li>
-          <li><b>3</b><span>Depois, entre com número e nascimento para escolher <b>4 números novos</b>.</span></li>
+          <li><b>2</b><span>Ela manda uma <b>senha provisória</b> no seu WhatsApp.</span></li>
+          <li><b>3</b><span>Entre com o seu número e essa senha: o app pede para você criar a sua.</span></li>
         </ol>
-        <button className="fe-primary" onClick={() => { setReset(false); setBirth({ d: "", m: "", y: "" }); go("envelope"); }}><KeyRound size={22} /> A equipe já liberou meu acesso</button>
+        <button className="fe-primary" onClick={() => { setReset(false); setTemp(""); if (envelope) { setWho(who?.number === envelope ? who : { number: envelope }); go("pin"); } else go("numero"); }}><KeyRound size={22} /> Já recebi a senha provisória</button>
         {wa && (
           <button className="fe-soft" onClick={() => help("Esqueci minha senha")}><MessageCircle size={21} /> Pedir ajuda no WhatsApp</button>
         )}
-        <p className="fe-hint">A senha nova vale também para quem usa o mesmo número de dizimista em outro celular.</p>
+        <p className="fe-hint">A senha nova vale também para quem usa o mesmo número de dizimista em outro celular. A senha provisória vale por 7 dias.</p>
       </div>
     );
 

@@ -1,6 +1,6 @@
 export const roles = {
   admin: "Administrador",
-  agente_pastoral: "Agente de Pastoral",
+  agente_pastoral: "Pastoral do Dízimo",
   dizimista: "Dizimista",
   tesouraria: "Tesouraria de ofertas",
 };

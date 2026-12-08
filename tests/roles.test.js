@@ -9,7 +9,7 @@ import {
 } from "../src/roles.js";
 test("Perfis separam agenda, acompanhamento e conferência financeira", () => {
   assert.equal(roleKeys.length, 4); // + Tesouraria de ofertas (06/12/2026)
-  assert.equal(roleLabel("agente_pastoral"), "Agente de Pastoral");
+  assert.equal(roleLabel("agente_pastoral"), "Pastoral do Dízimo");
   for (const [role, agenda, financial, confirmation] of [
     ["admin", true, true, true],
     ["agente_pastoral", true, true, false],

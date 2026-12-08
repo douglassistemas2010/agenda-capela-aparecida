@@ -39,17 +39,20 @@ import "./identity.css";
 import "./experience.css";
 import "./responsive.css";
 const Community = React.lazy(() => import("./community"));
-import { roles, roleKeys, roleLabel, canOrganize } from "./roles";
+import { roleLabel, canOrganize } from "./roles";
 const OfferingsCash = React.lazy(() => import("./OfferingsCash"));
 import { owner, loginEmail } from "./owner";
+import { isStaffEmail } from "../supabase/functions/_shared/staff-login.js";
+const StaffUsers = React.lazy(() => import("./StaffUsers"));
 import DizimistaHome from "./DizimistaHome";
 const MeusDados = React.lazy(() => import("./MeusDados"));
 import ClaimLink from "./ClaimLink";
+import StaffPassword from "./StaffPassword";
 const FielEntrada = React.lazy(() => import("./FielEntrada"));
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
 import { subscribeLive } from "./live";
-import { entryRole, authStorageKey, entryRedirect, entryMatches } from "./profile-entry";
+import { entryRole, cleanEntryParams } from "./profile-entry";
 import { fetchAll } from "./fetch-all";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
@@ -59,7 +62,12 @@ import "./bento.css";
 const localPreview =
   window.location.protocol === "file:" ||
   window.location.pathname.toUpperCase().endsWith("/PREVIA-APP.HTML");
-const requestedRole = entryRole(window.location.search);
+// Prévia local: ?visao= escolhe o perfil fictício. App real: um link só (07/12/2026).
+const demoRole = localPreview ? entryRole(window.location.search) : null;
+if (!localPreview) {
+  const cleaned = cleanEntryParams(window.location.href);
+  if (cleaned) window.history.replaceState(null, "", cleaned);
+}
 const configured =
   !localPreview &&
   !!(
@@ -69,9 +77,9 @@ const db = configured
   ? createClient(
       import.meta.env.VITE_SUPABASE_URL,
       import.meta.env.VITE_SUPABASE_ANON_KEY,
-      requestedRole ? { auth: { storageKey: authStorageKey(requestedRole) } } : undefined,
     )
   : null;
+const appAddress = () => window.location.origin + window.location.pathname;
 const now = new Date();
 const fmt = (d, opts) => d.toLocaleDateString("pt-BR", opts);
 // "Segunda-feira" (só a primeira letra maiúscula).
@@ -221,11 +229,9 @@ function App() {
     [toast, setToast] = useState(""),
     [online, setOnline] = useState(navigator.onLine),
     [busy, setBusy] = useState(false),
-    [members, setMembers] = useState([]),
     [loading, setLoading] = useState(configured);
-  // Links separados, com sessão própria. O cargo sempre vem da conta real.
-  const viewLink = requestedRole;
-  const previewRole = requestedRole || "admin"; // só a demonstração usa um perfil fictício
+  // Um link só: o cargo sempre vem da conta real. Só a demonstração usa um perfil fictício.
+  const previewRole = demoRole || "admin";
   // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
   const [entryFilter, setEntryFilter] = useState(null);
   const [communityEntry, setCommunityEntry] = useState("Contribuir");
@@ -243,7 +249,6 @@ function App() {
   // "Meus dados" do fiel: abre sozinho no 1º acesso enquanto faltar o CPF (migração 024).
   const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
-  const matchingEntry = !configured || entryMatches(requestedRole, profile);
   const effectiveRole = !configured ? previewRole : profile?.role;
   const previewing = false;
   useEffect(() => {
@@ -346,14 +351,11 @@ function App() {
     : profile && { ...profile, role: effectiveRole };
   const demo = !configured,
     canWrite =
-      !demo && matchingEntry && !previewing && canOrganize(profile?.role) && profile?.approved,
-    admin = ownerAdmin && matchingEntry && !previewing;
-  function leaveViewLink() {
-    try {
-      localStorage.removeItem("capela-ver");
-    } catch {}
-    window.location.replace(window.location.pathname);
-  }
+      !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
+    admin = ownerAdmin && !previewing;
+  // Equipe com senha padrão: precisa criar a própria antes de usar o portal (migração 032).
+  const mustChangePassword =
+    !demo && !!session && !!profile?.approved && !!profile?.must_change_password && profile.role !== "dizimista";
   const notify = (m) => setToast(m);
   async function load(role = profile?.role) {
     if (!db) return;
@@ -434,9 +436,6 @@ function App() {
     const t = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(t);
   }, [toast]);
-  useEffect(() => {
-    if (tab === "Pessoas" && admin) loadMembers();
-  }, [tab, admin]);
   // Selo no menu: pedidos "Quero ser dizimista" esperando a equipe (Adm/Pastoral).
   const [newRequests, setNewRequests] = useState(0);
   const staffView = !!session && !!profile?.approved && canOrganize(effectiveRole);
@@ -448,25 +447,6 @@ function App() {
     count();
     return subscribeLive(db, ["membership_requests"], count);
   }, [staffView, session?.user?.id]);
-  async function loadMembers() {
-    const { data, error } = await fetchAll(db, "profiles");
-    if (error) notify(error.message);
-    else setMembers(data.sort((a, b) => a.created_at.localeCompare(b.created_at)));
-  }
-  async function changeMember(id, updates) {
-    if (id === session.user.id)
-      return notify("Seu próprio acesso é protegido.");
-    const { error } = await db.rpc("manage_member", {
-      member_id: id,
-      new_role: updates.role,
-      new_approved: updates.approved,
-    });
-    if (error) notify(error.message);
-    else {
-      notify("Acesso atualizado.");
-      loadMembers();
-    }
-  }
   const [from, to] = period(date, view);
   const filtered = events.filter(
     (e) =>
@@ -656,77 +636,26 @@ function App() {
         "O login estará disponível após configurar o banco online.",
       );
     if (!online) return notify("Conecte-se à internet para entrar.");
+    // Equipe (07/12/2026): usuário nome.sobrenome (ou e-mail) + senha. Quem cria é o Administrador.
     const f = new FormData(e.currentTarget);
+    const email = loginEmail(f.get("email"));
+    if (!email) return notify("Digite o seu usuário.");
+    if (modal.mode === "reset" && isStaffEmail(email))
+      return notify("Peça ao Administrador para voltar à senha padrão.");
     setBusy(true);
-    let result;
-    const redirect = entryRedirect(window.location, requestedRole);
-    if (modal.mode === "code") {
-      if (!modal.sent) {
-        const email = loginEmail(f.get("email"));
-        result = await db.auth.signInWithOtp({
-          email,
-          options: {
-            shouldCreateUser: true,
-            emailRedirectTo: redirect,
-            data: f.get("name") ? { full_name: f.get("name") } : undefined,
-          },
-        });
-        setBusy(false);
-        if (result.error) return notify(result.error.message);
-        setModal({ ...modal, sent: true, email });
-        return notify("Pronto! Abra seu e-mail e toque no link para entrar.");
-      }
-      result = await db.auth.verifyOtp({
-        email: modal.email,
-        token: String(f.get("token") || "").replace(/\D/g, ""),
-        type: "email",
-      });
-      setBusy(false);
-      if (result.error) return notify("Código inválido ou vencido. Peça outro código.");
-      setModal(null);
-      return notify("Bem-vindo!");
-    }
-    if (modal.mode === "signup")
-      result = await db.auth.signUp({
-        email: loginEmail(f.get("email")),
-        password: f.get("password"),
-        options: {
-          data: { full_name: f.get("name") },
-          emailRedirectTo: redirect,
-        },
-      });
-    else if (modal.mode === "reset")
-      result = await db.auth.resetPasswordForEmail(loginEmail(f.get("email")), {
-        redirectTo: redirect,
-      });
-    else
-      result = await db.auth.signInWithPassword({
-        email: loginEmail(f.get("email")),
-        password: f.get("password"),
-      });
+    const result =
+      modal.mode === "reset"
+        ? await db.auth.resetPasswordForEmail(email, { redirectTo: appAddress() })
+        : await db.auth.signInWithPassword({ email, password: f.get("password") });
     setBusy(false);
-    if (result.error) notify(result.error.message);
-    else {
-      setModal(null);
-      notify(
-        modal.mode === "signup"
-          ? "Confira seu e-mail. Após confirmar, aguarde a aprovação do administrador."
-          : modal.mode === "reset"
-            ? "Confira seu e-mail para recuperar o acesso."
-            : "Bem-vindo!",
+    if (result.error)
+      return notify(
+        modal.mode === "reset"
+          ? "Não foi possível enviar agora. Tente de novo mais tarde."
+          : "Usuário ou senha não conferem.",
       );
-    }
-  }
-  async function oauth(provider) {
-    if (!db)
-      return notify("Configure a autenticação para usar Google ou Apple.");
-    const { error } = await db.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: entryRedirect(window.location, requestedRole),
-      },
-    });
-    if (error) notify(error.message);
+    setModal(null);
+    notify(modal.mode === "reset" ? "Confira seu e-mail para recuperar o acesso." : "Bem-vindo!");
   }
   const Nav = ({ web = false }) => (
     <>
@@ -911,49 +840,8 @@ function App() {
               </button>
             </div>
           )}
-          {!demo && !session && viewLink && viewLink !== "dizimista" ? (
-            // Link de visão (?ver=...): vai direto ao login da equipe.
-            !modal && (
-              <section className="welcome">
-                <Eye size={48} />
-                <h1>Visão {roleLabel(previewRole)}</h1>
-                <p>
-                  Entre com a conta de {roleLabel(viewLink)} para testar este acesso.
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => setModal({ kind: "auth", mode: "login" })}
-                >
-                  Entrar como equipe
-                </button>
-                <button className="secondary" onClick={leaveViewLink}>
-                  Voltar ao Portal do Dizimista
-                </button>
-              </section>
-            )
-          ) : !demo && viewLink && profile && !entryMatches(viewLink, profile) ? (
-            <section className="welcome">
-              <ShieldCheck size={48} />
-              <h1>Este aparelho está conectado como {roleLabel(profile.role)}</h1>
-              <p>
-                Este link é exclusivo de {roleLabel(viewLink)}. Saia e entre
-                com a conta desse perfil.
-              </p>
-              <button
-                className="primary"
-                onClick={async () => {
-                  await db.auth.signOut();
-                  setModal({ kind: "auth", mode: "login" });
-                }}
-              >
-                Entrar com a conta correta
-              </button>
-              <button className="secondary" onClick={leaveViewLink}>
-                Ir para a entrada principal
-              </button>
-            </section>
-          ) : !demo && !session ? (
-            // Fiel: envelope + nascimento + PIN (sem e-mail). Equipe: "Sou da equipe".
+          {!demo && !session ? (
+            // Fiel: número + nascimento + PIN (sem e-mail). Equipe: link "Área da equipe" no rodapé.
             !modal && (
               <FielEntrada
                 db={db}
@@ -984,6 +872,14 @@ function App() {
                 Sair
               </button>
             </section>
+          ) : mustChangePassword ? (
+            <StaffPassword
+              db={db}
+              notify={notify}
+              name={profile?.name}
+              onDone={() => setProfile((p) => ({ ...p, must_change_password: false }))}
+              onExit={() => db.auth.signOut()}
+            />
           ) : (
             <>
               {tab === "Início" && effectiveRole === "dizimista" && (
@@ -1264,91 +1160,9 @@ function App() {
                   </div>
                 )}
               {tab === "Pessoas" && effectiveRole === "admin" && (
-                <>
-                  <section className="page-heading">
-                    <div>
-                      <p className="eyebrow">ACOLHER E ORGANIZAR</p>
-                      <h1>
-                        Pessoas e acessos<span className="greeting-dot">.</span>
-                      </h1>
-                      <p>
-                        Você decide quem participa e o que cada pessoa pode
-                        fazer.
-                      </p>
-                    </div>
-                  </section>
-                  <div className="access-info">
-                    <ShieldCheck />
-                    <div>
-                      <h3>Cadastro com aprovação</h3>
-                      <p>
-                        Compartilhe o link do app. A pessoa se cadastra e você
-                        aprova o acesso aqui. O Administrador gerencia acessos;
-                        confirma recebimentos, cuida da agenda e tem acesso completo.
-                        O Agente de Pastoral acompanha o painel, os dizimistas,
-                        o financeiro e a comunicação. O Dizimista usa a visão de app
-                        e acompanha somente suas próprias contribuições.
-                      </p>
-                    </div>
-                  </div>
-                  {demo ? (
-                    <div className="empty">
-                      <Users />
-                      <h3>Uma comunidade com acesso protegido.</h3>
-                      <p>
-                        Os cadastros aparecerão aqui após ativar a autenticação
-                        online.
-                      </p>
-                    </div>
-                  ) : (
-                    members.map((m) => (
-                      <div className="member" key={m.id}>
-                        <span className="avatar">
-                          {m.name?.slice(0, 1) || "U"}
-                        </span>
-                        <div>
-                          <b>{m.name || "Novo membro"}</b>
-                          <p>{m.email}</p>
-                          <small>
-                            {m.approved
-                              ? "Acesso liberado"
-                              : "Aguardando aprovação"}
-                          </small>
-                        </div>
-                        {m.id === session.user.id ? (
-                          <span className="tag">Você · administrador</span>
-                        ) : (
-                          <div className="member-actions">
-                            <CustomSelect
-                              label="Perfil"
-                              value={roleLabel(m.role)}
-                              options={roleKeys.map(roleLabel)}
-                              onChange={(label) =>
-                                changeMember(m.id, {
-                                  role: roleKeys.find(
-                                    (key) => roles[key] === label,
-                                  ),
-                                  approved: m.approved,
-                                })
-                              }
-                            />
-                            <button
-                              className={m.approved ? "secondary" : "primary"}
-                              onClick={() =>
-                                changeMember(m.id, {
-                                  role: m.role,
-                                  approved: !m.approved,
-                                })
-                              }
-                            >
-                              {m.approved ? "Suspender" : "Aprovar"}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </>
+                <React.Suspense fallback={<p className="muted">Carregando usuários…</p>}>
+                  <StaffUsers db={db} demo={demo} session={session} notify={notify} />
+                </React.Suspense>
               )}
             </>
           )}
@@ -1372,7 +1186,7 @@ function App() {
       {profileOpen && session && !demo && effectiveRole === "dizimista" && (previewing ? profileOpen === "preview" : profileOpen !== "preview") && (
         <MeusDados db={db} notify={notify} first={profileOpen === "first"} preview={previewing} onLogout={() => db.auth.signOut()} onClose={() => setProfileOpen(null)} />
       )}
-      {(demo || (session && profile?.approved && matchingEntry)) && (
+      {(demo || (session && profile?.approved && !mustChangePassword)) && (
       <nav className="bottom-nav">
         <Nav />
         {["admin", "agente_pastoral"].includes(effectiveRole) && tab === "Agenda" && (
@@ -1468,102 +1282,25 @@ function App() {
                   <span className="modal-icon">
                     <Church />
                   </span>
-                  <h2>
-                    {modal.mode === "signup"
-                      ? "Faça parte da comunidade"
-                      : modal.mode === "reset"
-                        ? "Recupere seu acesso"
-                        : modal.mode === "code"
-                          ? "Entrar sem senha"
-                          : "Bem-vindo à nossa comunidade"}
-                  </h2>
+                  <h2>{modal.mode === "reset" ? "Recupere seu acesso" : "Área da equipe"}</h2>
                   <p className="muted">
                     {demo
                       ? "A autenticação ainda precisa ser ativada."
-                      : modal.mode === "code"
-                        ? modal.sent
-                          ? "Abra seu e-mail e toque no link “entrar”. Se o e-mail trouxer um código de números, digite abaixo."
-                          : "Sem senha: enviamos um acesso para o seu e-mail."
-                        : "Use sua conta para acessar o app da capela."}
+                      : modal.mode === "reset"
+                        ? "Usuário da equipe? Peça ao Administrador para voltar à senha padrão. Conta com e-mail recebe o link de recuperação."
+                        : "Entre com o usuário que o Administrador criou para você."}
                   </p>
-                  {modal.mode === "code" ? (
-                    <form onSubmit={auth}>
-                      {!modal.sent ? (
-                        <>
-                          <label>
-                            Seu e-mail
-                            <input
-                              name="email"
-                              type="email"
-                              required
-                              autoComplete="email"
-                              autoCapitalize="none"
-                              spellCheck={false}
-                              placeholder="seu@email.com"
-                            />
-                          </label>
-                          <label>
-                            Seu nome (se for o primeiro acesso)
-                            <input name="name" autoComplete="name" maxLength={100} />
-                          </label>
-                        </>
-                      ) : (
-                        <label>
-                          Código (se veio no e-mail)
-                          <input
-                            name="token"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            required
-                            maxLength={8}
-                            placeholder="000000"
-                            className="otp-input"
-                            autoFocus
-                          />
-                        </label>
-                      )}
-                      <button className="return-btn big" disabled={busy || demo}>
-                        {busy ? "Aguarde…" : modal.sent ? "Entrar com o código" : "Receber acesso no e-mail"}
-                      </button>
-                      {modal.sent && (
-                        <button
-                          type="button"
-                          className="text-button full"
-                          onClick={() => setModal({ ...modal, sent: false })}
-                        >
-                          Não chegou? Enviar de novo
-                        </button>
-                      )}
-                    </form>
-                  ) : (
                   <form onSubmit={auth}>
-                    {modal.mode === "signup" && (
-                      <label>
-                        Seu nome
-                        <input
-                          name="name"
-                          required
-                          autoComplete="name"
-                          maxLength={100}
-                        />
-                      </label>
-                    )}
                     <label>
-                      {modal.mode === "signup" ? "E-mail" : "E-mail ou usuário"}
+                      Usuário
                       <input
                         name="email"
-                        type={modal.mode === "signup" ? "email" : "text"}
+                        type="text"
                         required
-                        autoComplete={
-                          modal.mode === "signup" ? "email" : "username"
-                        }
+                        autoComplete="username"
                         autoCapitalize="none"
                         spellCheck={false}
-                        placeholder={
-                          modal.mode === "signup"
-                            ? "seu@email.com"
-                            : "E-mail ou douglas"
-                        }
+                        placeholder="nome.sobrenome"
                       />
                     </label>
                     {modal.mode !== "reset" && (
@@ -1573,72 +1310,22 @@ function App() {
                           name="password"
                           type="password"
                           required
-                          minLength={8}
-                          autoComplete={
-                            modal.mode === "signup"
-                              ? "new-password"
-                              : "current-password"
-                          }
+                          autoComplete="current-password"
                         />
                       </label>
                     )}
                     <button className="primary full" disabled={busy || demo}>
-                      {busy
-                        ? "Aguarde…"
-                        : modal.mode === "signup"
-                          ? "Criar cadastro"
-                          : modal.mode === "reset"
-                            ? "Enviar recuperação"
-                            : "Entrar"}
+                      {busy ? "Aguarde…" : modal.mode === "reset" ? "Enviar recuperação" : "Entrar"}
                     </button>
                   </form>
-                  )}
-                  {modal.mode === "login" && (
-                    <>
-                      <button
-                        className="return-btn big otp-cta"
-                        onClick={() => setModal({ kind: "auth", mode: "code" })}
-                      >
-                        Entrar sem senha (pelo e-mail)
-                      </button>
-                      <button
-                        className="text-button full"
-                        onClick={() => setModal({ ...modal, mode: "reset" })}
-                      >
-                        Esqueci minha senha
-                      </button>
-                      <div className="divider">ou continue com</div>
-                      <div className="oauth">
-                        <button
-                          className="secondary"
-                          onClick={() => oauth("google")}
-                        >
-                          Google
-                        </button>
-                        <button
-                          className="secondary"
-                          onClick={() => oauth("apple")}
-                        >
-                          Apple
-                        </button>
-                      </div>
-                    </>
-                  )}
                   <button
                     className="text-button full"
-                    onClick={() =>
-                      setModal({
-                        kind: "auth",
-                        mode: modal.mode === "signup" || modal.mode === "code" ? "login" : "signup",
-                      })
-                    }
+                    onClick={() => setModal({ kind: "auth", mode: modal.mode === "reset" ? "login" : "reset" })}
                   >
-                    {modal.mode === "signup" || modal.mode === "code"
-                      ? "Entrar com senha"
-                      : "Criar meu cadastro"}
+                    {modal.mode === "reset" ? "Voltar para entrar" : "Esqueci minha senha"}
                   </button>
                   <small className="muted">
-                    Dizimistas liberam o acesso na hora com o número do envelope e a data de nascimento.
+                    Primeira vez? Use a senha padrão que o Administrador passou: o portal pede uma senha nova.
                   </small>
                 </>
               )}

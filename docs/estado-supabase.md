@@ -1,5 +1,13 @@
 # Verificação do Supabase — 28/11/2026
 
+## Link único e usuários nome.sobrenome — 07/12/2026 (noite)
+
+- Pedido do Douglas: um único link (Portal do Dizimista), app só para o dizimista, equipe entra pela "Área da equipe" com `nome.sobrenome` + senha padrão e troca obrigatória; ADM gera senha provisória do dizimista e envia pelo WhatsApp. Fase 2 (perfis configuráveis com Sem acesso/Leitura/Escrita por menu + RLS) fica para depois.
+- **Migração 032 aplicada** (backup em `dados-privados/backups/antes-032-*.json`): `profiles.login`/`must_change_password` protegidas por gatilho; senha padrão em `capela_private.staff_settings` (só ADM grava; só service_role lê); `fiel_temp_pin` (ADM/Pastoral, 4 números, 7 dias, encerra sessões); `fiel_pin_login` devolve `trocar`/`expirada`; `fiel_temp_swap` (service_role).
+- Funções **equipe-usuarios** (nova; criar usuário e voltar à senha padrão, só ADM — Pastoral recebeu 403 no teste) e **fiel-acesso** (ação `trocar_pin`) publicadas.
+- Contas de teste migradas para `pastoral.teste@equipe.invalid` e `tesouraria.teste@equipe.invalid` (mesmas senhas); dono com login `douglas`. Fluxo completo da senha provisória testado no 9999 (gerou → `trocar` → nova senha → entrada ok → status `com_pin`).
+- 112 testes locais passaram; build aprovado.
+
 ## Correções e entradas separadas em 07/12/2026
 
 - Autorizado por Douglas: seguir com os ajustes da inspeção e avançar aos testes finais em links separados. Após a escolha inicial de simulação, ele informou que usará contas reais para cada perfil; prevalece essa decisão.
