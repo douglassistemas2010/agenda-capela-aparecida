@@ -815,6 +815,15 @@ function App() {
               }
             >
               <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
+              {/* Identificador discreto do perfil logado (08/12/2026, para testar): só onde o nome some (celular/app do fiel). */}
+              {session && effectiveRole && (
+                <span className="who-tag" aria-hidden="true">
+                  {({ admin: "Adm", agente_pastoral: "Pastoral", tesouraria: "Tesouraria", dizimista: "Dizimista" })[effectiveRole] || roleLabel(effectiveRole)}
+                  {effectiveRole === "dizimista"
+                    ? envelope ? " · nº " + envelope : ""
+                    : profile?.login ? " · " + profile.login : ""}
+                </span>
+              )}
               <span>
                 {demo ? owner.name : name}
                 <small>

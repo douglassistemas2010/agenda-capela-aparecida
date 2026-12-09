@@ -3603,3 +3603,20 @@ body:has(.modal-backdrop) .toast {
   .dh-facts { grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.875rem; }
   .tm-filters button { padding: 0 8px; font-size: 0.75rem; }
 }
+
+/* 08/12/2026 — identificador discreto do perfil logado (embaixo do avatar).
+   No computador da equipe o nome + cargo já aparecem, então fica escondido. */
+.app .profile { position: relative; }
+.who-tag { display: none; }
+@media (max-width: 700px) {
+  .app .profile .who-tag {
+    display: block; position: absolute; top: calc(100% + 3px); right: 0;
+    font-size: 0.5625rem; line-height: 1; font-weight: 600; letter-spacing: 0.2px;
+    color: var(--bt-muted, #6b7891); white-space: nowrap; pointer-events: none;
+  }
+}
+.app.dizimista-app .profile .who-tag {
+  display: block; position: absolute; top: calc(100% + 3px); right: 0;
+  font-size: 0.5625rem; line-height: 1; font-weight: 600; letter-spacing: 0.2px;
+  color: var(--bt-muted, #6b7891); white-space: nowrap; pointer-events: none;
+}
