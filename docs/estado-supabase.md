@@ -1,5 +1,11 @@
 # Verificação do Supabase — 28/11/2026
 
+## Varredura de integridade e segurança — 08/12/2026
+
+- **Migração 033 aplicada**: search_path vazio em cpf_valid, protect_staff_columns e fiel_access_temp_clear (verificador de segurança: 0 pendências desse tipo).
+- Integridade conferida: regra de mês de caixa (lançamento com data de mês fechado entra no próximo mês aberto) igual no banco (tithe_cash_month) e na tela (tithe-month.js); close_month com trava e conferência de total; lock_closed_contribution; fila offline idempotente (insertOnce). Dados: sem duplicados, órfãos ou pendentes antigos; nenhum mês fechado ainda.
+- Alertas restantes do verificador: funções SECURITY DEFINER executáveis por anon = gatilhos/checagens de permissão/capela_whatsapp (público por desenho); proteção de senha vazada desligada (Auth); desempenho (índices de FK, auth_rls_initplan) sem impacto no volume atual.
+
 ## Link único e usuários nome.sobrenome — 07/12/2026 (noite)
 
 - Pedido do Douglas: um único link (Portal do Dizimista), app só para o dizimista, equipe entra pela "Área da equipe" com `nome.sobrenome` + senha padrão e troca obrigatória; ADM gera senha provisória do dizimista e envia pelo WhatsApp. Fase 2 (perfis configuráveis com Sem acesso/Leitura/Escrita por menu + RLS) fica para depois.
