@@ -291,3 +291,7 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Exceções (feriados, festas) são editadas/canceladas pela Agenda no app.
 - **Atualizado 06/12/2026 (pedido do Douglas):** Missa no **1º e no 3º sábado** de cada mês. Os 49 sábados da 3ª semana (dia 15 a 21; 19/12/2026 a 21/12/2030) passaram de `Culto da Palavra` para `Missa` (title "Missa") por UPDATE em transação com claims do Administrador. Cópia antes em `dados-privados/backups/eventos-3o-sabado-antes-*.json`. Resultado: 97 Missas (48 no 1º + 49 no 3º sábado) e 115 Celebrações da Palavra (2º, 4º e 5º sábados). Nenhuma mudança de código: o app lê o tipo do banco.
 - **Missa com Batizado (06/12/2026):** sábados 03/04/2027 e 02/10/2027 (1º sábado, 19h30) continuam tipo `Missa`, com title "Missa com Batizado" (o app mostra o título abaixo do tipo). Não existe tipo "Batizado" no app. Cópia antes em `dados-privados/backups/eventos-batizado-antes-*.json`.
+
+## 08/12/2026 — mais dois dizimistas de teste
+
+- A pedido do Douglas: cadastros de simulação **9998** ("Dizimista Teste 2 (simulação)", nascimento 05/05/1985) e **9997** ("Dizimista Teste 3 (simulação)", nascimento 10/10/1990), com senha de 4 números criada pela própria `fiel-acesso` (verificar → criar_pin → entrar = ok). Senhas só na página privada "Meus projetos". Antes da produção: apagar os cadastros/contas 9999, 9998 e 9997.

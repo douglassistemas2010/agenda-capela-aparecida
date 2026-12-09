@@ -7,7 +7,7 @@ Desde 07/12/2026 (noite) há **um link só**: https://douglassistemas2010.github
 | Administrador | `douglas` | Painel, Financeiro, Caixa de ofertas, Dizimistas na web, Comunicação, Agenda e Pessoas e acessos |
 | Pastoral do Dízimo | `pastoral.teste` | Painel, Financeiro, Dizimistas na web, Comunicação e Agenda |
 | Tesouraria | `tesouraria.teste` | Caixa das ofertas e despesas, sem dízimos ou cadastro de dizimistas |
-| Dizimista | número 9999 | Início, Meu dízimo e Meu perfil, com os próprios dados |
+| Dizimista | números 9999, 9998 e 9997 | Início, Meu dízimo e Meu perfil, com os próprios dados |
 
 Para testar dois perfis ao mesmo tempo, use navegadores ou janelas anônimas diferentes (a sessão é uma por navegador).
 
