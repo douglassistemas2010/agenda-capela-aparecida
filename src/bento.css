@@ -3541,3 +3541,65 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .su-tags { grid-column: 2 / 3; justify-content: flex-start; }
   .su-more, .su-me { grid-column: 3; grid-row: 1; }
 }
+
+/* 08/12/2026 — aviso (toast) centralizado de verdade. A animação toast-in mexia em
+   "translate" e apagava o -50% que centraliza: o aviso nascia com a borda esquerda
+   no meio da tela (no celular saía da tela). Centralização numa regra só. */
+.toast, .app .toast, .dizimista-app .toast {
+  left: 50%;
+  right: auto;
+  transform: none;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  box-sizing: border-box;
+}
+.toast > span, .toast > p { min-width: 0; overflow-wrap: anywhere; }
+@keyframes toast-in {
+  from { opacity: 0; translate: -50% 16px; scale: 0.96; }
+  to { opacity: 1; translate: -50% 0; scale: 1; }
+}
+/* Com popup aberto (no celular ele é o painel de baixo), o aviso vai para o topo
+   para não cobrir o botão do popup. */
+body:has(.modal-backdrop) .toast {
+  top: calc(16px + env(safe-area-inset-top));
+  bottom: auto;
+}
+
+/* 08/12/2026 — alinhamentos pedidos pelo Douglas ("muitas coisas deslocadas"). */
+/* Painel: barras dos fins de semana do mesmo tamanho (coluna do valor fixa, à direita). */
+.dh-weeks > div { grid-template-columns: 48px minmax(0, 1fr) 96px; }
+.dh-weeks b { text-align: right; white-space: nowrap; }
+.dh-facts span { white-space: nowrap; }
+/* Cartões pequenos (Financeiro e Caixa): título ocupa sempre a mesma altura,
+   então os valores ficam na mesma linha nos três cartões. */
+@media (max-width: 700px) { .tm-kpis .tm-kpi { justify-content: flex-start; } }
+.tm-kpi b { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .tm-kpi small { align-items: flex-start; min-height: 2.5em; line-height: 1.25; }
+  .tm-kpi small svg { flex-shrink: 0; margin-top: 1px; }
+  .tm-kpi b { font-size: 0.9375rem; }
+
+  /* Financeiro: mês em cima, botões embaixo ocupando a largura (nada sai da tela). */
+  .tm > .tm-head { flex-wrap: wrap; gap: 10px; }
+  .tm > .tm-head .tm-actions { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .tm > .tm-head .tm-actions > button { justify-content: center; padding: 0 10px; font-size: 0.8125rem; white-space: nowrap; }
+  .tm > .tm-head .tm-actions > button:only-of-type { grid-column: span 2; }
+
+  /* Filtros numa linha só, rolando de lado se precisar (sem barra visível). */
+  .tm-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .tm-filters::-webkit-scrollbar { display: none; }
+  .tm-filters button { white-space: nowrap; flex: 1 0 auto; padding: 0 10px; }
+
+  /* Linha do dizimista: nº + nome inteiro em cima; valor, Pix e confirmar embaixo. */
+  .tm-row { grid-template-columns: 34px minmax(0, 1fr); row-gap: 8px; padding: 10px 4px; }
+  .tm-name { overflow-wrap: normal; word-break: normal; }
+  .tm-row .tm-right { grid-column: 1 / -1; max-width: none; flex-wrap: nowrap; justify-content: flex-end; }
+  .tm-row.done .tm-right { flex-wrap: wrap; }
+  .tm-pix { white-space: nowrap; }
+}
+@media (max-width: 700px) {
+  .dh-facts { grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.875rem; }
+  .tm-filters button { padding: 0 8px; font-size: 0.75rem; }
+}

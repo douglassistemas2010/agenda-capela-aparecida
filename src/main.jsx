@@ -68,15 +68,23 @@ if (!localPreview) {
   const cleaned = cleanEntryParams(window.location.href);
   if (cleaned) window.history.replaceState(null, "", cleaned);
 }
-// ?usuario=nome.sobrenome abre a "Área da equipe" com o usuário preenchido (só o usuário:
-// senha nunca vai no link; o iPhone/navegador oferece a senha salva). Sai do endereço na hora.
-const linkUser = (() => {
+// ?usuario=nome.sobrenome abre a "Área da equipe" com o usuário preenchido. Pedido do Douglas
+// (08/12/2026, fase de testes): #senha=... preenche também a senha. Fica no "#" (o navegador não
+// envia ao servidor) e os dois saem do endereço na hora, antes de qualquer outra coisa.
+const [linkUser, linkPass] = (() => {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has("usuario")) return null;
+  const hash = new URLSearchParams(url.hash.slice(1));
+  const p = hash.get("senha") || "";
+  if (hash.has("senha")) {
+    hash.delete("senha");
+    url.hash = hash.toString();
+  }
+  const has = url.searchParams.has("usuario");
   const u = String(url.searchParams.get("usuario") || "").trim().toLowerCase();
   url.searchParams.delete("usuario");
-  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-  return /^[a-z0-9._-]{2,60}$/.test(u) ? u : null;
+  if (has || p) window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  const ok = has && /^[a-z0-9._-]{2,60}$/.test(u);
+  return [ok ? u : null, ok && p.length <= 128 ? p : ""];
 })();
 const configured =
   !localPreview &&
@@ -398,7 +406,7 @@ function App() {
           setSession(data.session);
           // Link com ?usuario=: abre o login já preenchido, a menos que seja a mesma pessoa já conectada.
           if (linkUser && loginEmail(linkUser) !== String(data.session?.user?.email || "").toLowerCase())
-            setModal({ kind: "auth", mode: "login", user: linkUser });
+            setModal({ kind: "auth", mode: "login", user: linkUser, pass: linkPass });
         });
       // Renovação do token, foco da janela e a moldura "App" (outra cópia logada)
       // disparam eventos o tempo todo. Só limpa o perfil se a PESSOA mudar;
@@ -1338,11 +1346,12 @@ function App() {
                           type="password"
                           required
                           autoComplete="current-password"
-                          autoFocus={!!modal.user}
+                          defaultValue={modal.pass || ""}
+                          autoFocus={!!modal.user && !modal.pass}
                         />
                       </label>
                     )}
-                    <button className="primary full" disabled={busy || demo}>
+                    <button className="primary full" disabled={busy || demo} autoFocus={!!modal.pass}>
                       {busy ? "Aguarde…" : modal.mode === "reset" ? "Enviar recuperação" : "Entrar"}
                     </button>
                   </form>
