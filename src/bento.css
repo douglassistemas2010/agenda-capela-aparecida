@@ -729,6 +729,25 @@ button.bento-tile {
 .app .bottom-nav > .nav-fab:hover {
   background: #ffffff2b;
 }
+/* 08/12/2026 (Douglas: "estoura as margens"): com 5 ou mais botões (Adm tem 6, e a Agenda
+   ainda ganha "Reservar"), os botões não encolhiam e passavam da tela. Agora a barra ocupa a
+   largura do celular e os botões dividem o espaço por igual, só com ícone; o atual continua
+   na pílula dourada (o nome da tela já está no título). Com até 4 botões nada muda. */
+.app .bottom-nav:has(> button:nth-of-type(5)) {
+  width: calc(100% - 24px);
+  max-width: 480px;
+  gap: 2px;
+  padding: 7px 6px;
+}
+.app .bottom-nav:has(> button:nth-of-type(5)) > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+}
+.app .bottom-nav:has(> button:nth-of-type(5)) > button.active { padding: 0; }
+.app .bottom-nav:has(> button:nth-of-type(5)) > button > span { display: none; }
+.app .bottom-nav:has(> button:nth-of-type(5)) > .nav-fab { width: auto; margin-left: 0; }
 
 /* ---------- Ajustes de celular ---------- */
 @media (max-width: 700px) {

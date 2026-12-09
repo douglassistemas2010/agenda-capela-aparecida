@@ -700,6 +700,7 @@ function App() {
           key={t}
           className={tab === t ? "active" : ""}
           aria-current={tab === t ? "page" : undefined}
+          aria-label={tabLabels[t] || t}
           onClick={() => {
             setEntryFilter(null);
             setTab(t);
