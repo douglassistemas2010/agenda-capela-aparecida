@@ -53,7 +53,7 @@ import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "
 import { pushState, enablePush } from "./push";
 import { subscribeLive } from "./live";
 import { entryRole, cleanEntryParams } from "./profile-entry";
-import { linkUser, linkPass } from "./link-access";
+import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
@@ -384,12 +384,19 @@ function App() {
     if (db) {
       db.auth
         .getSession()
-        .then(({ data }) => {
+        .then(async ({ data }) => {
           if (!alive) return;
-          setSession(data.session);
-          // Link com ?usuario=: abre o login já preenchido, a menos que seja a mesma pessoa já conectada.
-          if (linkUser && loginEmail(linkUser) !== String(data.session?.user?.email || "").toLowerCase())
-            setModal({ kind: "auth", mode: "login", user: linkUser, pass: linkPass });
+          // Links de perfil (Meus projetos): se o navegador já está logado com OUTRA pessoa,
+          // sai dela primeiro (só neste navegador) para o link abrir o perfil pedido (08/12/2026).
+          const current = String(data.session?.user?.email || "").toLowerCase();
+          const otherStaff = !!linkUser && loginEmail(linkUser) !== current;
+          const fielLink = !!linkPin; // ?numero=...#senha=...: sempre entra de novo como esse dizimista
+          if (data.session && (otherStaff || fielLink)) {
+            await db.auth.signOut({ scope: "local" });
+            if (!alive) return;
+            setSession(null);
+          } else setSession(data.session);
+          if (otherStaff) setModal({ kind: "auth", mode: "login", user: linkUser, pass: linkPass });
         });
       // Renovação do token, foco da janela e a moldura "App" (outra cópia logada)
       // disparam eventos o tempo todo. Só limpa o perfil se a PESSOA mudar;
