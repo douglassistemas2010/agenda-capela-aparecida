@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { linkPin } from "./link-access";
 import { ArrowLeft, Church, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, MessageCircle, UserPlus } from "lucide-react";
 import { digits, helpMessage, HELP_REASONS, isoDate, maskPhone } from "./fiel-entrada";
 import { waLink } from "./whatsapp";
@@ -32,6 +33,10 @@ const readLinkNumber = () => {
     return null;
   }
 };
+
+// Link de teste ?numero=9999#senha=1234: já entra (lido em link-access.js, usado uma vez só).
+let pinUsed = false;
+const readLinkPinOnce = () => { if (pinUsed) return ""; pinUsed = true; return linkPin; };
 
 const MESSAGES = {
   nao_confere: "Número de dizimista ou data de nascimento não conferem. Confira e tente de novo.",
@@ -106,7 +111,7 @@ export default function FielEntrada({ db, onStaff }) {
   );
   const [temp, setTemp] = useState(""); // senha provisória digitada (troca obrigatória)
   const swap = !!temp;
-  const [pin, setPin] = useState("");
+  const [pin, setPin] = useState(readLinkPinOnce);
   const [pin1, setPin1] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);

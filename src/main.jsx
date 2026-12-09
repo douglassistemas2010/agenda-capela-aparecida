@@ -53,6 +53,7 @@ import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "
 import { pushState, enablePush } from "./push";
 import { subscribeLive } from "./live";
 import { entryRole, cleanEntryParams } from "./profile-entry";
+import { linkUser, linkPass } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
@@ -68,24 +69,6 @@ if (!localPreview) {
   const cleaned = cleanEntryParams(window.location.href);
   if (cleaned) window.history.replaceState(null, "", cleaned);
 }
-// ?usuario=nome.sobrenome abre a "Área da equipe" com o usuário preenchido. Pedido do Douglas
-// (08/12/2026, fase de testes): #senha=... preenche também a senha. Fica no "#" (o navegador não
-// envia ao servidor) e os dois saem do endereço na hora, antes de qualquer outra coisa.
-const [linkUser, linkPass] = (() => {
-  const url = new URL(window.location.href);
-  const hash = new URLSearchParams(url.hash.slice(1));
-  const p = hash.get("senha") || "";
-  if (hash.has("senha")) {
-    hash.delete("senha");
-    url.hash = hash.toString();
-  }
-  const has = url.searchParams.has("usuario");
-  const u = String(url.searchParams.get("usuario") || "").trim().toLowerCase();
-  url.searchParams.delete("usuario");
-  if (has || p) window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-  const ok = has && /^[a-z0-9._-]{2,60}$/.test(u);
-  return [ok ? u : null, ok && p.length <= 128 ? p : ""];
-})();
 const configured =
   !localPreview &&
   !!(
