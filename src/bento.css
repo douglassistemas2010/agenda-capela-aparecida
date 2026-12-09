@@ -3542,29 +3542,60 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .su-more, .su-me { grid-column: 3; grid-row: 1; }
 }
 
-/* 08/12/2026 — aviso (toast) centralizado de verdade. A animação toast-in mexia em
-   "translate" e apagava o -50% que centraliza: o aviso nascia com a borda esquerda
-   no meio da tela (no celular saía da tela). Centralização numa regra só. */
-.toast, .app .toast, .dizimista-app .toast {
-  left: 50%;
-  right: auto;
-  transform: none;
-  translate: -50% 0;
-  width: max-content;
-  max-width: min(440px, calc(100vw - 32px));
+/* 08/12/2026 — avisos no padrão SaaS (aprovado pelo Douglas; substitui a pílula azul .toast,
+   que não é mais usada). Cartão branco pequeno com ícone na cor do resultado. Celular: no topo,
+   largura da tela (não cobre os botões do painel de baixo). Computador: canto de cima à direita.
+   O tempo na tela vem de src/aviso.js (sucesso ~3,5 s; erro ~6 s). */
+.aviso {
+  position: fixed;
+  z-index: 300;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  margin: 0 auto;
+  max-width: 420px;
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--bt-ink, #152038);
+  box-shadow: 0 10px 30px #0f295829, 0 0 0 1px #0f29580f;
+  font: 500 0.875rem/1.4 Inter, system-ui, sans-serif;
+  animation: aviso-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
-.toast > span, .toast > p { min-width: 0; overflow-wrap: anywhere; }
-@keyframes toast-in {
-  from { opacity: 0; translate: -50% 16px; scale: 0.96; }
-  to { opacity: 1; translate: -50% 0; scale: 1; }
+.aviso p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.aviso .aviso-ic { flex: none; }
+.aviso.ok .aviso-ic { color: #067647; }
+.aviso.erro .aviso-ic { color: #b42318; }
+.aviso.atencao .aviso-ic { color: #b54708; }
+.aviso.info .aviso-ic { color: var(--bt-navy, #0f2958); }
+.aviso .aviso-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #8a93a6;
+  box-shadow: none;
+  cursor: pointer;
 }
-/* Com popup aberto (no celular ele é o painel de baixo), o aviso vai para o topo
-   para não cobrir o botão do popup. */
-body:has(.modal-backdrop) .toast {
-  top: calc(16px + env(safe-area-inset-top));
-  bottom: auto;
+.aviso .aviso-x:hover { background: var(--bt-bg, #f2f4f9); color: var(--bt-ink, #152038); }
+@media (min-width: 900px) {
+  .aviso { left: auto; right: 24px; top: 20px; width: 380px; margin: 0; }
 }
+@keyframes aviso-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .aviso { animation: none; } }
 
 /* 08/12/2026 — alinhamentos pedidos pelo Douglas ("muitas coisas deslocadas"). */
 /* Painel: barras dos fins de semana do mesmo tamanho (coluna do valor fixa, à direita). */

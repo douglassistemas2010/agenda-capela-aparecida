@@ -9,6 +9,7 @@ import { dashboard } from "./dashboard-data";
 import { shiftMonth, weekends } from "./tithe-month";
 import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
+import { saudacao } from "./aviso";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -91,7 +92,7 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
   const heading = (
     <section className="page-heading dh-head">
       <div>
-        <h1>Olá, {String(name || "").split(" ")[0]}<span className="greeting-dot">.</span></h1>
+        <h1>{saudacao(new Date().getHours())}, {String(name || "").split(" ")[0]}<span className="greeting-dot">.</span></h1>
         <p>{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
       </div>
       <button className="primary" onClick={() => onNavigate("Financeiro")}><HandCoins size={18} /> Lançar dízimos</button>

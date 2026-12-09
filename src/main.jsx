@@ -32,7 +32,12 @@ import {
   Megaphone,
   UserCog,
   PiggyBank,
+  CircleCheck,
+  CircleAlert,
+  TriangleAlert,
+  Info,
 } from "lucide-react";
+import { avisoTom, avisoTempo } from "./aviso";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
 import "./identity.css";
@@ -447,7 +452,7 @@ function App() {
   }, [profile?.role, profile?.approved, session?.user?.id]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 6000);
+    const t = setTimeout(() => setToast(""), avisoTempo(toast));
     return () => clearTimeout(t);
   }, [toast]);
   // Selo no menu: pedidos "Quero ser dizimista" esperando a equipe (Adm/Pastoral).
@@ -669,7 +674,8 @@ function App() {
           : "Usuário ou senha não conferem.",
       );
     setModal(null);
-    notify(modal.mode === "reset" ? "Confira seu e-mail para recuperar o acesso." : "Bem-vindo!");
+    // 08/12/2026 (Douglas): sem aviso "Bem-vindo!" ao entrar; quem cumprimenta é o Painel.
+    if (modal.mode === "reset") notify("Confira seu e-mail para recuperar o acesso.");
   }
   const Nav = ({ web = false }) => (
     <>
@@ -1661,14 +1667,19 @@ function App() {
           </div>
         )}
       <UiHost notify={notify} />
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-          <button aria-label="Fechar mensagem" onClick={() => setToast("")}>
-            <X size={17} />
-          </button>
-        </div>
-      )}
+      {toast && (() => {
+        const tom = avisoTom(toast);
+        const Icone = { ok: CircleCheck, erro: CircleAlert, atencao: TriangleAlert, info: Info }[tom];
+        return (
+          <div key={toast} className={"aviso " + tom} role={tom === "erro" ? "alert" : "status"}>
+            <Icone className="aviso-ic" size={20} aria-hidden="true" />
+            <p>{toast}</p>
+            <button type="button" className="aviso-x" aria-label="Fechar mensagem" onClick={() => setToast("")}>
+              <X size={16} />
+            </button>
+          </div>
+        );
+      })()}
     </div>
   );
 }
