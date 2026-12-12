@@ -53,6 +53,7 @@ const StaffUsers = React.lazy(() => import("./StaffUsers"));
 import DizimistaHome from "./DizimistaHome";
 const MeusDados = React.lazy(() => import("./MeusDados"));
 import StaffPassword from "./StaffPassword";
+import StaffEntrada from "./StaffEntrada";
 const FielEntrada = React.lazy(() => import("./FielEntrada"));
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
 import { pushState, enablePush } from "./push";
@@ -1267,7 +1268,19 @@ function App() {
           </section>
         </div>
       )}
-      {modal &&
+      {modal?.kind === "auth" && (
+        <StaffEntrada
+          mode={modal.mode}
+          setMode={(mode) => setModal({ kind: "auth", mode })}
+          user={modal.user}
+          pass={modal.pass}
+          busy={busy}
+          disabled={demo}
+          onSubmit={auth}
+          onBack={() => setModal(null)}
+        />
+      )}
+      {modal && modal.kind !== "auth" &&
         !(
           effectiveRole === "dizimista" &&
           ["event", "detail"].includes(modal.kind)
@@ -1290,71 +1303,6 @@ function App() {
               >
                 <X />
               </button>
-              {modal.kind === "auth" && (
-                <>
-                  <span className="modal-icon">
-                    <Church />
-                  </span>
-                  <h2>{modal.mode === "reset" ? "Recupere seu acesso" : "Área da equipe"}</h2>
-                  <p className="muted">
-                    {demo
-                      ? "A autenticação ainda precisa ser ativada."
-                      : modal.mode === "reset"
-                        ? "Usuário da equipe? Peça uma nova senha ao Administrador. Conta com e-mail recebe o link de recuperação."
-                        : "Entre com o usuário que o Administrador criou para você."}
-                  </p>
-                  <form onSubmit={auth}>
-                    <label>
-                      Usuário
-                      <input
-                        name="email"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        defaultValue={modal.user || ""}
-                        onPaste={(e) => {
-                          // "usuário senha" colado de uma vez (botão Copiar acesso): preenche os dois.
-                          const [u, p, ...rest] = e.clipboardData.getData("text").trim().split(/\s+/);
-                          const pass = e.currentTarget.form?.elements.password;
-                          if (!p || rest.length || !pass) return;
-                          e.preventDefault();
-                          e.currentTarget.value = u;
-                          pass.value = p;
-                          pass.focus();
-                        }}
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder="nome.sobrenome"
-                      />
-                    </label>
-                    {modal.mode !== "reset" && (
-                      <label>
-                        Senha
-                        <input
-                          name="password"
-                          type="password"
-                          required
-                          autoComplete="current-password"
-                          defaultValue={modal.pass || ""}
-                          autoFocus={!!modal.user && !modal.pass}
-                        />
-                      </label>
-                    )}
-                    <button className="primary full" disabled={busy || demo} autoFocus={!!modal.pass}>
-                      {busy ? "Aguarde…" : modal.mode === "reset" ? "Enviar recuperação" : "Entrar"}
-                    </button>
-                  </form>
-                  <button
-                    className="text-button full"
-                    onClick={() => setModal({ kind: "auth", mode: modal.mode === "reset" ? "login" : "reset" })}
-                  >
-                    {modal.mode === "reset" ? "Voltar para entrar" : "Esqueci minha senha"}
-                  </button>
-                  <small className="muted">
-                    Primeira vez? Use a senha que o Administrador passou: o portal pede para você criar a sua.
-                  </small>
-                </>
-              )}
               {modal.kind === "event" && (
                 <>
                   <p className="eyebrow">AGENDA DA COMUNIDADE</p>
@@ -1874,7 +1822,7 @@ function TimeField({ name, label, value, onChange }) {
 }
 // Faixa do ambiente de qualidade: avisa que é teste e troca o perfil fictício.
 function QualityBar({ role }) {
-  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral do Dízimo"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada"]];
+  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral do Dízimo"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada do dizimista"], ["equipe", "equipe", "Entrada da equipe"]];
   return (
     <div className="quality-bar" role="note">
       <b>QUALIDADE</b>
@@ -1888,16 +1836,20 @@ function QualityBar({ role }) {
   );
 }
 // Qualidade, ?visao=entrada: a tela de entrada do dizimista com senhas simuladas.
-function QualityEntry() {
+// ?visao=equipe: a entrada da equipe; "Entrar" só abre o exemplo da Pastoral do Dízimo.
+function QualityEntry({ staff }) {
+  const [mode, setMode] = useState("login");
   return (
     <div className="app dizimista-app quality-entry">
-      <QualityBar role="entrada" />
-      <FielEntrada db={qualityDb} onStaff={() => { window.location.href = "?visao=pastoral"; }} />
+      <QualityBar role={staff ? "equipe" : "entrada"} />
+      {staff
+        ? <StaffEntrada mode={mode} setMode={setMode} onSubmit={(e) => { e.preventDefault(); window.location.href = "?visao=pastoral"; }} onBack={() => { window.location.href = "?visao=entrada"; }} />
+        : <FielEntrada db={qualityDb} onStaff={() => { window.location.href = "?visao=equipe"; }} />}
     </div>
   );
 }
-const showEntry = quality && new URLSearchParams(window.location.search).get("visao") === "entrada";
-createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{showEntry ? <QualityEntry /> : <App />}</React.Suspense>);
+const entryView = quality && ["entrada", "equipe"].find((v) => v === new URLSearchParams(window.location.search).get("visao"));
+createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense>);
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

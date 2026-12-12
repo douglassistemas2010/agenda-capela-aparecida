@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { linkPin } from "./link-access";
-import { ArrowLeft, Church, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, MessageCircle, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, MessageCircle, UserPlus } from "lucide-react";
 import { digits, helpMessage, HELP_REASONS, isoDate, maskPhone } from "./fiel-entrada";
 import { waLink } from "./whatsapp";
+import ChapelScene from "./ChapelScene";
 import { requestMessage } from "./membership";
 
 // Entrada do dizimista (modelo de 12/12/2026, decisão do Douglas): número do carnê + senha de
@@ -208,8 +209,9 @@ export default function FielEntrada({ db, onStaff }) {
   if (screen === "inicio")
     return (
       <div className="fe fe-welcome">
+        <ChapelScene verse="Fazei tudo o que ele vos disser" source="Jo 2,5" />
+        <div className="fe-side">
         <div className="fe-hero">
-          <span className="fe-logo"><Church size={50} /></span>
           <p className="fe-kicker">CAPELA NOSSA SENHORA APARECIDA</p>
           <h1>Portal do Dizimista</h1>
           <p>Seu dízimo e a vida da nossa comunidade, na palma da mão.</p>
@@ -219,8 +221,9 @@ export default function FielEntrada({ db, onStaff }) {
           <button className="fe-soft" onClick={() => go("novo")}><UserPlus size={21} /> Quero ser dizimista</button>
           <p className="fe-hint">Entre com o <b>número do seu carnê</b> e a <b>senha</b> que a Pastoral do Dízimo entregou.</p>
         </div>
-        {helpLink()}
+        {helpLink(true)}
         <button type="button" className="fe-staff-link" onClick={onStaff}>Área da equipe</button>
+        </div>
       </div>
     );
 
@@ -264,8 +267,9 @@ export default function FielEntrada({ db, onStaff }) {
   if (screen === "pin")
     return (
       <div className="fe fe-dark">
+        <ChapelScene window={false} />
         <div className="fe-hello">
-          <span className="fe-avatar">{(who?.first_name || "?").slice(0, 1).toUpperCase()}</span>
+          <span className="fe-avatar">{who?.first_name ? who.first_name.slice(0, 1).toUpperCase() : <Heart size={32} />}</span>
           <h1>Olá{who?.first_name ? `, ${who.first_name}` : ""}</h1>
           {who?.number && <span className="fe-badge">Dizimista nº {who.number}</span>}
           <p><Lock size={16} /> Digite sua senha de 4 números</p>

@@ -321,3 +321,5 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Financeiro: na linha do valor, escolha Dinheiro | Pix em dois botões (Dinheiro já marcado). No banco segue `method` Dinheiro/Pix.
 - Textos: "Pastoral" virou "Pastoral do Dízimo" em todas as telas.
 - **Histórico só do começo do app para frente:** a secretaria não vai fornecer os lançamentos antigos (Douglas, 12/12/2026). Não haverá importação. Aviso fixo em "Meu histórico" (fiel) e no Histórico da ficha (equipe). Do relatório da matriz existe só a data da última devolução (`legacy_last_contribution`).
+- **Cabeçalho:** cartão único com nome, perfil e conexão (Online / Sem internet) em `main.jsx` (`.who`); no celular, primeiro nome + perfil e bolinha verde/vermelha; a janela "Minha conta" mostra tudo por escrito.
+- **Entrada com vitral** (`src/ChapelScene.jsx`, SVG próprio, sem imagem externa): Nossa Senhora Aparecida, luz e poeira animadas só por opacidade/posição; respeita "reduzir movimento". Equipe entra em tela inteira (`src/StaffEntrada.jsx`), não mais em janela. Na qualidade: `?visao=entrada` e `?visao=equipe`.

@@ -3726,3 +3726,73 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .su-cred { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 14px; margin: 14px 0; padding: 14px 16px; border-radius: 14px; background: #f3f5fa; text-align: left; }
 .su-cred span { color: #5f6a82; font-size: 13px; }
 .su-cred b { color: var(--bt-navy); font-size: 1.125rem; overflow-wrap: anywhere; }
+
+/* ---------- Entrada com vitral (12/12/2026): dizimista e equipe ---------- */
+@media (min-width: 521px) { .fe { box-shadow: 0 0 0 100vmax #0b1f45; } }
+.fe.fe-welcome { display: flex; flex-direction: column; gap: 0; max-width: none; padding: 0; background: radial-gradient(90% 60% at 50% 18%, #1d4c98 0%, #0f2958 48%, #081a3e 100%); color: #fff; box-shadow: none; overflow-x: hidden; }
+.fe-welcome { --cx: 50%; --cy: 20%; }
+.cs { display: grid; place-items: center; align-content: center; flex: 0 0 auto; padding: max(16px, env(safe-area-inset-top)) 0 0; }
+.cs-window { position: relative; z-index: 1; height: clamp(190px, 35dvh, 330px); aspect-ratio: 320 / 444; }
+.cs-window::before { content: ""; position: absolute; inset: -22% -42%; background: radial-gradient(closest-side, #ffe7a5a6, #7fb6ff3d 55%, transparent); }
+.cs-glass { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 14px 26px #00000066); }
+.cs-light { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.cs-light i { position: absolute; top: var(--cy, 0%); left: calc(var(--cx, 50%) - 280px); width: 560px; height: 100%; opacity: 0.5; filter: blur(12px); }
+.cs-light i::before { content: ""; position: absolute; inset: 0; clip-path: polygon(42% 0, 58% 0, 88% 100%, 22% 100%); background: linear-gradient(180deg, #ffe39a66, #ffe39a00 78%); }
+.cs-light i:nth-child(2)::before { clip-path: polygon(38% 0, 46% 0, 34% 100%, 0 100%); background: linear-gradient(180deg, #6db7ff59, #6db7ff00 75%); }
+.cs-light i:nth-child(3)::before { clip-path: polygon(54% 0, 62% 0, 100% 100%, 70% 100%); background: linear-gradient(180deg, #d978b047, #d978b000 72%); }
+.cs-motes { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.cs-motes i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffe7a5; box-shadow: 0 0 8px 2px #ffe7a580; opacity: 0.5; }
+.cs-verse { display: none; }
+.cs.soft { position: absolute; inset: 0; padding: 0; overflow: hidden; }
+.cs.soft .cs-light { inset: -5% 0 0; }
+.fe-dark > :not(.cs) { position: relative; z-index: 1; }
+.fe.fe-dark { background: radial-gradient(100% 60% at 50% 0%, #1d4c98 0%, #0f2958 55%, #0b1f45 100%); }
+.fe-dark .fe-avatar { box-shadow: 0 0 0 6px #ffe39a2e, 0 0 44px #ffe39a73; }
+.fe-side { position: relative; z-index: 2; display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 480px; margin: 0 auto; box-sizing: border-box; }
+.fe-welcome .fe-hero { flex: 0 0 auto; padding: 12px 24px 18px; }
+.fe-welcome .fe-hero .fe-kicker { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.1em; max-width: none; }
+.fe-welcome .fe-hero h1 { font-size: 2rem; text-wrap: balance; }
+.fe-welcome .fe-hero p:last-child { margin-top: 6px; color: #ffffffd9; font-size: 1rem; }
+.fe-welcome .fe-card { margin: 0 16px 14px; padding: 20px 18px 16px; color: var(--bt-navy); box-shadow: 0 22px 50px #00000059; }
+.fe-welcome .fe-staff-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #ffffffcc; font-size: 0.875rem; }
+.fe-primary.fe-navy { min-height: 58px; background: var(--bt-navy); box-shadow: 0 10px 22px #0f295847; font-size: 1.125rem; }
+.fe-staff .fe-hint { font-size: 0.875rem; }
+.fe-field > label { font-size: inherit; font-weight: inherit; color: inherit; }
+.fe-pass { position: relative; display: block; }
+.fe-pass input { width: 100%; box-sizing: border-box; padding-right: 54px; }
+.fe-pass button { position: absolute; right: 4px; top: 50%; display: grid; place-items: center; width: 46px; height: 46px; transform: translateY(-50%); border: 0; border-radius: 12px; background: none; color: #5f6a82; cursor: pointer; }
+.fe-welcome :focus-visible { outline: 3px solid #f3dc9d; outline-offset: 2px; }
+.fe-welcome .fe-card :focus-visible { outline-color: var(--bt-royal); }
+@media (min-width: 900px) {
+  .fe.fe-welcome { display: grid; grid-template-columns: 1.15fr 1fr; align-items: stretch; background: radial-gradient(60% 80% at 29% 40%, #2459a8 0%, #0f2958 55%, #081a3e 100%); }
+  .cs { padding: 24px 0; }
+  .cs.soft { padding: 0; }
+  .cs-window { height: min(72dvh, 640px); }
+  .fe-welcome { --cx: 26.7%; --cy: 40%; }
+  .fe-welcome .fe-hero .fe-kicker { max-width: none; white-space: nowrap; }
+  .cs-verse { position: relative; z-index: 1; display: block; margin: 26px 0 0; padding: 0 24px; color: #fff; font-size: 1.1875rem; font-style: italic; text-align: center; }
+  .cs-verse small { margin-left: 6px; color: var(--bt-gold); font-size: 0.875rem; font-style: normal; font-weight: 700; }
+  .fe-side { justify-content: center; max-width: 500px; padding: 24px; }
+  .fe-welcome .fe-hero { padding: 0 8px 24px; }
+  .fe-welcome .fe-hero h1 { font-size: 2.5rem; }
+  .fe-welcome .fe-card { margin: 0 0 16px; padding: 28px; border-radius: 28px; }
+}
+@media (max-height: 700px) and (max-width: 899px) { .cs-window { height: 170px; } }
+@media (max-width: 899px) { .fe-staff .cs-window { height: clamp(150px, 25dvh, 240px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-window::before { animation: cs-breathe 7s ease-in-out infinite; }
+  .cs-light i { animation: cs-ray 9s ease-in-out infinite; }
+  .cs-light i:nth-child(2) { animation-duration: 12s; animation-delay: -4s; }
+  .cs-light i:nth-child(3) { animation-duration: 14s; animation-delay: -8s; }
+  .cs-motes i { animation: cs-mote 12s ease-in-out infinite; }
+  .cs-halo { animation: cs-halo 5s ease-in-out infinite; }
+  .cs-sweep { animation: cs-sweep 11s 1.2s ease-in-out infinite; }
+  .fe-welcome > .cs { animation: none; }
+  .cs-window { animation: cs-dawn 1.6s ease-out both; }
+}
+@keyframes cs-dawn { from { opacity: 0; filter: brightness(0.25); } to { opacity: 1; filter: brightness(1); } }
+@keyframes cs-breathe { 50% { opacity: 0.55; } }
+@keyframes cs-ray { 50% { opacity: 0.95; } }
+@keyframes cs-halo { 50% { opacity: 0.82; } }
+@keyframes cs-mote { 0% { opacity: 0; transform: translate(0, 30px); } 40% { opacity: 0.75; } 100% { opacity: 0; transform: translate(14px, -70px); } }
+@keyframes cs-sweep { 0%, 35% { transform: translateX(0) skewX(-12deg); } 75%, 100% { transform: translateX(560px) skewX(-12deg); } }
