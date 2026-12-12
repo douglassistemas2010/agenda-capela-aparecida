@@ -194,7 +194,7 @@ export default function FielEntrada({ db, onStaff }) {
       city: req.city.trim() || null, birthday, notes: req.notes.trim() || null,
     } });
     setBusy(false);
-    if (error || data?.status !== "ok") return fail(data?.status === "limite" ? "Já recebemos um pedido recente. Aguarde ou fale com a Pastoral." : MESSAGES.erro);
+    if (error || data?.status !== "ok") return fail(data?.status === "limite" ? "Já recebemos um pedido recente. Aguarde ou fale com a Pastoral do Dízimo." : MESSAGES.erro);
     go("pedido_ok");
   }
 
@@ -240,7 +240,7 @@ export default function FielEntrada({ db, onStaff }) {
             <input className="fe-big" inputMode="numeric" autoComplete="off" value={envelope}
               onChange={(e) => setEnvelope(digits(e.target.value, 12))} placeholder="Ex.: 1234" />
           </label>
-          <p className="fe-tip"><Mail size={20} /> Está escrito a caneta no seu carnê e no cartão que a Pastoral entregou.</p>
+          <p className="fe-tip"><Mail size={20} /> Está escrito a caneta no seu carnê e no cartão que a Pastoral do Dízimo entregou.</p>
         </div>
         {alert}
         <button className="fe-primary">Continuar</button>
@@ -269,7 +269,7 @@ export default function FielEntrada({ db, onStaff }) {
           <h1>Olá{who?.first_name ? `, ${who.first_name}` : ""}</h1>
           {who?.number && <span className="fe-badge">Dizimista nº {who.number}</span>}
           <p><Lock size={16} /> Digite sua senha de 4 números</p>
-          {!sameAsLast && <p className="fe-first">Primeira vez? Use a senha que a Pastoral entregou.</p>}
+          {!sameAsLast && <p className="fe-first">Primeira vez? Use a senha que a Pastoral do Dízimo entregou.</p>}
         </div>
         <PinPad value={pin} onChange={setPin} dark error={shake} />
         {alert}
@@ -293,7 +293,7 @@ export default function FielEntrada({ db, onStaff }) {
         <h1>Esqueceu a senha?</h1>
         <p className="fe-sub">A Pastoral do Dízimo manda uma senha nova para você:</p>
         <ol className="fe-howto">
-          <li><b>1</b><span>Fale com a Pastoral e informe seu <b>número de dizimista</b>.</span></li>
+          <li><b>1</b><span>Fale com a Pastoral do Dízimo e informe seu <b>número de dizimista</b>.</span></li>
           <li><b>2</b><span>Ela entrega uma <b>senha nova</b>, pelo WhatsApp ou em mãos.</span></li>
           <li><b>3</b><span>Entre com o seu número e essa senha: o app pede para você criar a sua.</span></li>
         </ol>
@@ -312,7 +312,7 @@ export default function FielEntrada({ db, onStaff }) {
         {back(from)}
         <span className="fe-key wa"><MessageCircle size={30} /></span>
         <h1>Fale com a Pastoral do Dízimo</h1>
-        <p className="fe-sub">Toque no motivo. Abre o WhatsApp da capela com a mensagem pronta, é só enviar. Uma pessoa da Pastoral responde, informa o seu número de dizimista e ajuda no cadastro do app.</p>
+        <p className="fe-sub">Toque no motivo. Abre o WhatsApp da capela com a mensagem pronta, é só enviar. Uma pessoa da Pastoral do Dízimo responde, informa o seu número de dizimista e ajuda no cadastro do app.</p>
         <div className="fe-reasons">
           {HELP_REASONS.map((r) => (
             <button key={r} type="button" onClick={() => help(r)}>{r}<ChevronRight size={20} /></button>
@@ -326,7 +326,7 @@ export default function FielEntrada({ db, onStaff }) {
       <form className="fe" onSubmit={sendRequest}>
         {back("inicio")}
         <h1>Que bom ter você conosco!</h1>
-        <p className="fe-sub">Deixe seus dados. Ao enviar, abre o WhatsApp da capela com tudo escrito: é só tocar em enviar. A Pastoral confere, informa o seu número e entrega a sua senha.</p>
+        <p className="fe-sub">Deixe seus dados. Ao enviar, abre o WhatsApp da capela com tudo escrito: é só tocar em enviar. A Pastoral do Dízimo confere, informa o seu número e entrega a sua senha.</p>
         <div className="fe-card">
           <label className="fe-field">Nome completo
             <input value={req.name} autoComplete="name" maxLength={120} onChange={(e) => setReq({ ...req, name: e.target.value })} />

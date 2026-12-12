@@ -94,6 +94,42 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal((await as("tesouraria", () => db.query("select * from contributions where kind='Oferta'"))).rows.length, 1);
       await assert.rejects(as("tesouraria", () => db.exec("insert into contributions(kind,amount,paid_on,competence) values('Dízimo',1,current_date,to_char(current_date,'YYYY-MM'))")), /row-level/);
     });
+    await t.test("036: Pastoral só vê, lança e exclui dízimo; ofertas ficam com Tesouraria e ADM", async () => {
+      const put = (who, kind, extra = "null,null") => as(who, () => db.query(`insert into contributions(kind,amount,paid_on,competence,method,status,parishioner_id,proof_path) values('${kind}',15,current_date,to_char(current_date,'YYYY-MM'),'Pix','Confirmado',${extra}) returning id`));
+      const count = async (who, where) => (await as(who, () => db.query("select * from contributions where " + where))).rows.length;
+      const mine = (await put("pastoral", "Dízimo", `'${person}',null`)).rows[0].id;
+      for (const kind of ["Oferta", "Contribuição"]) {
+        await assert.rejects(put("pastoral", kind), /row-level/);
+        await assert.rejects(put("pastoral", kind, `'${person}',null`), /row-level/);
+        await put("admin", kind, `'${person}',null`);
+      }
+      // Oferta antiga lançada pela própria Pastoral, com comprovante, antes desta regra.
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [ids.pastoral]);
+      const path = ids.pastoral + "/antiga.pdf";
+      await db.query("insert into storage.buckets(id,name) values('receipts','receipts') on conflict do nothing");
+      await db.query("insert into storage.objects(bucket_id,name) values('receipts',$1),('receipts',$2),('receipts',$3)", [path, ids.fiel + "/oferta.pdf", ids.fiel + "/dizimo.pdf"]);
+      await db.query("insert into contributions(kind,amount,paid_on,competence,method,status,parishioner_id,proof_path,user_id) values('Oferta',77,current_date,to_char(current_date,'YYYY-MM'),'Pix','Confirmado',$1,$2,$3)", [person, path, ids.pastoral]);
+      for (const [kind, file] of [["Oferta", "oferta"], ["Dízimo", "dizimo"]])
+        await as("fiel", () => db.query("insert into contributions(kind,amount,paid_on,competence,method,status,proof_path) values($1,5,current_date,to_char(current_date,'YYYY-MM'),'Pix','Pendente',$2)", [kind, ids.fiel + "/" + file + ".pdf"]));
+      assert.equal(await count("pastoral", "kind<>'Dízimo'"), 0);
+      assert.ok(await count("pastoral", "kind='Dízimo'") >= 2);
+      assert.ok(await count("admin", "kind<>'Dízimo'") >= 4);
+      assert.ok(await count("tesouraria", "kind<>'Dízimo'") >= 4);
+      assert.equal(await count("tesouraria", "kind='Dízimo'"), 0);
+      assert.ok(await count("fiel", "kind='Oferta'") >= 2, "o fiel continua vendo as próprias ofertas");
+      const files = (await as("pastoral", () => db.query("select name from storage.objects where bucket_id='receipts'"))).rows.map((r) => r.name);
+      assert.ok(files.includes(ids.fiel + "/dizimo.pdf") && !files.includes(ids.fiel + "/oferta.pdf"));
+      assert.equal((await as("pastoral", () => db.query("delete from storage.objects where name=$1 returning id", [path]))).rows.length, 0, "comprovante em uso não some");
+      const log = (await as("pastoral", () => db.query("select summary from audit_log where entity='contribuicao'"))).rows;
+      assert.ok(log.length && log.every((r) => r.summary.startsWith("Dízimo ")));
+      assert.ok((await as("admin", () => db.query("select 1 from audit_log where summary like 'Oferta %'"))).rows.length);
+      assert.ok((await as("pastoral", () => db.query("select 1 from audit_log where entity<>'contribuicao'"))).rows.length, "demais alterações continuam visíveis");
+      const allow = async (who, c) => (await as(who, () => db.query("select notification_allowed($1) b", [c]))).rows[0].b;
+      assert.equal(await allow("pastoral", "lembrete_oferta"), false);
+      for (const c of ["aniversario", "lembrete_dizimo", "comunicado", "celebracao"]) assert.equal(await allow("pastoral", c), true);
+      assert.equal(await allow("admin", "lembrete_oferta"), true);
+      assert.equal((await as("pastoral", () => db.query("delete from contributions where id=$1 returning id", [mine]))).rows.length, 1);
+    });
     await t.test("Pedidos: API direta fechada e limite público efetivo", async () => {
       await assert.rejects(as("fiel", () => db.exec("insert into membership_requests(name,phone) values('Pessoa Teste','44999999999')"), "anon"), /permission denied/);
       for (const expected of [true, true, false]) {

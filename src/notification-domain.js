@@ -30,7 +30,7 @@ export const notificationCategories = {
   },
   lembrete_oferta: {
     label: "Lembrete de oferta",
-    roles: ["admin", "agente_pastoral"],
+    roles: ["admin"],
     title: "Juntos cuidamos da comunidade",
     body: "Cada oferta é um gesto de amor pela nossa comunidade. Conheça no app as formas de contribuir.",
   },

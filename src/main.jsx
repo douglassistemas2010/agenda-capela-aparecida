@@ -836,7 +836,7 @@ function App() {
               {/* Identificador discreto do perfil logado (08/12/2026, para testar): só onde o nome some (celular/app do fiel). */}
               {session && effectiveRole && (
                 <span className="who-tag" aria-hidden="true">
-                  {({ admin: "Adm", agente_pastoral: "Pastoral", tesouraria: "Tesouraria", dizimista: "Dizimista" })[effectiveRole] || roleLabel(effectiveRole)}
+                  {({ admin: "Adm", agente_pastoral: "Pastoral do Dízimo", tesouraria: "Tesouraria", dizimista: "Dizimista" })[effectiveRole] || roleLabel(effectiveRole)}
                   {effectiveRole === "dizimista"
                     ? envelope ? " · nº " + envelope : ""
                     : profile?.login ? " · " + profile.login : ""}
@@ -1879,7 +1879,7 @@ function TimeField({ name, label, value, onChange }) {
 }
 // Faixa do ambiente de qualidade: avisa que é teste e troca o perfil fictício.
 function QualityBar({ role }) {
-  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada"]];
+  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral do Dízimo"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada"]];
   return (
     <div className="quality-bar" role="note">
       <b>QUALIDADE</b>

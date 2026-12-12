@@ -312,3 +312,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 ## 08/12/2026 — mais dois dizimistas de teste
 
 - A pedido do Douglas: cadastros de simulação **9998** ("Dizimista Teste 2 (simulação)", nascimento 05/05/1985) e **9997** ("Dizimista Teste 3 (simulação)", nascimento 10/10/1990), com senha de 4 números criada pela própria `fiel-acesso` (verificar → criar_pin → entrar = ok). Senhas só na página privada "Meus projetos". Antes da produção: apagar os cadastros/contas 9999, 9998 e 9997.
+
+## 12/12/2026 — Pastoral do Dízimo sem ofertas (migração 036, AINDA NÃO aplicada em produção)
+
+- Pedido do Douglas: "pastoral dízimo nunca vê ofertas, ele só controla dízimos". Oferta e contribuição = só Tesouraria e Administrador; o fiel continua vendo as próprias.
+- **036** (`036_ofertas_fora_da_pastoral.sql`): leitura, lançamento, exclusão, comprovantes e histórico da Pastoral restritos a Dízimo; aviso "Lembrete de oferta" só do Administrador; `receipt_in_use` mantém a trava de não apagar comprovante em uso. Nenhum lançamento é alterado ou apagado.
+- Telas: regra única em `src/roles.js` (`canOfferings`, `visiblePayments`, `visibleAudit`) aplicada em Painel, Financeiro, lançamento rápido, ficha, Relatórios e Notificações. "Coleta sem nome" no Financeiro ficou só para o Administrador; a Tesouraria lança a coleta no Caixa.
+- Financeiro: na linha do valor, escolha Dinheiro | Pix em dois botões (Dinheiro já marcado). No banco segue `method` Dinheiro/Pix.
+- Textos: "Pastoral" virou "Pastoral do Dízimo" em todas as telas.

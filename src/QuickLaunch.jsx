@@ -57,6 +57,7 @@ async function uploadProof(db, session, file) {
 }
 
 export default function QuickLaunch({
+  offers, // ofertas e contribuições: só Administrador (a Pastoral do Dízimo lança só dízimo)
   person,
   payments,
   db,
@@ -160,7 +161,7 @@ export default function QuickLaunch({
           </div>
         </div>
 
-        <div className="give-kinds compact" role="radiogroup" aria-label="Tipo">
+        {offers && <div className="give-kinds compact" role="radiogroup" aria-label="Tipo">
           {KINDS.map((k) => (
             <button
               key={k}
@@ -172,7 +173,7 @@ export default function QuickLaunch({
               {k}
             </button>
           ))}
-        </div>
+        </div>}
 
         {kind === "Dízimo" && (
           <>

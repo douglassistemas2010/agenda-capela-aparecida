@@ -5,11 +5,11 @@ Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + 
 | Perfil | Gestão permitida | Restrições |
 |---|---|---|
 | Administrador | Todos os módulos e definição de acessos | Não promove a própria conta; conta vinculada como fiel precisa ser desvinculada antes de virar equipe |
-| Pastoral do Dízimo | Painel, Financeiro, cadastro/importação de dizimistas na web, Comunicação e Agenda | Sem Usuários e despesas do caixa de ofertas; só exclui seus lançamentos de dízimo permitidos |
+| Pastoral do Dízimo | Painel, Financeiro, cadastro/importação de dizimistas na web, Comunicação e Agenda | **Só dízimo:** não vê, não lança e não recebe nada de ofertas e contribuições (nem caixa, relatórios, comprovantes ou histórico delas). Sem Usuários; só exclui seus lançamentos de dízimo permitidos |
 | Tesouraria de ofertas | Caixa de ofertas e contribuições, despesas, relatórios do caixa | Sem dízimos e cadastro; exclui somente despesas/coletas próprias permitidas |
 | Dizimista | Início, Meu dízimo, histórico e perfil próprios | Sem gestão ou dados de terceiros |
 
-Tudo que a equipe lança como dinheiro ou Pix conferido entra Confirmado. A Pastoral fecha e reabre mês; o ADM tem as mesmas ações. Dízimo segue recebimento/fechamento e divisão matriz/capela; ofertas e contribuições ficam integralmente na capela.
+Tudo que a equipe lança como dinheiro ou Pix conferido entra Confirmado. A Pastoral fecha e reabre mês; o ADM tem as mesmas ações. Dízimo segue recebimento/fechamento e divisão matriz/capela; ofertas e contribuições ficam integralmente na capela e aparecem só para Tesouraria e Administrador (`canOfferings` em `src/roles.js` + migração 036).
 
 O cadastro só se vincula a uma conta Dizimista aprovada, com unicidade no banco. **Quem dá acesso a quem:** o Administrador dá acesso à equipe (Pastoral e demais perfis); a Pastoral, ou o Administrador, dá acesso ao dizimista.
 

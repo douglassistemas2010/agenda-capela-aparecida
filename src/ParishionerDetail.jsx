@@ -8,6 +8,7 @@ import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { methodLabel } from "./payment-source";
 import { accessMessage, printCards } from "./access-card";
+import { canOfferings, visibleAudit } from "./roles";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
@@ -35,9 +36,10 @@ async function squarePhoto(file) {
 }
 
 export default function ParishionerDetail({
-  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink,
+  role, person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink,
 }) {
   const today = dateKey(new Date());
+  const offers = canOfferings(role); // ofertas e contribuições: a Pastoral do Dízimo não vê
   // Novo cadastro vindo de um pedido "Quero ser dizimista": já vem preenchido.
   const [f, setF] = useState(() => initial(person, draft));
   const [saved, setSaved] = useState(() => initial(person));
@@ -71,8 +73,8 @@ export default function ParishionerDetail({
   useEffect(() => {
     if (!db || !person) return;
     db.from("audit_log").select("*").eq("person_id", person.id).order("at", { ascending: false }).limit(20)
-      .then(({ data, error }) => !error && setAudit(data || []));
-  }, [db, person?.id, payments.length]);
+      .then(({ data, error }) => !error && setAudit(visibleAudit(role, data || [])));
+  }, [db, role, person?.id, payments.length]);
   const l = useMemo(() => (person ? life(person, payments, today) : null), [person, payments, today]);
   const cel = mobile({ phone: f.phone, secondary_phone: f.secondary_phone });
   const hint = person && phoneHint(person);
@@ -189,10 +191,10 @@ export default function ParishionerDetail({
 
       {l && (
         <section className="white-card pf-life" aria-label="Vida de dizimista">
-          <div className="pf-kpis">
+          <div className={"pf-kpis" + (offers ? "" : " two")}>
             <div><small>Dízimo · 12 meses</small><b>{money(l.tithe)}</b><span>{l.givenMonths ? `média ${money(l.average)} por mês devolvido` : "nenhum mês devolvido"}</span></div>
-            <div><small>Ofertas · 12 meses</small><b>{money(l.offer)}</b></div>
-            <div><small>Contribuições · 12 meses</small><b>{money(l.contrib)}</b></div>
+            {offers && <div><small>Ofertas · 12 meses</small><b>{money(l.offer)}</b></div>}
+            {offers && <div><small>Contribuições · 12 meses</small><b>{money(l.contrib)}</b></div>}
             <div><small>Total na caminhada</small><b>{money(l.total)}</b><span>{l.since ? "desde " + br(l.since) : "ainda sem lançamentos aqui"}</span></div>
           </div>
           <div className="pf-months" role="img" aria-label={`Devolveu o dízimo em ${l.givenMonths} dos últimos 12 meses`}>

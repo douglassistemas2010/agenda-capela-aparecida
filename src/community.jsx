@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import ResponsiveForm from "./ResponsiveForm";
 // Telas da equipe carregadas sob demanda (o app do fiel fica mais leve).
 const Notifications = React.lazy(() => import("./Notifications"));
@@ -54,7 +54,7 @@ import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
 import { waNumber, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
-import { canOrganize, canManageContributions, canConfirm } from "./roles";
+import { canOrganize, canManageContributions, canConfirm, canOfferings, visiblePayments } from "./roles";
 import { canNotify } from "./notification-domain";
 // Tipos de pagamento por Pix (banco: contributions_kind_check, migração 010).
 export const KINDS = ["Dízimo", "Oferta", "Contribuição"];
@@ -83,7 +83,7 @@ export default function Community({
 }) {
   const [section, setSection] = useState(initialSection),
     [people, setPeople] = useState([]),
-    [payments, setPayments] = useState([]),
+    [allPayments, setPayments] = useState([]),
     [notices, setNotices] = useState([]),
     [settings, setSettings] = useState(null),
     [closings, setClosings] = useState([]),
@@ -135,6 +135,9 @@ export default function Community({
     setNotificationIntent(intent);
     setSection("Notificações");
   }
+  // Pastoral do Dízimo: ofertas e contribuições não aparecem em nenhuma tela dela.
+  const offers = canOfferings(profile?.role);
+  const payments = useMemo(() => visiblePayments(profile?.role, allPayments), [profile?.role, allPayments]);
   const finance = canManageContributions(profile?.role),
     staff = canOrganize(profile?.role),
     confirmPayments = canConfirm(profile?.role),
@@ -515,7 +518,7 @@ export default function Community({
           </h1>
           <p>
             {area === "Financeiro"
-              ? "Contribuições, comprovantes e conferência."
+              ? offers ? "Contribuições, comprovantes e conferência." : "Dízimos, comprovantes e conferência."
               : area === "Comunicação"
                 ? "Mural da página inicial do fiel e notificações no celular."
                 : profile?.role === "dizimista"
@@ -713,7 +716,7 @@ export default function Community({
                   window.open(
                     "https://wa.me/?text=" +
                       encodeURIComponent(
-                        "Paz e bem! A Capela Nossa Senhora Aparecida agradece seu carinho e sua contribuição. Se desejar, procure a Pastoral do Dízimo para informações sobre dízimos e ofertas. Que Deus abençoe sua família!",
+                        "Paz e bem! A Capela Nossa Senhora Aparecida agradece seu carinho e sua contribuição. Se desejar, procure a Pastoral do Dízimo para informações sobre o dízimo. Que Deus abençoe sua família!",
                       ),
                     "_blank",
                     "noopener,noreferrer",
@@ -823,6 +826,7 @@ export default function Community({
       {quickPerson && finance && (
         <QuickLaunch
           key={quickPerson.id}
+          offers={offers}
           person={quickPerson}
           payments={payments}
           db={db}
@@ -844,6 +848,7 @@ export default function Community({
       {section === "Dizimistas" && finance && (detailPerson || detailId === "novo") && (
         <ParishionerDetail
           key={detailId}
+          role={profile?.role}
           person={detailPerson}
           payments={payments}
           photos={photos}
@@ -930,7 +935,7 @@ export default function Community({
           <button className="text-button" onClick={() => setSection("Dízimos")}>
             <ArrowLeft size={18} /> Voltar ao financeiro
           </button>
-          <Reports db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
+          <Reports role={profile?.role} db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
         </>
       )}
       {section === "Dízimos" && finance && (
@@ -945,6 +950,7 @@ export default function Community({
           initialMonth={entry}
           percent={Number(settings?.parish_percent ?? 60)}
           admin={admin}
+          offers={offers}
           canConfirm={confirmPayments}
           guard={guard}
           notify={notify}

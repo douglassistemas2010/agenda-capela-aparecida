@@ -2151,7 +2151,7 @@ html.large-text.xlarge-text { font-size: 125%; }
 .cm-row .ok { color: #16a34a; }
 
 /* Relatórios */
-.reports { display: grid; gap: 16px; }
+.reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .rep-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .rep-total td { border-top: 2px solid var(--bt-navy); font-weight: 700; }
 .rep-h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 8px; }
@@ -2312,6 +2312,7 @@ html.large-text.xlarge-text { font-size: 125%; }
 .pf-pick button.selected { outline: 2px solid var(--bt-royal); }
 .pf .pf-pick label { display: inline-flex; align-items: center; cursor: pointer; }
 .pf-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pf-kpis.two { grid-template-columns: 1fr 1fr; }
 .pf-kpis div { display: grid; align-content: start; gap: 2px; }
 .pf-kpis small, .pf-kpis span { color: #5b6478; font-size: 0.8125rem; }
 .pf-kpis b { font-size: 1.3rem; color: var(--bt-navy); }
@@ -2478,6 +2479,7 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .dh-tip.left { transform: none; }
 .dh-table { margin-top: 8px; }
 .dh-table > div { display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f2f7; font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.dh-table.no-offers > div { grid-template-columns: 1.2fr repeat(3, 1fr); }
 .dh-table > div > :not(:first-child) { text-align: right; }
 .dh-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .dh-lists > * { margin: 0; }
@@ -2499,7 +2501,7 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
   .dh-month { padding: 18px 20px; }
   .dh-chart { grid-template-columns: 40px 1fr; }
   .dh-plot > button:nth-of-type(odd) > span { display: none; }
-  .dh-table > div { grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .dh-table > div, .dh-table.no-offers > div { grid-template-columns: 1fr 1fr; gap: 2px 8px; }
   .dh-table > div:first-child { display: none; }
   .dh-table > div > :nth-child(n + 3) { display: none; }
 }
@@ -3187,9 +3189,12 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 }
 
 /* Financeiro: origem do dízimo na linha do dizimista (06/12/2026) */
-.tm-pix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--bt-line); background: #fff; color: #5b6478; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.tm-pix:hover { border-color: #93b4e6; }
-.tm-pix.on { border-color: var(--bt-royal); background: var(--bt-blue-soft); color: var(--bt-royal); }
+/* Dinheiro ou Pix na linha do valor (12/12/2026): dois botões, um sempre marcado. */
+.tm-method { display: inline-flex; gap: 2px; padding: 3px; border-radius: 13px; background: #eef1f7; }
+.tm-method button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #5b6478; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tm-method button:hover { color: var(--bt-navy); }
+.tm-method button.on { background: #fff; color: #166534; box-shadow: 0 1px 3px rgba(21, 32, 56, 0.18); }
+.tm-method button.on[data-tip^="Conferido"] { color: var(--bt-royal); }
 .tm-chip small { font-size: 0.6875rem; font-weight: 600; opacity: 0.85; }
 .tm-chip.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
 .tm-chip.wait { background: var(--bt-gold-soft); color: #7a4d00; }
@@ -3647,7 +3652,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .tm-name { overflow-wrap: normal; word-break: normal; }
   .tm-row .tm-right { grid-column: 1 / -1; max-width: none; flex-wrap: nowrap; justify-content: flex-end; }
   .tm-row.done .tm-right { flex-wrap: wrap; }
-  .tm-pix { white-space: nowrap; }
+  .tm-method button { padding: 0 9px; }
 }
 @media (max-width: 700px) {
   .dh-facts { grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.875rem; }

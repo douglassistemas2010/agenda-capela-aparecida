@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, FileSpreadsheet, Printer, History } from "lu
 import { methodLabel } from "./payment-source";
 import { reportRows, giverOf } from "./tithe-month";
 import { csvCell } from "./csv";
+import { canOfferings, visibleAudit } from "./roles";
 
 // Relatórios para Conselho e Cúria (Adm e Pastoral): mês ou ano, por tipo e
 // forma (Dinheiro/Pix), dizimistas que devolveram, Excel (CSV) e impressão/PDF.
@@ -10,11 +11,12 @@ import { csvCell } from "./csv";
 const money = (n) =>
   Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const KINDS = ["Dízimo", "Oferta", "Contribuição"];
+const ALL_KINDS = ["Dízimo", "Oferta", "Contribuição"];
 const METHODS = ["Dinheiro", "Pix"];
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-export default function Reports({ db, demo, payments, people, closings = [], items = [], notify }) {
+export default function Reports({ role, db, demo, payments, people, closings = [], items = [], notify }) {
+  const KINDS = canOfferings(role) ? ALL_KINDS : ["Dízimo"];
   const now = new Date();
   const [mode, setMode] = useState("Mês");
   const [year, setYear] = useState(now.getFullYear());
@@ -23,8 +25,8 @@ export default function Reports({ db, demo, payments, people, closings = [], ite
   useEffect(() => {
     if (demo || !db) return;
     db.from("audit_log").select("*").order("at", { ascending: false }).limit(60)
-      .then(({ data, error }) => !error && setAudit(data || []));
-  }, [db, demo, payments.length]);
+      .then(({ data, error }) => !error && setAudit(visibleAudit(role, data || [])));
+  }, [db, demo, role, payments.length]);
 
   const prefix = mode === "Mês" ? `${year}-${String(month).padStart(2, "0")}` : String(year);
   const label = mode === "Mês" ? `${MONTHS[month - 1]}/${year}` : String(year);
@@ -89,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 .v{text-align:right}tfoot td{font-weight:bold;border-top:2px solid #0f2958}button{margin:20px 0;padding:12px 20px;font-size:15px}
 @media print{button{display:none}}</style></head><body>
 <h1>Capela Nossa Senhora Aparecida — Bairro União · Palotina</h1>
-<p class="s">Relatório de devoluções e ofertas · ${esc(label)} · valores confirmados</p>
+<p class="s">${KINDS.length > 1 ? "Relatório de devoluções e ofertas" : "Relatório de devoluções do dízimo"} · ${esc(label)} · valores confirmados</p>
 <table><thead><tr><th>Tipo</th>${METHODS.map((m) => `<th class="v">${methodLabel(m)}</th>`).join("")}<th class="v">Total</th></tr></thead><tbody>
 ${KINDS.map((k) => `<tr><td>${k}</td>${METHODS.map((m) => `<td class="v">${cell(k, m)}</td>`).join("")}<td class="v">${money(sum((p) => p.kind === k))}</td></tr>`).join("")}
 </tbody><tfoot><tr><td>Total</td>${METHODS.map((m) => `<td class="v">${money(sum((p) => (p.method || "Pix") === m))}</td>`).join("")}<td class="v">${money(sum(() => true))}</td></tr></tfoot></table>
@@ -135,11 +137,11 @@ ${perPerson.map((r) => `<tr><td>${esc(r.person?.external_code || "")}</td><td>${
                   <td><b>{money(sum((p) => p.kind === k))}</b></td>
                 </tr>
               ))}
-              <tr className="rep-total">
+              {KINDS.length > 1 && <tr className="rep-total">
                 <td>Total</td>
                 {METHODS.map((m) => <td key={m}>{money(sum((p) => (p.method || "Pix") === m))}</td>)}
                 <td><b>{money(sum(() => true))}</b></td>
-              </tr>
+              </tr>}
             </tbody>
           </table>
         </div>

@@ -10,9 +10,11 @@ import { shiftMonth, weekends } from "./tithe-month";
 import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
 import { saudacao } from "./aviso";
+import { canOfferings, visiblePayments } from "./roles";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
+// Ofertas e contribuições aparecem só para o Administrador; a Pastoral do Dízimo vê só dízimo.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const short = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -43,7 +45,8 @@ function demoData() {
   return { people, payments, closings, items, percent: 60 };
 }
 
-export default function StaffDashboard({ db, demo, name, notify, events = [], onNavigate, web }) {
+export default function StaffDashboard({ db, demo, role, name, notify, events = [], onNavigate, web }) {
+  const offers = canOfferings(role);
   const [data, setData] = useState(null);
   const [hover, setHover] = useState(null);
   const [table, setTable] = useState(false);
@@ -87,7 +90,7 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
     const stopReq = subscribeLive(db, ["membership_requests"], loadRequests);
     return () => { alive = false; stop(); stopReq(); };
   }, [db, demo]);
-  const d = useMemo(() => (data && data !== "erro" ? dashboard({ ...data, today }) : null), [data, today]);
+  const d = useMemo(() => (data && data !== "erro" ? dashboard({ ...data, payments: visiblePayments(role, data.payments), today }) : null), [data, today, role]);
 
   const heading = (
     <section className="page-heading dh-head">
@@ -224,7 +227,7 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
       <section className="white-card">
         <div className="dash-chart-head">
           <h2>Últimos 12 meses</h2>
-          <div className="legend"><span><i className="sw dh-d" /> Dízimo</span><span><i className="sw dh-o" /> Ofertas e contribuições</span></div>
+          <div className="legend"><span><i className="sw dh-d" /> Dízimo</span>{offers && <span><i className="sw dh-o" /> Ofertas e contribuições</span>}</div>
         </div>
         {!given.length ? (
           <p className="muted">O gráfico começa com o primeiro lançamento confirmado.</p>
@@ -236,7 +239,7 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
                 {ticks.map((t) => <i className="dh-grid" key={t} style={{ bottom: (t / max) * 100 + "%" }} />)}
                 {d.months.map((m, i) => (
                   <button type="button" key={m.comp} className={hover === i ? "on" : ""} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={() => setHover(i)}
-                    aria-label={`${monthLabel(m.comp)}: dízimo ${money(m.total)}, ofertas e contribuições ${money(m.other)}`}>
+                    aria-label={`${monthLabel(m.comp)}: dízimo ${money(m.total)}${offers ? `, ofertas e contribuições ${money(m.other)}` : ""}`}>
                     {m.other > 0 && <i className="dh-o" style={{ height: (m.other / max) * 100 + "%" }} />}
                     {m.total > 0 && <i className={"dh-d" + (m.other > 0 ? "" : " tip")} style={{ height: (m.total / max) * 100 + "%" }} />}
                     <span>{monthLabel(m.comp).slice(0, 3)}</span>
@@ -246,7 +249,7 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
                   <div className={"dh-tip" + (hover > 8 ? " right" : hover < 3 ? " left" : "")} style={{ left: ((hover + 0.5) / 12) * 100 + "%" }}>
                     <b>{monthLabel(d.months[hover].comp)}</b>
                     <span>Dízimo {money(d.months[hover].total)}</span>
-                    <span>Ofertas e contrib. {money(d.months[hover].other)}</span>
+                    {offers && <span>Ofertas e contrib. {money(d.months[hover].other)}</span>}
                     <span>{plural(d.months[hover].givers, "dizimista", "dizimistas")}</span>
                   </div>
                 )}
@@ -254,10 +257,10 @@ export default function StaffDashboard({ db, demo, name, notify, events = [], on
             </div>
             <button className="text-button" aria-expanded={table} onClick={() => setTable(!table)}>{table ? "Ocultar tabela" : "Ver em tabela"}</button>
             {table && (
-              <div className="dh-table">
-                <div><b>Mês</b><b>Dízimo</b><b>Matriz</b><b>Capela</b><b>Ofertas</b></div>
+              <div className={"dh-table" + (offers ? "" : " no-offers")}>
+                <div><b>Mês</b><b>Dízimo</b><b>Matriz</b><b>Capela</b>{offers && <b>Ofertas</b>}</div>
                 {given.slice().reverse().map((m) => (
-                  <div key={m.comp}><span>{monthLabel(m.comp)} {m.closed && <Lock size={13} aria-label="fechado" />}</span><span>{money(m.total)}</span><span>{money(m.parish)}</span><span>{money(m.chapel)}</span><span>{money(m.other)}</span></div>
+                  <div key={m.comp}><span>{monthLabel(m.comp)} {m.closed && <Lock size={13} aria-label="fechado" />}</span><span>{money(m.total)}</span><span>{money(m.parish)}</span><span>{money(m.chapel)}</span>{offers && <span>{money(m.other)}</span>}</div>
                 ))}
               </div>
             )}

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, Check, ChevronLeft, ChevronRight, CloudOff, FileSpreadsheet, FileText, Landmark, Lock, LockOpen, MoreHorizontal,
-  Plus, Printer, Search, Square, SquareCheck, TriangleAlert, X,
+  Plus, Printer, Search, TriangleAlert, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthLabel } from "./whatsapp";
@@ -13,6 +13,7 @@ import { titheReport, titheReportCsv } from "./tithe-report";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
 // fins de semana, lista de lançamento e fechamento. Fechar e reabrir: Adm e Pastoral (06/12/2026).
+// Ofertas e contribuições (coleta, soma na capela): só o Administrador vê aqui; a Pastoral do Dízimo, não.
 // Relatório "Dízimo · Fechamento do mês" (PDF e Excel, só dízimo) sempre disponível.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.split("-").reverse().join("/");
@@ -28,7 +29,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
-  initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
+  offers = false, initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
   readOnly = false,
 }) {
   const today = dateKey(new Date());
@@ -59,8 +60,8 @@ export default function TitheMonth({
 
   const all = useMemo(() => {
     const ids = new Set(payments.map((p) => p.id));
-    return [...local.filter((p) => !ids.has(p.id)), ...payments].filter((p) => !gone.includes(p.id));
-  }, [payments, local, gone]);
+    return [...local.filter((p) => !ids.has(p.id)), ...payments].filter((p) => !gone.includes(p.id) && (offers || p.kind === "Dízimo"));
+  }, [payments, local, gone, offers]);
   // Ofertas e contribuições não entram na divisão: ficam 100% na capela.
   const extras = summary(all.filter((p) => p.kind !== "Dízimo" && p.paid_on.slice(0, 7) === comp), people).total;
   const closing = closings.find((c) => c.competence === comp);
@@ -260,7 +261,7 @@ button{margin:20px 0;padding:12px 20px}tr{break-inside:avoid}@media print{button
 <h1>Capela Nossa Senhora Aparecida · Bairro União · Palotina</h1>
 <h2><b>Relatório dízimo · Fechamento do mês</b> · ${esc(monthLabel(comp))}</h2>
 <p class="${closing ? "" : "prev"}">${esc(reportStatus)}</p>
-<p>Somente devolução do dízimo. Ofertas e contribuições não entram neste relatório (ficam 100% na capela).</p>
+<p>Somente devolução do dízimo.${offers ? " Ofertas e contribuições não entram neste relatório (ficam 100% na capela)." : ""}</p>
 <table class="s"><tr><td>Total do dízimo</td><td class="v"><b>${money(total.total)}</b></td></tr>
 <tr><td>Balcão dízimo</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix bancário</td><td class="v">${money(total.pix)}</td></tr>
 <tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v">${money(total.chapel)}</td></tr>
@@ -320,7 +321,7 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
             <button className="icon-btn" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
             {menu && (
               <div className="tm-pop" onClick={() => setMenu(false)}>
-                <button onClick={() => { setCollect({ value: "", note: "Coleta da celebração", date: date || today }); setModal({ type: "collect" }); }}>Coleta sem nome</button>
+                {offers && <button onClick={() => { setCollect({ value: "", note: "Coleta da celebração", date: date || today }); setModal({ type: "collect" }); }}>Coleta sem nome</button>}
                 <button onClick={onReports}>Relatórios e alterações</button>
                 {admin && <button onClick={onSettings}>Pix e WhatsApp</button>}
               </div>
@@ -430,7 +431,7 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
             return (
               <div className={"tm-row" + (mine.length ? " done" : "")} key={p.id}>
                 <span className="tm-code">{p.external_code || "—"}</span>
-                <button className="tm-name" onClick={() => onPerson(p)} data-tip="Vários meses, oferta ou comprovante">{p.name}</button>
+                <button className="tm-name" onClick={() => onPerson(p)} data-tip={offers ? "Vários meses, oferta ou comprovante" : "Vários meses ou comprovante"}>{p.name}</button>
                 <div className="tm-right">
                   {mine.map(chip)}
                   {open && (
@@ -442,16 +443,14 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
                         onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
                         onKeyDown={(e) => { if (e.key === "Enter") launch(p); if (e.key === "Escape") setMore(null); }}
                       />
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={!!pix[p.id]}
-                        className={"tm-pix" + (pix[p.id] ? " on" : "")}
-                        data-tip="Marque quando o dízimo veio por Pix, conferido no extrato do banco"
-                        onClick={() => setPix((x) => ({ ...x, [p.id]: !x[p.id] }))}
-                      >
-                        {pix[p.id] ? <SquareCheck size={17} /> : <Square size={17} />} Pix bancário
-                      </button>
+                      <div className="tm-method" role="radiogroup" aria-label={`Forma de ${p.name}`}>
+                        {[[false, "Dinheiro", Banknote, "Entregue na capela"], [true, "Pix", Landmark, "Conferido no extrato do banco"]].map(([v, label, I, tip]) => (
+                          <button key={label} type="button" role="radio" aria-checked={!!pix[p.id] === v} className={!!pix[p.id] === v ? "on" : ""} data-tip={tip}
+                            onClick={() => { setPix((x) => ({ ...x, [p.id]: v })); inputs.current[p.id]?.focus(); }}>
+                            <I size={17} /> {label}
+                          </button>
+                        ))}
+                      </div>
                       <button className="tm-ok" aria-label={`Lançar ${pix[p.id] ? "Pix bancário" : "Balcão dízimo"} de ${p.name}`} disabled={!values[p.id] || saving === p.id} onClick={() => launch(p)}><Check size={19} /></button>
                     </>
                   )}
@@ -516,7 +515,7 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
                 <h2><FileText size={20} /> Relatório dízimo · Fechamento do mês</h2>
                 <p className="muted">{monthLabel(comp)} · {report.lines.length} dizimista{report.lines.length === 1 ? "" : "s"} · {money(total.total)}</p>
                 <p className={closing ? "muted" : "tm-alert"}>{!closing && <TriangleAlert size={17} />} {reportStatus}.</p>
-                <p className="muted">Para levar à matriz e lançar no sistema central. Só dízimo: ofertas e contribuições não entram.</p>
+                <p className="muted">Para levar à matriz e lançar no sistema central.{offers && " Só dízimo: ofertas e contribuições não entram."}</p>
                 <button className="primary full big" onClick={print}><Printer size={18} /> Imprimir ou salvar PDF</button>
                 <button className="secondary full big" onClick={csv}><FileSpreadsheet size={18} /> Baixar Excel</button>
               </div>
