@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && vite build --mode preview-file && node scripts/export-html.mjs",
+    "build:qualidade": "vite build --mode qualidade && node scripts/finish-quality.mjs",
+    "publicar:qualidade": "npm run build:qualidade && node scripts/deploy-pages.mjs qualidade",
+    "publicar:producao": "npm test && npm run build && node scripts/deploy-pages.mjs producao",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

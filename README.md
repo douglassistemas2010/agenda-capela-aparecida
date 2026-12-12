@@ -4,14 +4,20 @@ App e portais de gestão da Capela Nossa Senhora Aparecida, Bairro União, Palot
 
 [App online](https://douglassistemas2010.github.io/agenda-capela-aparecida/) · [Repositório](https://github.com/douglassistemas2010/agenda-capela-aparecida)
 
-## Entradas por perfil
+## Ambientes
 
-- [Administrador](https://douglassistemas2010.github.io/agenda-capela-aparecida/?visao=adm)
-- [Pastoral](https://douglassistemas2010.github.io/agenda-capela-aparecida/?visao=pastoral)
-- [Tesouraria](https://douglassistemas2010.github.io/agenda-capela-aparecida/?visao=tesouraria)
-- [Dizimista](https://douglassistemas2010.github.io/agenda-capela-aparecida/?visao=dizimista)
+| | Qualidade | Produção |
+|---|---|---|
+| Ramo do Git | `qualidade` | `main` |
+| Link | https://douglassistemas2010.github.io/agenda-capela-aparecida/qualidade/ | https://douglassistemas2010.github.io/agenda-capela-aparecida/ |
+| Dados | Fictícios, sem Supabase; nada é gravado | Supabase dedicado (único banco) |
+| Publicar | `npm run publicar:qualidade` | `npm run publicar:producao` |
 
-Cada entrada usa conta real, cargo validado no banco e sessão independente. Não existe seletor de visão no cabeçalho. [Matriz de permissões](docs/perfis-acesso.md) e [roteiro de testes finais](docs/testes-finais.md).
+Fluxo: mudança no ramo `qualidade` → publicar na qualidade → conferência do Douglas → com o "pode subir" dele, juntar em `main` → publicar na produção. O script de publicação recusa ramo errado, mudanças sem commit, qualidade com ligação ao banco e qualquer alteração nos arquivos do outro ambiente.
+
+A qualidade não testa login, senha, notificações nem gravação. Isso é coberto pelos testes em PostgreSQL isolado (`npm test`), por backup antes de cada migração e por conferência após publicar. Migrações e Edge Functions agem direto na produção: só com autorização.
+
+Na qualidade, o perfil fictício é escolhido na faixa do topo. Na produção, o cargo vem da conta. [Matriz de permissões](docs/perfis-acesso.md) e [roteiro de testes](docs/testes-finais.md).
 
 ## Funcionalidades
 
@@ -38,7 +44,7 @@ Usar somente o Supabase dedicado eaxmgxoprvyfxnbbyize. Migrações em supabase/m
 
 As migrações 030 e 031 reforçam vínculos, CPF, aprovação e sessões; protegem despesas e sua auditoria; fecham pedidos públicos diretos e adicionam limites do endpoint. Funções: fiel-acesso, pedido-dizimista e send-push. A recuperação de PIN existente passa pela Pastoral. O processador periódico depende de ativação específica; não cria cobranças ou aniversários automaticamente.
 
-Depois dos testes e do build, o script scripts/deploy-pages.mjs publica somente dist na branch gh-pages do repositório existente. Nunca publicar dados-privados, credenciais ou a raiz de outros projetos. A configuração VITE contém apenas URL e chaves públicas; segredos ficam no backend.
+O script scripts/deploy-pages.mjs publica um ambiente por vez na branch gh-pages: a produção na raiz e a qualidade em /qualidade/. Nunca publicar dados-privados, credenciais ou a raiz de outros projetos. A configuração VITE contém apenas URL e chaves públicas; segredos ficam no backend.
 
 ## Verificação
 

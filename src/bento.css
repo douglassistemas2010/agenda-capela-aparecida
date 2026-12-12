@@ -3670,3 +3670,11 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   font-size: 0.5625rem; line-height: 1; font-weight: 600; letter-spacing: 0.2px;
   color: var(--bt-muted, #6b7891); white-space: nowrap; pointer-events: none;
 }
+
+/* Faixa do ambiente de QUALIDADE (12/12/2026): nunca aparece na produção. */
+.quality-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: #fff4d6; border: 1px solid #f0c96a; color: #5c4300; font-size: 14px; }
+.quality-bar > b { padding: 3px 10px; border-radius: 999px; background: #b45309; color: #fff; font-size: 12px; letter-spacing: 0.06em; }
+.quality-bar nav { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.quality-bar nav a { padding: 7px 12px; border-radius: 999px; background: #fff; color: #5c4300; font-size: 13px; font-weight: 600; text-decoration: none; }
+.quality-bar nav a[aria-current] { background: #153c7a; color: #fff; }
+@media (max-width: 700px) { .quality-bar nav { margin-left: 0; } }

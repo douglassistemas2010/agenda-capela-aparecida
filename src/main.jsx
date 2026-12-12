@@ -65,7 +65,11 @@ const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
+// Ambiente de QUALIDADE (npm run build:qualidade): dados fictícios, sem Supabase.
+// O banco é só da produção; aqui nada é gravado.
+const quality = import.meta.env.MODE === "qualidade";
 const localPreview =
+  quality ||
   window.location.protocol === "file:" ||
   window.location.pathname.toUpperCase().endsWith("/PREVIA-APP.HTML");
 // Prévia local: ?visao= escolhe o perfil fictício. App real: um link só (07/12/2026).
@@ -857,7 +861,8 @@ function App() {
               estar desatualizados.
             </div>
           )}
-          {demo && (
+          {quality && <QualityBar role={effectiveRole} />}
+          {demo && !quality && (
             <div className="notice">
               <ShieldCheck size={17} />
               <span>
@@ -1882,6 +1887,21 @@ function TimeField({ name, label, value, onChange }) {
       {label}
       <TimeInput name={name} value={value} onChange={onChange} />
     </label>
+  );
+}
+// Faixa do ambiente de qualidade: avisa que é teste e troca o perfil fictício.
+function QualityBar({ role }) {
+  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"]];
+  return (
+    <div className="quality-bar" role="note">
+      <b>QUALIDADE</b>
+      <span>Ambiente de teste. Dados fictícios, nada é gravado.</span>
+      <nav aria-label="Ver como">
+        {views.map(([key, id, label]) => (
+          <a key={key} href={"?visao=" + key} aria-current={role === id ? "page" : undefined}>{label}</a>
+        ))}
+      </nav>
+    </div>
   );
 }
 createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}><App /></React.Suspense>);
