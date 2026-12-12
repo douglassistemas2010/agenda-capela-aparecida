@@ -320,3 +320,4 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Telas: regra única em `src/roles.js` (`canOfferings`, `visiblePayments`, `visibleAudit`) aplicada em Painel, Financeiro, lançamento rápido, ficha, Relatórios e Notificações. "Coleta sem nome" no Financeiro ficou só para o Administrador; a Tesouraria lança a coleta no Caixa.
 - Financeiro: na linha do valor, escolha Dinheiro | Pix em dois botões (Dinheiro já marcado). No banco segue `method` Dinheiro/Pix.
 - Textos: "Pastoral" virou "Pastoral do Dízimo" em todas as telas.
+- **Histórico só do começo do app para frente:** a secretaria não vai fornecer os lançamentos antigos (Douglas, 12/12/2026). Não haverá importação. Aviso fixo em "Meu histórico" (fiel) e no Histórico da ficha (equipe). Do relatório da matriz existe só a data da última devolução (`legacy_last_contribution`).

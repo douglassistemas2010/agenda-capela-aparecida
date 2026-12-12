@@ -20,6 +20,7 @@ import {
   X,
   Check,
   LogOut,
+  Wifi,
   WifiOff,
   ShieldCheck,
   Sun,
@@ -491,6 +492,8 @@ function App() {
         session?.user?.user_metadata?.full_name ||
         "bem-vindo"
       ).split(" ")[0];
+  const whoName = demo ? owner.name : profile?.name || session?.user?.user_metadata?.full_name || "Visitante";
+  const whoRole = effectiveRole ? roleLabel(effectiveRole) : "";
   const reflection =
     reflections[
       Math.floor(
@@ -818,12 +821,10 @@ function App() {
                 A{bigText ? "−" : "+"}
               </button>
             )}
-            <span className={"connection " + (!online ? "offline" : "")}>
-              <i />
-              {online ? "Online" : "Sem conexão"}
-            </span>
+            {/* Quem está usando (12/12/2026): nome, perfil e conexão num cartão só. */}
             <button
-              className="profile"
+              className={"profile who" + (online ? "" : " offline")}
+              aria-label={`${whoName}${whoRole ? ", " + whoRole : ""}. ${online ? "Online" : "Sem internet"}. Abrir minha conta`}
               onClick={() =>
                 session
                   ? effectiveRole === "dizimista" && !demo
@@ -832,24 +833,12 @@ function App() {
                   : setModal({ kind: "auth", mode: "login" })
               }
             >
-              <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-              {/* Identificador discreto do perfil logado (08/12/2026, para testar): só onde o nome some (celular/app do fiel). */}
-              {session && effectiveRole && (
-                <span className="who-tag" aria-hidden="true">
-                  {({ admin: "Adm", agente_pastoral: "Pastoral do Dízimo", tesouraria: "Tesouraria", dizimista: "Dizimista" })[effectiveRole] || roleLabel(effectiveRole)}
-                  {effectiveRole === "dizimista"
-                    ? envelope ? " · nº " + envelope : ""
-                    : profile?.login ? " · " + profile.login : ""}
-                </span>
-              )}
-              <span>
-                {demo ? owner.name : name}
-                <small>
-                  {roleLabel(effectiveRole)}
-                  {effectiveRole === "dizimista" && envelope ? " · nº " + envelope : ""}
-                  {demo ? " · prévia" : ""}
-                </small>
+              <span className="avatar" aria-hidden="true">{whoName.slice(0, 1).toUpperCase()}<i className="who-dot" /></span>
+              <span className="who-text">
+                <b><span className="who-full">{whoName}</span><span className="who-first">{whoName.split(" ")[0]}</span></b>
+                {whoRole && <small>{effectiveRole === "dizimista" && envelope ? <><span className="who-full">Dizimista · </span>nº {envelope}</> : whoRole}</small>}
               </span>
+              <span className="who-net" role="status">{online ? <Wifi size={15} /> : <WifiOff size={15} />} {online ? "Online" : "Sem internet"}</span>
             </button>
           </div>
         </header>
@@ -857,8 +846,9 @@ function App() {
           {!online && (
             <div className="notice error">
               <WifiOff size={18} />
-              Sem conexão. As reservas exigem internet; os dados exibidos podem
-              estar desatualizados.
+              {effectiveRole === "dizimista"
+                ? "Você está sem internet. O que aparece aqui pode estar desatualizado."
+                : "Você está sem internet. As reservas exigem conexão e os dados na tela podem estar desatualizados."}
             </div>
           )}
           {quality && <QualityBar role={effectiveRole} />}
@@ -951,7 +941,7 @@ function App() {
                     db={db}
                     demo={demo}
                     role={effectiveRole}
-                    name={demo ? owner.name : name}
+                    name={whoName}
                     notify={notify}
                     events={demo ? demoEvents : events}
                     onNavigate={(to, filter = null) => {
@@ -1643,8 +1633,13 @@ function App() {
               )}
               {modal.kind === "account" && (
                 <>
-                  <h2>Olá, {name}.</h2>
-                  <p>{session?.user?.email}</p>
+                  <h2>Minha conta</h2>
+                  <dl className="who-card">
+                    <div><dt>Nome</dt><dd>{whoName}</dd></div>
+                    <div><dt>Perfil</dt><dd>{whoRole}</dd></div>
+                    <div><dt>Usuário</dt><dd>{profile?.login || session?.user?.email}</dd></div>
+                    <div><dt>Conexão</dt><dd className={"who-net" + (online ? "" : " off")}>{online ? <Wifi size={15} /> : <WifiOff size={15} />} {online ? "Online" : "Sem internet"}</dd></div>
+                  </dl>
                   <button
                     className="secondary full"
                     onClick={async () => {

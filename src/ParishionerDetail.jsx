@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Printer, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
+import { Archive, ArrowLeft, Camera, Info, KeyRound, MessageCircle, Printer, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
 import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
@@ -274,6 +274,7 @@ export default function ParishionerDetail({
       {l && (
         <section className="white-card">
           <h2 className="rep-h2">Histórico ({l.mine.length})</h2>
+          <p className="history-note"><Info size={19} /><span><b>Histórico do começo do app para frente.</b> A secretaria não forneceu os lançamentos anteriores. Mês sem valor antes disso não quer dizer que a pessoa deixou de devolver.</span></p>
           {(showAll ? l.mine : l.mine.slice(0, 12)).map((p) => (
             <div className="pf-pay" key={p.id}>
               <span>{br(p.paid_on)}</span>

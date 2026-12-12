@@ -443,7 +443,7 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
                         onChange={(v) => setValues((s) => ({ ...s, [p.id]: v }))}
                         onKeyDown={(e) => { if (e.key === "Enter") launch(p); if (e.key === "Escape") setMore(null); }}
                       />
-                      <div className="tm-method" role="radiogroup" aria-label={`Forma de ${p.name}`}>
+                      <div className="tm-way" role="radiogroup" aria-label={`Forma de ${p.name}`}>
                         {[[false, "Dinheiro", Banknote, "Entregue na capela"], [true, "Pix", Landmark, "Conferido no extrato do banco"]].map(([v, label, I, tip]) => (
                           <button key={label} type="button" role="radio" aria-checked={!!pix[p.id] === v} className={!!pix[p.id] === v ? "on" : ""} data-tip={tip}
                             onClick={() => { setPix((x) => ({ ...x, [p.id]: v })); inputs.current[p.id]?.focus(); }}>

@@ -46,6 +46,7 @@ import {
   CircleDashed,
   MessageCircle,
   Receipt,
+  Info,
 } from "lucide-react";
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
@@ -755,6 +756,8 @@ export default function Community({
               <b>{money(yearTotal())}</b>
             </div>
           </div>
+          {/* A secretaria não forneceu os dados antigos: não há importação do histórico (12/12/2026). */}
+          <p className="history-note"><Info size={19} /><span><b>Seu histórico começa com o app.</b> O que você devolveu antes não aparece aqui. Isso não quer dizer que falte alguma devolução.</span></p>
           <div className="mh-totals">
             {KINDS.map((k) => {
               const I = KIND_ICON[k];

@@ -2870,6 +2870,10 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 /* Meu histórico do fiel — moderno, sem quebra de linha (05/12/2026) */
 .my-history { display: grid; gap: 14px; }
 .my-history h2 { margin: 2px 0 0; }
+/* Aviso: o histórico começa com o app (12/12/2026) */
+.app .history-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--bt-blue-soft); color: var(--bt-navy); font-size: 0.875rem; line-height: 1.45; }
+.history-note svg { flex-shrink: 0; margin-top: 1px; color: var(--bt-royal); }
+.app .pf .history-note { margin: 0 0 12px; }
 .mh-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .mh-year {
   display: grid; justify-items: end; gap: 1px; flex-shrink: 0;
@@ -3190,11 +3194,11 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 
 /* Financeiro: origem do dízimo na linha do dizimista (06/12/2026) */
 /* Dinheiro ou Pix na linha do valor (12/12/2026): dois botões, um sempre marcado. */
-.tm-method { display: inline-flex; gap: 2px; padding: 3px; border-radius: 13px; background: #eef1f7; }
-.tm-method button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #5b6478; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.tm-method button:hover { color: var(--bt-navy); }
-.tm-method button.on { background: #fff; color: #166534; box-shadow: 0 1px 3px rgba(21, 32, 56, 0.18); }
-.tm-method button.on[data-tip^="Conferido"] { color: var(--bt-royal); }
+.tm-way { display: inline-flex; gap: 2px; padding: 3px; border-radius: 13px; background: #eef1f7; }
+.tm-way button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #5b6478; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tm-way button:hover { color: var(--bt-navy); }
+.tm-way button.on { background: #fff; color: #166534; box-shadow: 0 1px 3px rgba(21, 32, 56, 0.18); }
+.tm-way button.on[data-tip^="Conferido"] { color: var(--bt-royal); }
 .tm-chip small { font-size: 0.6875rem; font-weight: 600; opacity: 0.85; }
 .tm-chip.pix { background: var(--bt-blue-soft); color: var(--bt-royal); }
 .tm-chip.wait { background: var(--bt-gold-soft); color: #7a4d00; }
@@ -3652,29 +3656,54 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .tm-name { overflow-wrap: normal; word-break: normal; }
   .tm-row .tm-right { grid-column: 1 / -1; max-width: none; flex-wrap: nowrap; justify-content: flex-end; }
   .tm-row.done .tm-right { flex-wrap: wrap; }
-  .tm-method button { padding: 0 9px; }
+  .tm-way button { padding: 0 9px; }
 }
 @media (max-width: 700px) {
   .dh-facts { grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.875rem; }
   .tm-filters button { padding: 0 8px; font-size: 0.75rem; }
 }
 
-/* 08/12/2026 — identificador discreto do perfil logado (embaixo do avatar).
-   No computador da equipe o nome + cargo já aparecem, então fica escondido. */
-.app .profile { position: relative; }
-.who-tag { display: none; }
+/* 12/12/2026 — cartão de quem está usando: nome, perfil e conexão, legíveis. */
+.app .profile.who { gap: 12px; min-height: 56px; padding: 6px 14px 6px 7px; }
+.who .avatar { position: relative; flex-shrink: 0; }
+.who-dot { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid #fff; background: #16a34a; }
+.who.offline .who-dot { background: #dc2626; }
+.app .who .who-text { display: grid; gap: 2px; min-width: 0; line-height: 1.2; }
+.who-text b { overflow: hidden; max-width: 230px; text-overflow: ellipsis; white-space: nowrap; color: var(--bt-navy); font-size: 0.9375rem; font-weight: 700; }
+.app .who .who-text small { margin: 0; color: #4b5872; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.who-first { display: none; }
+.who-net { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: #e7f6ec; color: #14663a; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+.who.offline .who-net, .who-net.off { background: #fdeaea; color: #a61b1b; }
+.who-card { display: grid; gap: 0; margin: 0 0 18px; }
+.who-card > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--bt-line); }
+.who-card dt { color: #5b6478; font-size: 0.875rem; }
+.who-card dd { margin: 0; color: var(--bt-navy); font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+.who-card dd.who-net { color: #14663a; }
+.who-card dd.who-net.off { color: #a61b1b; }
+/* Celular e app do fiel: primeiro nome + perfil (ou nº); a conexão fica na bolinha. Sem internet, a faixa avisa por escrito. */
+.app.dizimista-app .profile.who { gap: 8px; min-height: 48px; padding: 5px 13px 5px 5px; }
+.dizimista-app .who-full, .dizimista-app .who .who-net { display: none; }
+.dizimista-app .who-first { display: inline; }
+.dizimista-app .header-title { min-width: 0; margin-right: 10px; }
+.dizimista-app .header-title > div > small { display: none; }
 @media (max-width: 700px) {
-  .app .profile .who-tag {
-    display: block; position: absolute; top: calc(100% + 3px); right: 0;
-    font-size: 0.5625rem; line-height: 1; font-weight: 600; letter-spacing: 0.2px;
-    color: var(--bt-muted, #6b7891); white-space: nowrap; pointer-events: none;
-  }
+  .app .profile.who { gap: 8px; min-height: 48px; padding: 5px 13px 5px 5px; }
+  .who-full, .app .who .who-net { display: none; }
+  .who-first { display: inline; }
+  .who-text b { max-width: 120px; font-size: 0.875rem; }
+  .app .who .who-text small { font-size: 0.75rem; }
+  .header-title { min-width: 0; margin-right: 10px; }
 }
-.app.dizimista-app .profile .who-tag {
-  display: block; position: absolute; top: calc(100% + 3px); right: 0;
-  font-size: 0.5625rem; line-height: 1; font-weight: 600; letter-spacing: 0.2px;
-  color: var(--bt-muted, #6b7891); white-space: nowrap; pointer-events: none;
+
+@media (max-width: 430px) {
+  .dizimista-app .header-title > div > b { font-size: 0.8125rem; line-height: 1.25; }
+  .dizimista-app .header-title { gap: 9px; margin-right: 6px; }
+  .dizimista-app .header-actions { gap: 6px; }
+  .dizimista-app .text-size { min-width: 46px; padding-inline: 8px; }
+  .app.dizimista-app .profile.who { padding-right: 11px; }
+  .dh-facts > span { white-space: normal; }
 }
+@media (max-width: 375px) { .dizimista-app .header-title > .header-emblem { display: none; } .dh .dh-facts { grid-template-columns: 1fr; } }
 
 /* Faixa do ambiente de QUALIDADE (12/12/2026): nunca aparece na produção. */
 .quality-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: #fff4d6; border: 1px solid #f0c96a; color: #5c4300; font-size: 14px; }

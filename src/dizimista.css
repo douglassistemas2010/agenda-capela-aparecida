@@ -72,8 +72,7 @@ body:has(.dizimista-app) {
   letter-spacing: 0.6px;
   margin-top: 3px;
 }
-.dizimista-app .header-title::before,
-.dizimista-app .profile > span:not(.avatar) {
+.dizimista-app .header-title::before {
   display: none;
 }
 .dizimista-app .header-actions {
