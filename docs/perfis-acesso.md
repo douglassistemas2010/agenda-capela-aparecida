@@ -1,6 +1,6 @@
 # Perfis e acessos atuais
 
-Atualizado em 07/12/2026 (noite). Link único. Dizimista entra por número + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha padrão e troca obrigatória no 1º acesso). Os cargos são conferidos pelo banco; a URL não concede cargo.
+Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha padrão e troca obrigatória no 1º acesso). Os cargos são conferidos pelo banco; a URL não concede cargo.
 
 | Perfil | Gestão permitida | Restrições |
 |---|---|---|
@@ -11,6 +11,8 @@ Atualizado em 07/12/2026 (noite). Link único. Dizimista entra por número + sen
 
 Tudo que a equipe lança como dinheiro ou Pix conferido entra Confirmado. A Pastoral fecha e reabre mês; o ADM tem as mesmas ações. Dízimo segue recebimento/fechamento e divisão matriz/capela; ofertas e contribuições ficam integralmente na capela.
 
-O cadastro só se vincula a uma conta Dizimista aprovada, com unicidade no banco. Senha esquecida: ADM ou Pastoral gera senha provisória (4 números, uma entrada, 7 dias) e envia pelo WhatsApp; o app obriga a criar a nova. Troca de PIN encerra outras sessões; liberação pela equipe encerra todas as sessões do fiel.
+O cadastro só se vincula a uma conta Dizimista aprovada, com unicidade no banco. **Quem dá acesso a quem:** o Administrador dá acesso à equipe (Pastoral e demais perfis); a Pastoral, ou o Administrador, dá acesso ao dizimista.
+
+**Senha do dizimista (12/12/2026, migração 034):** o app sorteia 4 números por pessoa. A equipe gera para todos de uma vez (Dizimistas → Senhas do app) ou na ficha, e entrega por WhatsApp ou cartão impresso. Vale uma entrada, por 30 dias; ao entrar, a pessoa cria a própria, também de 4 números. A senha aparece só na hora em que é gerada. Número + data de nascimento não abre mais acesso. Quem ainda não é dizimista preenche "Quero ser dizimista"; a Pastoral confere, cadastra com o número do carnê e gera a senha. Troca de PIN encerra outras sessões; liberação pela equipe encerra todas as sessões do fiel.
 
 A antiga barra Ver como e a moldura de simulação foram removidas a pedido do Douglas. Consulte [links e roteiro dos testes finais](testes-finais.md).

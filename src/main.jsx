@@ -51,7 +51,6 @@ import { isStaffEmail } from "../supabase/functions/_shared/staff-login.js";
 const StaffUsers = React.lazy(() => import("./StaffUsers"));
 import DizimistaHome from "./DizimistaHome";
 const MeusDados = React.lazy(() => import("./MeusDados"));
-import ClaimLink from "./ClaimLink";
 import StaffPassword from "./StaffPassword";
 const FielEntrada = React.lazy(() => import("./FielEntrada"));
 import { CheckBox, DateInput, Select as CustomSelect, TimeInput, UiHost } from "./ui";
@@ -60,6 +59,7 @@ import { subscribeLive } from "./live";
 import { entryRole, cleanEntryParams } from "./profile-entry";
 import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
+import { qualityDb } from "./quality-access";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
@@ -891,17 +891,10 @@ function App() {
                   ? "Carregando seu perfil…"
                   : "Falta só um passo."}
               </h1>
-              {!loading && (!profile || profile.role === "dizimista") && (
-                <ClaimLink
-                  db={db}
-                  notify={notify}
-                  title="Já é dizimista? Libere seu acesso agora"
-                  onLinked={() => window.location.reload()}
-                />
-              )}
               <p>
-                Se você não tem envelope do dízimo, aguarde: o administrador
-                aprova seu acesso.
+                É dizimista? Saia e entre com o número do seu carnê e a senha que
+                a Pastoral do Dízimo entrega. É da equipe? O administrador libera
+                o seu acesso.
               </p>
               <button className="secondary" onClick={() => db.auth.signOut()}>
                 Sair
@@ -927,11 +920,6 @@ function App() {
                   notices={notices}
                   titheStatus={titheStatus}
                   capelaWa={capelaWa}
-                  claim={
-                    !demo && !linked ? (
-                      <ClaimLink db={db} notify={notify} onLinked={() => window.location.reload()} />
-                    ) : null
-                  }
                   push={push}
                   onEnablePush={async () => {
                     if (demo || previewing)
@@ -1891,7 +1879,7 @@ function TimeField({ name, label, value, onChange }) {
 }
 // Faixa do ambiente de qualidade: avisa que é teste e troca o perfil fictício.
 function QualityBar({ role }) {
-  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"]];
+  const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada"]];
   return (
     <div className="quality-bar" role="note">
       <b>QUALIDADE</b>
@@ -1904,7 +1892,17 @@ function QualityBar({ role }) {
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}><App /></React.Suspense>);
+// Qualidade, ?visao=entrada: a tela de entrada do dizimista com senhas simuladas.
+function QualityEntry() {
+  return (
+    <div className="app dizimista-app quality-entry">
+      <QualityBar role="entrada" />
+      <FielEntrada db={qualityDb} onStaff={() => { window.location.href = "?visao=pastoral"; }} />
+    </div>
+  );
+}
+const showEntry = quality && new URLSearchParams(window.location.search).get("visao") === "entrada";
+createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{showEntry ? <QualityEntry /> : <App />}</React.Suspense>);
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

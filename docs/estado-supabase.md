@@ -1,5 +1,12 @@
 # Verificação do Supabase — 28/11/2026
 
+## Senha gerada pela Pastoral — 12/12/2026 (NÃO aplicada em produção)
+
+- Migração **034** e nova **fiel-acesso** prontas e testadas no ramo `qualidade`; aguardam o "pode subir" do Douglas.
+- Ordem na produção: backup → Edge Function `fiel-acesso` → migração 034 → site. A função nova funciona com o banco antigo; o contrário quebra o primeiro acesso por nascimento de quem estiver com o app antigo aberto.
+- A 034 fecha `claim_parishioner` (conta por e-mail + número + nascimento), `fiel_check`, `fiel_set_pin` e `fiel_reset_self`.
+- Pendente na equipe: senha padrão nunca definida (criação de usuários parada) e "Trocar perfil" reativa usuário desativado.
+
 ## Varredura de integridade e segurança — 08/12/2026
 
 - **Migração 033 aplicada**: search_path vazio em cpf_valid, protect_staff_columns e fiel_access_temp_clear (verificador de segurança: 0 pendências desse tipo).

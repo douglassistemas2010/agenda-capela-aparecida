@@ -70,7 +70,6 @@ export default function DizimistaHome({
   push,
   onEnablePush,
   capelaWa,
-  claim,
   onProfile,
 }) {
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
@@ -125,7 +124,6 @@ export default function DizimistaHome({
         </p>
       </section>
 
-      {claim}
 
       {onProfile && (
         <button type="button" className="h2-profile" onClick={onProfile}>

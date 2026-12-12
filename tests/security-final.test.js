@@ -55,9 +55,9 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       await assert.rejects(as("fiel", () => db.query("select capela_private.my_profile()")), /permission denied/);
     });
     await t.test("PIN existente não pode ser substituído só por nascimento", async () => {
-      const first = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','1234') r"), "service_role");
+      const first = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','1234') r"), "postgres");
       assert.equal(first.rows[0].r.status, "ok");
-      const again = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','9999') r,fiel_reset_self('A1','1980-01-01','9999') s"), "service_role");
+      const again = await as("fiel", () => db.query("select fiel_set_pin('A1','1980-01-01','9999') r,fiel_reset_self('A1','1980-01-01','9999') s"), "postgres");
       assert.equal(again.rows[0].r.status, "tem_pin"); assert.equal(again.rows[0].s.status, "ajuda_necessaria");
       const login = await as("fiel", () => db.query("select fiel_pin_login('A1','1234') r"), "service_role");
       assert.equal(login.rows[0].r.status, "ok");
@@ -102,7 +102,7 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       await assert.rejects(as("fiel", () => db.query("select take_public_slot('x',2,600)")), /permission denied/);
       assert.equal((await db.query("select to_regprocedure('public.test_pin_change(text)') f")).rows[0].f, null);
     });
-    await t.test("Senha provisória do dizimista: Pastoral gera, troca obrigatória, vence em 7 dias", async () => {
+    await t.test("Senha provisória do dizimista: Pastoral gera, troca obrigatória, vence em 30 dias", async () => {
       await assert.rejects(as("tesouraria", () => db.query("select fiel_temp_pin($1)", [person])), /Acesso negado/);
       await db.query("insert into auth.sessions(user_id) values($1)", [ids.fiel]);
       const pin = (await as("pastoral", () => db.query("select fiel_temp_pin($1) r", [person]))).rows[0].r.pin;
@@ -121,6 +121,47 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       await db.query("update fiel_access set temp_until=now()-interval '1 minute' where parishioner_id=$1", [person]);
       assert.equal((await as("fiel", () => db.query("select fiel_pin_login('A1',$1) r", [velho]), "service_role")).rows[0].r.status, "expirada");
       await assert.rejects(as("pastoral", () => db.query("select fiel_temp_swap('A1',$1,'1111')", [velho])), /permission denied/);
+    });
+    await t.test("034: senhas para todos só pela Pastoral/ADM, sem trocar a de quem já usa", async () => {
+      const add = async (name, code, active = true) => (await as("admin", () => db.query("insert into parishioners(name,external_code,active,created_by) values($1,$2,$3,$4) returning id", [name, code, active, ids.admin]))).rows[0].id;
+      const semSenha = await add("Sem Senha", "B1"), semNumero = await add("Sem Número", null), arquivado = await add("Arquivado", "B3", false);
+      const usa = await add("Já Usa", "B4");
+      await db.query("insert into fiel_access(parishioner_id,pin_hash) values($1,crypt('7391',gen_salt('bf',4)))", [usa]);
+      const todos = [semSenha, semNumero, arquivado, usa];
+      for (const who of ["tesouraria", "fiel"]) {
+        await assert.rejects(as(who, () => db.query("select fiel_temp_pins($1)", [todos])), /Acesso negado/);
+        await assert.rejects(as(who, () => db.query("select fiel_temp_pin($1)", [semSenha])), /Acesso negado/);
+        assert.equal((await as(who, () => db.query("select * from fiel_access_list()"))).rows.length, 0);
+      }
+      const made = (await as("pastoral", () => db.query("select fiel_temp_pins($1) r", [todos]))).rows[0].r;
+      assert.deepEqual(made.map((c) => c.code), ["B1"]);
+      assert.match(made[0].pin, /^[0-9]{4}$/);
+      const days = (new Date(made[0].until) - Date.now()) / 86400000;
+      assert.ok(days > 29 && days <= 30.1);
+      const login = (code, pin) => as("fiel", () => db.query("select fiel_pin_login($1,$2) r", [code, pin]), "service_role").then((r) => r.rows[0].r.status);
+      assert.equal(await login("B1", made[0].pin), "trocar");
+      assert.equal(await login("B4", "7391"), "ok");
+      assert.deepEqual((await as("admin", () => db.query("select fiel_temp_pins($1) r", [todos]))).rows[0].r, []);
+      const lista = Object.fromEntries((await as("pastoral", () => db.query("select * from fiel_access_list()"))).rows.map((r) => [r.parishioner_id, r.status]));
+      assert.equal(lista[semSenha], "provisoria"); assert.equal(lista[usa], "com_pin"); assert.equal(lista[semNumero], "sem_senha"); assert.equal(lista[arquivado], undefined);
+      await assert.rejects(as("pastoral", () => db.query("select fiel_temp_pins($1)", [Array(41).fill(semSenha)])), /40/);
+    });
+    await t.test("034: senha sorteada nunca é repetida (1111) nem sequência (1234)", async () => {
+      const pins = (await db.query("select fiel_random_pin() p from generate_series(1,3000)")).rows.map((r) => r.p);
+      assert.ok(pins.every((p) => /^[0-9]{4}$/.test(p) && !/^(\d)\1{3}$/.test(p) && !"01234567890".includes(p) && !"09876543210".includes(p)));
+      assert.ok(new Set(pins).size > 2000);
+    });
+    await t.test("034: número + nascimento não abre mais acesso", async () => {
+      await assert.rejects(as("outro", () => db.query("select claim_parishioner('B1','1980-01-01')")), /permission denied/);
+      for (const sql of ["fiel_check('B1','1980-01-01')", "fiel_set_pin('B1','1980-01-01','2468')", "fiel_reset_self('B1','1980-01-01','2468')"])
+        await assert.rejects(as("fiel", () => db.query("select " + sql), "service_role"), /permission denied/);
+    });
+    await t.test("Só o ADM dá acesso à equipe; a Pastoral não cria nem muda perfis", async () => {
+      for (const who of ["pastoral", "tesouraria", "fiel"])
+        await assert.rejects(as(who, () => db.query("select manage_member($1,'agente_pastoral',true)", [ids.outro])), /Acesso negado/);
+      await as("admin", () => db.query("select manage_member($1,'agente_pastoral',true)", [ids.outro]));
+      assert.equal((await db.query("select role from profiles where id=$1", [ids.outro])).rows[0].role, "agente_pastoral");
+      await as("admin", () => db.query("select manage_member($1,'dizimista',true)", [ids.outro]));
     });
     await t.test("Equipe: senha padrão só do ADM e colunas de login protegidas", async () => {
       await assert.rejects(as("pastoral", () => db.query("select staff_default_password_set('SenhaPadrao1')")), /Administrador/);

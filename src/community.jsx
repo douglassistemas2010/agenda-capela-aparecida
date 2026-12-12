@@ -8,6 +8,11 @@ const Reports = React.lazy(() => import("./Reports"));
 const ParishionerDetail = React.lazy(() => import("./ParishionerDetail"));
 const Parishioners = React.lazy(() => import("./Parishioners"));
 const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
+const AccessPasswords = React.lazy(() => import("./AccessPasswords"));
+import { qualityDb, qualityLink, setQualityPeople } from "./quality-access";
+// Ambiente de qualidade: senhas e entrada simuladas, sem banco (some do pacote de produção).
+const quality = import.meta.env.MODE === "qualidade";
+const accessLink = quality ? qualityLink : (code) => window.location.origin + window.location.pathname + "?numero=" + encodeURIComponent(code);
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
 import {
@@ -169,6 +174,7 @@ export default function Community({
         {
           id: "1",
           name: "Maria da Conceição",
+          external_code: "1",
           birthday: "1980-11-25",
           phone: "Exemplo",
           email: "Dados ilustrativos",
@@ -177,6 +183,7 @@ export default function Community({
         {
           id: "2",
           name: "José Antônio",
+          external_code: "2",
           birthday: "1975-11-28",
           phone: "Exemplo",
           active: true,
@@ -243,6 +250,10 @@ export default function Community({
       })),
     );
   }, [people]);
+  if (quality) setQualityPeople(people);
+  const accessDb = quality ? qualityDb : db;
+  const accessAllowed = () => quality || guard();
+  const [passwords, setPasswords] = useState(false);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
     if (loadError) { notify("Atualize os dados antes de continuar."); return false; }
@@ -843,6 +854,9 @@ export default function Community({
           notify={notify}
           reload={load}
           draft={detailId === "novo" ? draft : null}
+          accessDb={accessDb}
+          accessAllowed={accessAllowed}
+          accessLink={accessLink}
           onBack={() => {
             setDetailId(null);
             setDraft(null);
@@ -904,7 +918,11 @@ export default function Community({
             onOpen={(p) => setDetailId(p.id)}
             onNew={() => setDetailId("novo")}
             onImport={() => setShowImport((v) => !v)}
+            onPasswords={() => setPasswords(true)}
           />
+          {passwords && (
+            <AccessPasswords people={people} db={accessDb} allowed={accessAllowed} linkOf={accessLink} notify={notify} onClose={() => setPasswords(false)} />
+          )}
         </div>
       )}
       {section === "Relatórios" && finance && (

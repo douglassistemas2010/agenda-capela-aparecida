@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ArrowDownAZ, Check, Hash, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
+import { ArrowDownAZ, Check, Hash, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
 import { dateKey } from "./domain";
 import { waLink, waNumber } from "./whatsapp";
 import { ACTIVITY, activity, formatPhone, indexPayments, lastTithe, mobile, phoneHint } from "./parishioner-life";
@@ -55,7 +55,7 @@ function PhoneField({ person, db, guard, notify, reload }) {
   );
 }
 
-export default function Parishioners({ people, payments, photos, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport }) {
+export default function Parishioners({ people, payments, photos, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport, onPasswords }) {
   const today = dateKey(new Date());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(initialFilter || "todos");
@@ -99,6 +99,7 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
             <button key={k} role="radio" aria-checked={order === k} className={order === k ? "selected" : ""} onClick={() => setOrder(k)}><I size={17} /> {l}</button>
           ))}
         </div>
+        <button className="secondary" onClick={onPasswords}><KeyRound size={17} /> Senhas do app</button>
         <button className="secondary" onClick={onImport}><Upload size={17} /> Importar PDF</button>
         <button className="primary" onClick={onNew}><Plus size={17} /> Cadastrar</button>
       </div>

@@ -1,6 +1,4 @@
-// Entrada do fiel sem e-mail e sem senha (migração 023).
-//   verificar  {envelope, nascimento}        -> confere o cadastro
-//   criar_pin  {envelope, nascimento, pin}   -> grava o PIN e entra
+// Entrada do dizimista: número do carnê + senha de 4 números (migrações 023, 032 e 034).
 //   entrar     {envelope, pin}               -> entra com o PIN (provisória -> status "trocar")
 //   trocar_pin {envelope, pin, novo}         -> troca a senha provisória e entra (migração 032)
 // A sessão é aberta com um link mágico gerado aqui (nenhum e-mail é enviado):
@@ -17,8 +15,6 @@ const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: cors });
 const envelopeOk = (v: unknown) =>
   typeof v === "string" && /^[0-9A-Za-z-]{1,12}$/.test(v.trim());
-const dateOk = (v: unknown) =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const pinOk = (v: unknown) => typeof v === "string" && /^\d{4}$/.test(v);
 const firstName = (n: string) => String(n || "").trim().split(/\s+/)[0] || "";
 // Conta técnica do fiel: e-mail que nunca recebe mensagens.
@@ -77,44 +73,9 @@ Deno.serve(async (req) => {
       };
     }
 
-    if (action === "verificar") {
-      if (!dateOk(body?.nascimento)) return json({ status: "nao_confere" });
-      const { data, error } = await admin.rpc("fiel_check", {
-        p_code: envelope,
-        p_birthday: body.nascimento,
-      });
-      if (error) throw error;
-      return json({
-        status: data.status,
-        first_name: data.name ? firstName(data.name) : undefined,
-        number: data.code,
-      });
-    }
-    if (action === "criar_pin") {
-      if (!dateOk(body?.nascimento) || !pinOk(body?.pin))
-        return json({ status: "nao_confere" });
-      const { data, error } = await admin.rpc("fiel_set_pin", {
-        p_code: envelope,
-        p_birthday: body.nascimento,
-        p_pin: body.pin,
-      });
-      if (error) throw error;
-      if (data.status !== "ok") return json({ status: data.status });
-      return json(await session(data));
-    }
-    if (action === "redefinir") {
-      // Esqueci a senha: envelope + nascimento conferem -> senha nova e entra (migração 027).
-      if (!dateOk(body?.nascimento) || !pinOk(body?.pin))
-        return json({ status: "nao_confere" });
-      const { data, error } = await admin.rpc("fiel_reset_self", {
-        p_code: envelope,
-        p_birthday: body.nascimento,
-        p_pin: body.pin,
-      });
-      if (error) throw error;
-      if (data.status !== "ok") return json({ status: data.status });
-      return json(await session(data));
-    }
+    // 12/12/2026 (migração 034): número + nascimento não cria nem troca senha.
+    // A senha é gerada pela Pastoral ou pelo Administrador.
+    if (["verificar", "criar_pin", "redefinir"].includes(action)) return json({ status: "precisa_senha" });
     if (action === "entrar") {
       if (!pinOk(body?.pin)) return json({ status: "nao_confere" });
       const { data, error } = await admin.rpc("fiel_pin_login", {

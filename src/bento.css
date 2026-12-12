@@ -3678,3 +3678,14 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .quality-bar nav a { padding: 7px 12px; border-radius: 999px; background: #fff; color: #5c4300; font-size: 13px; font-weight: 600; text-decoration: none; }
 .quality-bar nav a[aria-current] { background: #153c7a; color: #fff; }
 @media (max-width: 700px) { .quality-bar nav { margin-left: 0; } }
+
+/* Senhas do app (12/12/2026) */
+.ap-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.ap-stats span { padding: 12px 6px; border-radius: 14px; background: #f3f5fa; color: #5f6a82; font-size: 13px; text-align: center; }
+.ap-stats b { display: block; color: var(--bt-navy); font-size: 1.5rem; }
+.modal .full + .full { margin-top: 8px; }
+.fe-first { opacity: 0.85; }
+.quality-entry .quality-bar { position: fixed; inset: 0 0 auto; z-index: 70; margin: 0; border-radius: 0; }
+.quality-entry .fe { top: 58px; }
+@media (max-width: 1000px) { .quality-entry .fe { top: 100px; } }
+@media (max-width: 480px) { .quality-entry .fe { top: 142px; } }

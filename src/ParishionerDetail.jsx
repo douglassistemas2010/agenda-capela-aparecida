@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
+import { Archive, ArrowLeft, Camera, KeyRound, MessageCircle, Printer, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
 import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
@@ -7,6 +7,7 @@ import { ActivityTag, Avatar } from "./Parishioners";
 import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { methodLabel } from "./payment-source";
+import { accessMessage, printCards } from "./access-card";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
@@ -34,33 +35,33 @@ async function squarePhoto(file) {
 }
 
 export default function ParishionerDetail({
-  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft,
+  person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink,
 }) {
   const today = dateKey(new Date());
   // Novo cadastro vindo de um pedido "Quero ser dizimista": já vem preenchido.
   const [f, setF] = useState(() => initial(person, draft));
   const [saved, setSaved] = useState(() => initial(person));
-  // Acesso ao app (envelope + PIN, migração 023): sem_acesso | aguardando_pin | com_pin | bloqueado
+  // Acesso ao app (migração 034): sem_acesso | aguardando_pin | com_pin | bloqueado | provisoria | provisoria_vencida
   const [access, setAccess] = useState(null);
   useEffect(() => {
-    if (!db || !person) return;
-    db.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
-  }, [db, person?.id]);
-  // Senha provisória (migração 032): 4 números, vale uma entrada por 7 dias; enviada pelo WhatsApp.
+    if (!accessDb || !person) return;
+    accessDb.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
+  }, [accessDb, person?.id]);
+  // Senha sorteada pelo app: vale uma entrada, por 30 dias; vai pelo WhatsApp ou em cartão impresso.
   const [temp, setTemp] = useState(null);
   async function tempPin() {
-    if (!guard()) return;
+    if (!accessAllowed()) return;
     if (!(await askConfirm({
-      title: "Gerar senha provisória?",
-      text: `${person.name.split(" ")[0]} entra com o número de dizimista e essa senha, e o app pede para criar a dele. Se o app estiver aberto em outro celular, ele será desconectado.`,
+      title: "Gerar senha do app?",
+      text: `${person.name.split(" ")[0]} entra com o número do carnê e essa senha, e o app pede para criar a própria. Se o app estiver aberto em outro celular, ele será desconectado.`,
       ok: "Gerar senha",
     }))) return;
-    const { data, error } = await db.rpc("fiel_temp_pin", { p_parishioner: person.id });
+    const { data, error } = await accessDb.rpc("fiel_temp_pin", { p_parishioner: person.id });
     if (error || !data?.pin) return notify("Não foi possível gerar. Confira sua permissão e o número de dizimista.");
     setAccess("provisoria");
     setTemp(data);
   }
-  const tempText = temp && `Olá, ${String(temp.name).split(" ")[0]}! Sua nova senha do Portal do Dizimista é ${temp.pin}. Entre com o seu número ${temp.code} e esta senha: ${window.location.origin + window.location.pathname}?numero=${encodeURIComponent(temp.code)} — o app vai pedir para você criar a sua.`;
+  const tempText = temp && accessMessage(temp, accessLink(temp.code));
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -237,33 +238,32 @@ export default function ParishionerDetail({
           <h2 className="rep-h2"><KeyRound size={18} /> Acesso ao app</h2>
           <p className="muted">
             {{
-              sem_acesso: person.birthday
-                ? `Ainda não entrou. Para entrar: número de dizimista ${person.external_code || "—"} + data de nascimento, e depois cria a senha de 4 números.`
-                : "Ainda não entrou. Falta a data de nascimento no cadastro: sem ela não dá para fazer o primeiro acesso.",
-              aguardando_pin: "Senha liberada: na próxima vez entra com o número de dizimista e a data de nascimento e cria a senha nova.",
-              com_pin: "Usa o app com senha de 4 números. Se esqueceu, gere uma nova senha e envie pelo WhatsApp.",
-              bloqueado: "Bloqueado por muitas senhas erradas. Gere uma nova senha e envie pelo WhatsApp.",
-              provisoria: "Senha provisória enviada: vale uma entrada, por 7 dias. Ao entrar, cria a senha dele.",
-              provisoria_vencida: "A senha provisória venceu sem uso. Gere outra se a pessoa ainda precisar.",
+              sem_acesso: "Ainda não tem senha. Gere e entregue à pessoa: ela entra com o número do carnê e cria a própria.",
+              aguardando_pin: "Está sem senha. Gere uma nova e entregue à pessoa.",
+              com_pin: "Já usa o app com a própria senha. Se esqueceu, gere outra.",
+              bloqueado: "Bloqueado por muitas senhas erradas. Gere uma nova senha e entregue à pessoa.",
+              provisoria: "Senha gerada, mas a pessoa ainda não entrou. Se ela perdeu, gere outra.",
+              provisoria_vencida: "A senha venceu sem uso. Gere outra.",
             }[access]}
           </p>
-          {person.external_code && access !== "sem_acesso" && (
-            <button type="button" className="secondary" onClick={tempPin}><KeyRound size={16} /> Nova senha (WhatsApp)</button>
-          )}
+          {person.external_code ? (
+            <button type="button" className={/^(sem_acesso|aguardando_pin|provisoria_vencida)$/.test(access) ? "primary" : "secondary"} onClick={tempPin}><KeyRound size={16} /> {/^(sem_acesso|aguardando_pin)$/.test(access) ? "Gerar senha" : "Gerar nova senha"}</button>
+          ) : <p className="muted">Falta o número do carnê no cadastro.</p>}
         </section>
       )}
 
       {temp && (
         <div className="modal-backdrop" onClick={() => setTemp(null)}>
-          <section className="modal" role="dialog" aria-modal="true" aria-label="Senha provisória" onClick={(e) => e.stopPropagation()}>
+          <section className="modal" role="dialog" aria-modal="true" aria-label="Senha do app" onClick={(e) => e.stopPropagation()}>
             <button className="close icon-btn" aria-label="Fechar" onClick={() => setTemp(null)}><X /></button>
             <span className="modal-icon"><KeyRound /></span>
-            <h2>Senha provisória</h2>
+            <h2>Senha do app</h2>
             <p className="pf-pin" aria-label={`Senha ${temp.pin.split("").join(" ")}`}>{temp.pin.split("").map((d, i) => <span key={i}>{d}</span>)}</p>
-            <p className="muted">Vale para uma entrada, por 7 dias. Número de dizimista: <b>{temp.code}</b>.</p>
+            <p className="muted">Número: <b>{temp.code}</b>. Vale por 30 dias e só aparece agora. Ao entrar, {temp.name.split(" ")[0]} cria a própria.</p>
             {cel ? (
               <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Enviar pelo WhatsApp</a>
-            ) : <p className="muted">Sem celular no cadastro: copie a mensagem e envie por outro meio.</p>}
+            ) : <p className="muted">Sem celular no cadastro: imprima o cartão e entregue em mãos.</p>}
+            <button type="button" className="secondary full" onClick={async () => { if (!(await printCards([temp], accessLink))) notify("Permita abrir janelas para imprimir o cartão."); }}><Printer size={18} /> Imprimir cartão</button>
             <button type="button" className="secondary full" onClick={() => { navigator.clipboard?.writeText(tempText); notify("Mensagem copiada."); }}>Copiar mensagem</button>
           </section>
         </div>
