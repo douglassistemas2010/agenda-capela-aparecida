@@ -1,10 +1,9 @@
 // Usuários da equipe (07/12/2026): só o Administrador usa.
-//   criar        {nome, sobrenome, perfil} -> cria nome.sobrenome com a senha padrão
-//                                            (troca obrigatória no 1º acesso)
-//   senha_padrao {user_id}                 -> volta à senha padrão e encerra as sessões
-// A senha padrão fica no banco (capela_private), lida só aqui com a service_role.
+//   criar      {nome, sobrenome, perfil} -> cria nome.sobrenome e devolve a senha provisória
+//   nova_senha {user_id}                 -> sorteia outra provisória e encerra as sessões
+// A senha provisória é só daquela pessoa, aparece uma vez e a troca é obrigatória (migração 035).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { staffLogin, uniqueLogin, staffEmail } from "../_shared/staff-login.js";
+import { staffLogin, uniqueLogin, staffEmail, staffPassword } from "../_shared/staff-login.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -40,10 +39,6 @@ Deno.serve(async (req) => {
     const { data: myProfile } = await admin.from("profiles").select("name").eq("id", me.id).maybeSingle();
     const audit = (row_id: string, action: string, summary: string) =>
       admin.from("audit_log").insert({ user_id: me.id, user_name: myProfile?.name || "Administrador", entity: "usuarios", row_id, action, summary });
-    const defaultPassword = async () => {
-      const { data } = await admin.rpc("staff_default_password_get");
-      return typeof data === "string" && data.length >= 8 ? data : null;
-    };
 
     const body = await req.json().catch(() => ({}));
     if (body?.action === "criar") {
@@ -52,8 +47,7 @@ Deno.serve(async (req) => {
       const nome = clean(body.nome), sobrenome = clean(body.sobrenome);
       const base = staffLogin(nome, sobrenome);
       if (!base) return json({ status: "nome_invalido" });
-      const senha = await defaultPassword();
-      if (!senha) return json({ status: "sem_senha_padrao" });
+      const senha = staffPassword();
       const { data: taken, error: takenError } = await admin.from("profiles").select("login").like("login", base + "%");
       if (takenError) throw takenError;
       const login = uniqueLogin(base, (taken || []).map((r: { login: string }) => r.login));
@@ -69,28 +63,28 @@ Deno.serve(async (req) => {
       const up = await admin.from("profiles")
         .update({ name: fullName, login, role: perfil, approved: true, must_change_password: true })
         .eq("id", id);
-      if (up.error) {
+      const mark = up.error ? up : await admin.rpc("staff_temp_mark", { p_user: id });
+      if (mark.error) {
         await admin.auth.admin.deleteUser(id);
-        throw up.error;
+        throw mark.error;
       }
       await audit(id, "criou usuário", `${fullName} (${login}) · ${PERFIS[perfil]}`);
-      return json({ status: "ok", login, id });
+      return json({ status: "ok", login, id, senha });
     }
 
-    if (body?.action === "senha_padrao") {
+    if (body?.action === "nova_senha") {
       if (!uuid(body.user_id)) return json({ status: "negado" });
       if (body.user_id === me.id) return json({ status: "proprio" });
       const { data: alvo } = await admin.from("profiles").select("id,name,role,login").eq("id", body.user_id).maybeSingle();
       if (!alvo || alvo.role === "dizimista") return json({ status: "negado" });
-      const senha = await defaultPassword();
-      if (!senha) return json({ status: "sem_senha_padrao" });
+      const senha = staffPassword();
       const r = await admin.auth.admin.updateUserById(alvo.id, { password: senha });
       if (r.error) throw r.error;
-      const up = await admin.from("profiles").update({ must_change_password: true }).eq("id", alvo.id);
-      if (up.error) throw up.error;
-      await admin.rpc("staff_revoke_sessions", { p_user: alvo.id });
-      await audit(alvo.id, "voltou à senha padrão", `${alvo.name || alvo.login} volta a entrar com a senha padrão`);
-      return json({ status: "ok" });
+      // Exige a troca e encerra as sessões abertas.
+      const mark = await admin.rpc("staff_temp_mark", { p_user: alvo.id });
+      if (mark.error) throw mark.error;
+      await audit(alvo.id, "gerou senha provisória", `Nova senha provisória para ${alvo.name || alvo.login}; sessões anteriores encerradas`);
+      return json({ status: "ok", login: alvo.login, senha });
     }
     return json({ error: "Ação desconhecida" }, 400);
   } catch (e) {

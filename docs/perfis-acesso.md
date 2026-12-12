@@ -1,6 +1,6 @@
 # Perfis e acessos atuais
 
-Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha padrão e troca obrigatória no 1º acesso). Os cargos são conferidos pelo banco; a URL não concede cargo.
+Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha provisória só daquela pessoa e troca obrigatória no 1º acesso, exigida também pelo banco). Os cargos são conferidos pelo banco; a URL não concede cargo.
 
 | Perfil | Gestão permitida | Restrições |
 |---|---|---|

@@ -363,7 +363,7 @@ function App() {
     canWrite =
       !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
     admin = ownerAdmin && !previewing;
-  // Equipe com senha padrão: precisa criar a própria antes de usar o portal (migração 032).
+  // Equipe com senha provisória: precisa criar a própria antes de usar o portal (migração 032).
   const mustChangePassword =
     !demo && !!session && !!profile?.approved && !!profile?.must_change_password && profile.role !== "dizimista";
   const notify = (m) => setToast(m);
@@ -664,7 +664,7 @@ function App() {
     const email = loginEmail(f.get("email"));
     if (!email) return notify("Digite o seu usuário.");
     if (modal.mode === "reset" && isStaffEmail(email))
-      return notify("Peça ao Administrador para voltar à senha padrão.");
+      return notify("Peça uma nova senha ao Administrador.");
     setBusy(true);
     const result =
       modal.mode === "reset"
@@ -1184,7 +1184,7 @@ function App() {
                 )}
               {tab === "Pessoas" && effectiveRole === "admin" && (
                 <React.Suspense fallback={<p className="muted">Carregando usuários…</p>}>
-                  <StaffUsers db={db} demo={demo} session={session} notify={notify} />
+                  <StaffUsers db={quality ? qualityDb : db} demo={demo && !quality} session={quality ? { user: { id: "adm" } } : session} notify={notify} />
                 </React.Suspense>
               )}
             </>
@@ -1310,7 +1310,7 @@ function App() {
                     {demo
                       ? "A autenticação ainda precisa ser ativada."
                       : modal.mode === "reset"
-                        ? "Usuário da equipe? Peça ao Administrador para voltar à senha padrão. Conta com e-mail recebe o link de recuperação."
+                        ? "Usuário da equipe? Peça uma nova senha ao Administrador. Conta com e-mail recebe o link de recuperação."
                         : "Entre com o usuário que o Administrador criou para você."}
                   </p>
                   <form onSubmit={auth}>
@@ -1361,7 +1361,7 @@ function App() {
                     {modal.mode === "reset" ? "Voltar para entrar" : "Esqueci minha senha"}
                   </button>
                   <small className="muted">
-                    Primeira vez? Use a senha padrão que o Administrador passou: o portal pede uma senha nova.
+                    Primeira vez? Use a senha que o Administrador passou: o portal pede para você criar a sua.
                   </small>
                 </>
               )}

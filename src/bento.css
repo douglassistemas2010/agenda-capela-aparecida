@@ -3689,3 +3689,6 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .quality-entry .fe { top: 58px; }
 @media (max-width: 1000px) { .quality-entry .fe { top: 100px; } }
 @media (max-width: 480px) { .quality-entry .fe { top: 142px; } }
+.su-cred { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 8px 14px; margin: 14px 0; padding: 14px 16px; border-radius: 14px; background: #f3f5fa; text-align: left; }
+.su-cred span { color: #5f6a82; font-size: 13px; }
+.su-cred b { color: var(--bt-navy); font-size: 1.125rem; overflow-wrap: anywhere; }

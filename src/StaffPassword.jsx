@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { KeyRound } from "lucide-react";
 
-// Equipe entrou com a senha padrão (migração 032): cria a própria antes de usar o portal.
+// Equipe entrou com a senha provisória (migração 035): cria a própria antes de usar o portal.
 // Também serve para "Alterar minha senha" depois.
 export default function StaffPassword({ db, notify, name, first = true, onDone, onExit }) {
   const [a, setA] = useState("");
@@ -19,7 +19,7 @@ export default function StaffPassword({ db, notify, name, first = true, onDone, 
       setBusy(false);
       return setMsg(
         error.code === "same_password" || /different/i.test(error.message)
-          ? "Escolha uma senha diferente da senha padrão."
+          ? "Escolha uma senha diferente da que você recebeu."
           : "Não foi possível salvar. Tente de novo.",
       );
     }
@@ -36,7 +36,7 @@ export default function StaffPassword({ db, notify, name, first = true, onDone, 
       <h1>{first ? "Crie a sua senha" : "Alterar minha senha"}</h1>
       <p>
         {first
-          ? `Olá${firstName ? `, ${firstName}` : ""}! Você entrou com a senha padrão. Escolha uma senha só sua para continuar.`
+          ? `Olá${firstName ? `, ${firstName}` : ""}! Você entrou com a senha provisória. Crie uma senha só sua para continuar.`
           : "Escolha uma senha nova com pelo menos 8 caracteres."}
       </p>
       <form onSubmit={save} className="staff-password-form">

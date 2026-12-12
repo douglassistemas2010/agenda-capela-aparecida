@@ -1,6 +1,29 @@
 // QUALIDADE: simula a senha gerada pela Pastoral e a entrada do dizimista, sem Supabase.
+// Simula também "Pessoas e acessos" (usuários da equipe).
 // Fica só na aba do navegador (sessionStorage) e some ao fechar. Nunca entra no site de produção.
-const KEY = "capela-qualidade-acesso";
+import { staffLogin, staffPassword, uniqueLogin } from "../supabase/functions/_shared/staff-login.js";
+const KEY = "capela-qualidade-acesso", TEAM = "capela-qualidade-equipe";
+const person = (id, name, login, role, extra) => ({ id, name, login, role, approved: true, must_change_password: false, ...extra });
+const firstTeam = () => [
+  person("adm", "Administrador Exemplo", "adm.exemplo", "admin"),
+  person("pas", "Pastoral Exemplo", "pastoral.exemplo", "agente_pastoral"),
+  person("tes", "Tesouraria Exemplo", "tesouraria.exemplo", "tesouraria", { approved: false }),
+];
+const team = () => { try { return JSON.parse(sessionStorage.getItem(TEAM)) || firstTeam(); } catch { return firstTeam(); } };
+const saveTeam = (list) => { try { sessionStorage.setItem(TEAM, JSON.stringify(list)); } catch {} };
+const change = (id, values) => saveTeam(team().map((p) => (p.id === id ? { ...p, ...values } : p)));
+function staff({ action, nome, sobrenome, perfil, user_id }) {
+  const list = team(), senha = staffPassword();
+  if (action === "criar") {
+    const base = staffLogin(nome, sobrenome);
+    if (!base) return { status: "nome_invalido" };
+    const login = uniqueLogin(base, list.map((p) => p.login));
+    saveTeam([...list, person(crypto.randomUUID(), `${nome} ${sobrenome}`.trim(), login, perfil, { must_change_password: true })]);
+    return { status: "ok", login, senha };
+  }
+  change(user_id, { must_change_password: true });
+  return { status: "ok", login: list.find((p) => p.id === user_id)?.login, senha };
+}
 let people = [];
 export const setQualityPeople = (list) => { people = list; };
 const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -17,6 +40,7 @@ function generate(id) {
   return { id, pin, name: p.name, code: p.external_code, until: new Date(Date.now() + 30 * 86400000).toISOString() };
 }
 const rpcs = {
+  manage_member: ({ member_id, new_role, new_approved }) => change(member_id, { role: new_role, approved: new_approved }),
   fiel_temp_pin: ({ p_parishioner }) => generate(p_parishioner),
   fiel_temp_pins: ({ p_ids }) => p_ids.map(generate).filter(Boolean),
   fiel_access_list: () => people.map((p) => ({ parishioner_id: p.id, status: statusOf(read()[p.external_code]) })),
@@ -38,7 +62,9 @@ function enter({ action, envelope, pin, novo }) {
   return { status: a.temp ? "trocar" : "ok", ...who };
 }
 export const qualityDb = {
+  // Só a consulta de "Pessoas e acessos".
+  from: () => ({ select: () => ({ neq: () => ({ order: async () => ({ data: team().sort((a, b) => a.name.localeCompare(b.name, "pt-BR")), error: null }) }) }) }),
   rpc: async (name, args) => ({ data: rpcs[name] ? rpcs[name](args || {}) : null, error: null }),
-  functions: { invoke: async (name, { body }) => ({ data: name === "fiel-acesso" ? enter(body) : { status: "ok" }, error: null }) },
+  functions: { invoke: async (name, { body }) => ({ data: name === "fiel-acesso" ? enter(body) : name === "equipe-usuarios" ? staff(body) : { status: "ok" }, error: null }) },
   auth: { verifyOtp: async () => { window.location.href = "?visao=dizimista"; return { error: null }; } },
 };

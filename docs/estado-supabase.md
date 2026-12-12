@@ -1,11 +1,15 @@
 # Verificação do Supabase — 28/11/2026
 
-## Senha gerada pela Pastoral — 12/12/2026 (NÃO aplicada em produção)
+## Senha individual da equipe — 12/12/2026 (NÃO aplicada em produção)
 
-- Migração **034** e nova **fiel-acesso** prontas e testadas no ramo `qualidade`; aguardam o "pode subir" do Douglas.
-- Ordem na produção: backup → Edge Function `fiel-acesso` → migração 034 → site. A função nova funciona com o banco antigo; o contrário quebra o primeiro acesso por nascimento de quem estiver com o app antigo aberto.
-- A 034 fecha `claim_parishioner` (conta por e-mail + número + nascimento), `fiel_check`, `fiel_set_pin` e `fiel_reset_self`.
-- Pendente na equipe: senha padrão nunca definida (criação de usuários parada) e "Trocar perfil" reativa usuário desativado.
+- Migração **035** e nova **equipe-usuarios** prontas no ramo `qualidade`; aguardam o "pode subir". Ordem: backup → Edge Function → migração → site, em sequência (entre a função e a migração, criar usuário falha e desfaz a conta).
+- Sai a senha padrão igual para todos (nunca foi definida). Com senha provisória pendente, `has_role` nega tudo. "Trocar perfil" não reativa mais quem está desativado.
+
+## Senha gerada pela Pastoral — 12/12/2026 (APLICADA)
+
+- Migração **034**, função **fiel-acesso** e site (commit f747b19) publicados com OK do Douglas. Backup: `dados-privados/backups/antes-034-*.json`.
+- Fechados `claim_parishioner`, `fiel_check`, `fiel_set_pin` e `fiel_reset_self` (número + nascimento).
+- Teste real com as contas de teste: Pastoral gerou a senha do 9999, entrada, troca obrigatória, senha sorteada recusada depois, nova entrada. Situação: 169 sem senha, 4 já usam.
 
 ## Varredura de integridade e segurança — 08/12/2026
 

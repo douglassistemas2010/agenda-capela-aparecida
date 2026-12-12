@@ -30,3 +30,15 @@ export function uniqueLogin(base, taken) {
 
 export const staffEmail = (login) => `${login}@${STAFF_DOMAIN}`;
 export const isStaffEmail = (email) => String(email || "").toLowerCase().endsWith("@" + STAFF_DOMAIN);
+
+// Senha provisória sorteada, só daquela pessoa: 4 letras + 4 números, sem caracteres
+// que confundem (i, l, o). Ex.: "kmtr-4827". Troca obrigatória no 1º acesso.
+const LETTERS = "abcdefghjkmnpqrstuvwxyz";
+const pick = (n) => {
+  const max = 256 - (256 % n), b = new Uint8Array(1);
+  do crypto.getRandomValues(b); while (b[0] >= max);
+  return b[0] % n;
+};
+export const staffPassword = () =>
+  Array.from({ length: 4 }, () => LETTERS[pick(LETTERS.length)]).join("") + "-" +
+  Array.from({ length: 4 }, () => pick(10)).join("");

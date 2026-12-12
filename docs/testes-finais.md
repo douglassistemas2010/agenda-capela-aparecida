@@ -13,7 +13,7 @@ Para testar dois perfis ao mesmo tempo, use navegadores ou janelas anônimas dif
 
 ## Roteiro de conferência
 
-1. **Acesso:** abrir o link, entrar como dizimista (número + senha) e, em outra janela, pela "Área da equipe" com `nome.sobrenome`. Usuário novo ou que voltou à senha padrão é obrigado a criar a própria senha antes de ver o portal.
+1. **Acesso:** abrir o link, entrar como dizimista (número + senha) e, em outra janela, pela "Área da equipe" com `nome.sobrenome`. Usuário novo ou com senha nova gerada pelo ADM é obrigado a criar a própria senha antes de ver o portal.
 2. **Pastoral e ADM:** lançar dinheiro e Pix conferido, verificar o Painel e o Financeiro, abrir relatório do mesmo período e comparar totais. Fechar e reabrir mês; testar que lançamento fechado não é editado ou excluído.
 3. **Sem rede:** com o Financeiro já carregado, desligar a conexão e lançar um valor fictício identificado. Confirmar que aparece guardado; religar e conferir exatamente uma inclusão. Durante a sincronização, lançar outro valor e verificar que ele continua na fila ou é recebido. Não limpar o armazenamento enquanto houver itens pendentes.
 4. **Caixa:** lançar entrada e despesa de teste, comparar saldo e relatório. Excluir uma despesa própria e verificar o histórico. Uma despesa de outro autor só pode ser excluída pelo ADM.
@@ -30,7 +30,7 @@ O build separa as telas de entrada, perfil e gestão para reduzir o JavaScript i
 
 ## Dados usados nos testes
 
-Contas de teste (07/12/2026): Pastoral `pastoral.teste`, Tesouraria `tesouraria.teste` (e-mails técnicos `@equipe.invalid`), Dizimista pelo número 9999 + senha. Administrador = `douglas`. As senhas não ficam neste repositório; estão na página privada "Meus projetos" do Douglas. Para redefinir: Pessoas e acessos → ⋯ → Voltar à senha padrão.
+Contas de teste (07/12/2026): Pastoral `pastoral.teste`, Tesouraria `tesouraria.teste` (e-mails técnicos `@equipe.invalid`), Dizimista pelo número 9999 + senha. Administrador = `douglas`. As senhas não ficam neste repositório; estão na página privada "Meus projetos" do Douglas. Para redefinir: Pessoas e acessos → ⋯ → Gerar nova senha.
 
 Os testes manuais feitos no site online gravam de verdade quando a conta tem permissão. Identifique lançamentos fictícios e revise o histórico ao finalizar. O cadastro antigo 9999 foi preservado; o código não o escolhe mais automaticamente, e a função de troca de senha de simulação foi removida.
 

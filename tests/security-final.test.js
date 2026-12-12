@@ -16,7 +16,7 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
   try {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
       create schema auth;create schema storage;create schema extensions;create extension pgcrypto;
-      create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz);
+      create table auth.users(id uuid primary key,encrypted_password text,email text,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz);
       create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid);
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -163,15 +163,26 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal((await db.query("select role from profiles where id=$1", [ids.outro])).rows[0].role, "agente_pastoral");
       await as("admin", () => db.query("select manage_member($1,'dizimista',true)", [ids.outro]));
     });
-    await t.test("Equipe: senha padrão só do ADM e colunas de login protegidas", async () => {
-      await assert.rejects(as("pastoral", () => db.query("select staff_default_password_set('SenhaPadrao1')")), /Administrador/);
-      await assert.rejects(as("admin", () => db.query("select staff_default_password_set('curta')")), /8/);
-      await as("admin", () => db.query("select staff_default_password_set('SenhaPadrao1')"));
-      assert.equal((await as("admin", () => db.query("select staff_default_password_defined() d"))).rows[0].d, true);
-      assert.equal((await as("pastoral", () => db.query("select staff_default_password_defined() d"))).rows[0].d, false);
-      await assert.rejects(as("admin", () => db.query("select staff_default_password_get()")), /permission denied/);
-      assert.equal((await as("admin", () => db.query("select staff_default_password_get() p"), "service_role")).rows[0].p, "SenhaPadrao1");
-      await assert.rejects(as("pastoral", () => db.query("select * from capela_private.staff_settings")), /permission denied/);
+    await t.test("035: senha provisória da equipe é individual e o banco exige a troca", async () => {
+      assert.equal((await db.query("select count(*)::int n from pg_proc where proname like 'staff_default_password%'")).rows[0].n, 0);
+      const hash = (h) => db.query("update auth.users set encrypted_password=$1 where id=$2", [h, ids.tesouraria]);
+      const podeLer = async () => (await as("tesouraria", () => db.query("select has_role(array['tesouraria']) r"))).rows[0].r;
+      assert.equal(await podeLer(), true);
+      await hash("provisoria");
+      await assert.rejects(as("admin", () => db.query("select staff_temp_mark($1)", [ids.tesouraria])), /permission denied/);
+      await db.query("insert into auth.sessions(user_id) values($1)", [ids.tesouraria]);
+      await as("admin", () => db.query("select staff_temp_mark($1)", [ids.tesouraria]), "service_role");
+      assert.equal((await db.query("select count(*)::int n from auth.sessions where user_id=$1", [ids.tesouraria])).rows[0].n, 0);
+      assert.equal(await podeLer(), false);
+      await assert.rejects(as("tesouraria", () => db.query("select my_password_changed()")), /Crie a sua senha/);
+      assert.equal(await podeLer(), false);
+      await hash("propria");
+      await as("tesouraria", () => db.query("select my_password_changed()"));
+      assert.equal(await podeLer(), true);
+      await assert.rejects(as("admin", () => db.query("select staff_temp_mark($1)", [ids.fiel]), "service_role"), /inexistente/);
+      await assert.rejects(as("admin", () => db.query("select * from capela_private.staff_temp_password")), /permission denied/);
+    });
+    await t.test("Equipe: colunas de login protegidas", async () => {
       await assert.rejects(as("admin", () => db.query("select staff_revoke_sessions($1)", [ids.pastoral])), /permission denied/);
       await db.query("update profiles set login='pastoral.teste',must_change_password=true where id=$1", [ids.pastoral]);
       await as("pastoral", () => db.query("update profiles set must_change_password=false where id=$1", [ids.pastoral])).catch(() => {});
