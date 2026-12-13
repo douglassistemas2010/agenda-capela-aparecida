@@ -1,8 +1,8 @@
 # Verificação do Supabase — 28/11/2026
 
-## Senha individual da equipe — 12/12/2026 (NÃO aplicada em produção)
+## Senha individual da equipe — 12/12/2026 (APLICADA)
 
-- Migração **035** e nova **equipe-usuarios** prontas no ramo `qualidade`; aguardam o "pode subir". Ordem: backup → Edge Function → migração → site, em sequência (entre a função e a migração, criar usuário falha e desfaz a conta).
+- Migrações **035** e **036**, função **equipe-usuarios** (v2) e site (commit b42c921) publicados em 12/12/2026 com OK do Douglas. Backup: `dados-privados/backups/antes-036-*.json`. Teste real com pastoral.teste e 9999 (lançou 3 meses, gerou PDF, excluiu). Ordem: backup → Edge Function → migração → site, em sequência (entre a função e a migração, criar usuário falha e desfaz a conta).
 - Sai a senha padrão igual para todos (nunca foi definida). Com senha provisória pendente, `has_role` nega tudo. "Trocar perfil" não reativa mais quem está desativado.
 
 ## Senha gerada pela Pastoral — 12/12/2026 (APLICADA)
@@ -313,7 +313,7 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 
 - A pedido do Douglas: cadastros de simulação **9998** ("Dizimista Teste 2 (simulação)", nascimento 05/05/1985) e **9997** ("Dizimista Teste 3 (simulação)", nascimento 10/10/1990), com senha de 4 números criada pela própria `fiel-acesso` (verificar → criar_pin → entrar = ok). Senhas só na página privada "Meus projetos". Antes da produção: apagar os cadastros/contas 9999, 9998 e 9997.
 
-## 12/12/2026 — Pastoral do Dízimo sem ofertas (migração 036, AINDA NÃO aplicada em produção)
+## 12/12/2026 — Pastoral do Dízimo sem ofertas (migração 036, APLICADA)
 
 - Pedido do Douglas: "pastoral dízimo nunca vê ofertas, ele só controla dízimos". Oferta e contribuição = só Tesouraria e Administrador; o fiel continua vendo as próprias.
 - **036** (`036_ofertas_fora_da_pastoral.sql`): leitura, lançamento, exclusão, comprovantes e histórico da Pastoral restritos a Dízimo; aviso "Lembrete de oferta" só do Administrador; `receipt_in_use` mantém a trava de não apagar comprovante em uso. Nenhum lançamento é alterado ou apagado.
