@@ -182,6 +182,40 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal(lista[semSenha], "provisoria"); assert.equal(lista[usa], "com_pin"); assert.equal(lista[semNumero], "sem_senha"); assert.equal(lista[arquivado], undefined);
       await assert.rejects(as("pastoral", () => db.query("select fiel_temp_pins($1)", [Array(41).fill(semSenha)])), /40/);
     });
+    await t.test("037: histórico mostra as senhas geradas e se a pessoa já entrou; a própria nunca aparece", async () => {
+      const p = (await as("admin", () => db.query("insert into parishioners(name,external_code,active,created_by) values('Com Histórico','H1',true,$1) returning id", [ids.admin]))).rows[0].id;
+      const hist = async (who = "pastoral") => (await as(who, () => db.query("select * from fiel_temp_history($1)", [p]))).rows;
+      const gera = async () => (await as("pastoral", () => db.query("select fiel_temp_pin($1) r", [p]))).rows[0].r.pin;
+      for (const who of ["tesouraria", "fiel"]) await assert.rejects(hist(who), /Acesso negado/);
+      await assert.rejects(as("pastoral", () => db.query("select * from capela_private.fiel_temp_history")), /permission denied/);
+      assert.deepEqual(await hist(), []);
+      const um = await gera();
+      let h = await hist();
+      assert.equal(h.length, 1); assert.equal(h[0].status, "valendo"); assert.equal(h[0].pin, um); assert.ok(h[0].created_by);
+      // Digitar a provisória sem criar a própria ainda não é acesso.
+      await as("fiel", () => db.query("select fiel_pin_login('H1',$1)", [um]), "service_role");
+      assert.equal((await hist())[0].status, "valendo");
+      const dois = await gera();
+      h = await hist("admin");
+      assert.deepEqual(h.map((x) => [x.status, x.pin]), [["valendo", dois], ["trocada", um]]);
+      // Pior caso: a pessoa escolhe como própria um número que já estava no histórico.
+      const propria = um === dois ? "2468" : um;
+      assert.equal((await as("fiel", () => db.query("select fiel_temp_swap('H1',$1,$2) r", [dois, propria]), "service_role")).rows[0].r.status, "ok");
+      h = await hist();
+      assert.equal(h[0].status, "usada"); assert.equal(h[0].pin, dois); assert.ok(h[0].used_at);
+      assert.ok(!h.some((x) => x.pin === propria));
+      // Também quando ela troca a própria senha depois.
+      await db.query("update fiel_access set pin_hash=crypt($2,gen_salt('bf',4)) where parishioner_id=$1", [p, dois]);
+      assert.ok(!(await hist()).some((x) => x.pin === dois));
+      const tres = await gera();
+      await db.query("update capela_private.fiel_temp_history set valid_until=now()-interval '1 minute' where parishioner_id=$1 and used_at is null and replaced_at is null", [p]);
+      h = await hist();
+      assert.deepEqual(h.map((x) => x.status), ["vencida", "usada", "trocada"]); assert.equal(h[0].pin, tres);
+      // Liberação pela equipe (apaga a senha) não conta como uso.
+      await gera();
+      await db.query("update fiel_access set pin_hash=null where parishioner_id=$1", [p]);
+      assert.equal((await hist())[0].status, "trocada");
+    });
     await t.test("034: senha sorteada nunca é repetida (1111) nem sequência (1234)", async () => {
       const pins = (await db.query("select fiel_random_pin() p from generate_series(1,3000)")).rows.map((r) => r.p);
       assert.ok(pins.every((p) => /^[0-9]{4}$/.test(p) && !/^(\d)\1{3}$/.test(p) && !"01234567890".includes(p) && !"09876543210".includes(p)));

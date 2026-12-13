@@ -26,7 +26,7 @@ export default function AccessPasswords({ people, db, allowed, linkOf, notify, o
     if (!allowed()) return;
     if (!(await askConfirm({
       title: `Gerar senha para ${missing.length}?`,
-      text: "Cada dizimista sem senha recebe 4 números sorteados. Quem já usa o app não muda. As senhas aparecem só agora: imprima os cartões em seguida.",
+      text: "Cada dizimista sem senha recebe 4 números sorteados. Quem já usa o app não muda. Imprima os cartões em seguida.",
       ok: "Gerar senhas",
     }))) return;
     setBusy(true);
@@ -51,7 +51,7 @@ export default function AccessPasswords({ people, db, allowed, linkOf, notify, o
     if (busy) return;
     if (cards.length && !printed && !(await askConfirm({
       title: "Fechar sem imprimir?",
-      text: "As senhas geradas não aparecem de novo. Depois, só gerando outra na ficha de cada pessoa.",
+      text: "Depois, cada senha só pode ser vista na ficha da pessoa, uma por uma.",
       ok: "Fechar assim mesmo", danger: true,
     }))) return;
     onClose();

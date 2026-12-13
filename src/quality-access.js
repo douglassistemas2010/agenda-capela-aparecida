@@ -32,18 +32,23 @@ export const qualityLink = (code) =>
   window.location.origin + window.location.pathname + "?visao=entrada&numero=" + encodeURIComponent(code);
 
 const statusOf = (a) => (!a ? "sem_senha" : a.temp ? "provisoria" : "com_pin");
+const closeLog = (a, status) => (a?.log || []).map((h) => (h.status === "valendo" ? { ...h, status, used_at: status === "usada" ? new Date().toISOString() : null } : h));
 function generate(id) {
   const p = people.find((x) => x.id === id);
   if (!p?.external_code) return null;
+  const old = read()[p.external_code];
   const pin = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
-  save({ ...read(), [p.external_code]: { pin, temp: true, name: p.name } });
-  return { id, pin, name: p.name, code: p.external_code, until: new Date(Date.now() + 30 * 86400000).toISOString() };
+  const until = new Date(Date.now() + 30 * 86400000).toISOString();
+  const log = [{ id: crypto.randomUUID(), status: "valendo", pin, created_at: new Date().toISOString(), created_by: "Pastoral Exemplo", valid_until: until }, ...closeLog(old, "trocada")];
+  save({ ...read(), [p.external_code]: { pin, temp: true, name: p.name, log } });
+  return { id, pin, name: p.name, code: p.external_code, until };
 }
 const rpcs = {
   manage_member: ({ member_id, new_role, new_approved }) => change(member_id, { role: new_role, approved: new_approved }),
   fiel_temp_pin: ({ p_parishioner }) => generate(p_parishioner),
   fiel_temp_pins: ({ p_ids }) => p_ids.map(generate).filter(Boolean),
   fiel_access_list: () => people.map((p) => ({ parishioner_id: p.id, status: statusOf(read()[p.external_code]) })),
+  fiel_temp_history: ({ p_parishioner }) => read()[people.find((p) => p.id === p_parishioner)?.external_code]?.log || [],
   fiel_access_status: ({ p_parishioner }) => {
     const s = statusOf(read()[people.find((p) => p.id === p_parishioner)?.external_code]);
     return s === "sem_senha" ? "sem_acesso" : s;
@@ -56,7 +61,7 @@ function enter({ action, envelope, pin, novo }) {
   const who = { first_name: a.name.split(" ")[0], number: envelope };
   if (action === "trocar_pin") {
     if (novo === pin) return { status: "mesma_senha" };
-    save({ ...all, [envelope]: { ...a, pin: novo, temp: false } });
+    save({ ...all, [envelope]: { ...a, pin: novo, temp: false, log: closeLog(a, "usada") } });
     return { status: "ok", ...who };
   }
   return { status: a.temp ? "trocar" : "ok", ...who };

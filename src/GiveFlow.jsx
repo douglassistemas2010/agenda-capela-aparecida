@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Check, Copy, HandCoins, HandHeart, Heart, Landmark, Share2, UserPlus } from "lucide-react";
-import { monthLabel } from "./whatsapp";
+import { monthLabel, waLink } from "./whatsapp";
 import { dateKey } from "./domain";
 import { saveContact, CONTACT_NAME } from "./contact";
 
@@ -73,7 +73,7 @@ export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, cap
         <h3 className="give-h"><span className="give-n">3</span> Envie o comprovante</h3>
         {capelaWa ? (
           <>
-            <a className="give-wa" href={`https://wa.me/${capelaWa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+            <a className="give-wa" href={waLink(capelaWa, text)} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon /> Enviar no WhatsApp
             </a>
             <p className="give-hint"><Share2 size={16} /> Ou, no app do banco, toque em <b>Compartilhar comprovante</b> e escolha a capela no WhatsApp.</p>

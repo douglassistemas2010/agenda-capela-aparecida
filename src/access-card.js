@@ -13,6 +13,13 @@ export function accessMessage({ name, code, pin, until }, link) {
     "Não passe sua senha para ninguém. Se precisar de ajuda, responda esta mensagem.";
 }
 
+// "vence em 28 dias", "vence amanhã", "vence hoje", pelo calendário de Brasília.
+const dayOf = (d) => Date.parse(new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) + "T12:00:00Z") / 86400000;
+export function expiryText(until, now = new Date()) {
+  const n = Math.round(dayOf(until) - dayOf(now));
+  return n > 1 ? `vence em ${n} dias` : n === 1 ? "vence amanhã" : n === 0 ? "vence hoje" : "venceu";
+}
+
 // Quem ainda precisa de senha, conforme a situação devolvida pelo banco.
 export const needsPassword = (status) => !status || status === "sem_senha" || status === "provisoria_vencida";
 
@@ -32,7 +39,7 @@ main{display:grid;grid-template-columns:repeat(2,1fr)}
 .row{display:flex;align-items:baseline;gap:8px;margin:0 0 1.5mm}.row span{width:15mm;font-size:12px;color:#5f6a82}.row b{font-size:19px}.row .pin{letter-spacing:4px}
 .how{margin:3mm 0 0;font-size:11px;line-height:1.5}.qr{flex:none;width:30mm;text-align:center}.qr svg{display:block;width:30mm;height:30mm}.qr small{display:block;margin-top:2mm;font-size:10px;color:#5f6a82}
 @page{size:A4;margin:10mm}@media print{body{padding:0}button,.tip{display:none}}</style></head><body>
-<button onclick="print()">Imprimir ou salvar em PDF</button><p class="tip">Entregue cada cartão só para a própria pessoa. Estas senhas não podem ser consultadas depois.</p>
+<button onclick="print()">Imprimir ou salvar em PDF</button><p class="tip">Entregue cada cartão só para a própria pessoa. Cada senha vale uma entrada.</p>
 <main>${cards.map(card).join("")}</main></body></html>`;
 }
 

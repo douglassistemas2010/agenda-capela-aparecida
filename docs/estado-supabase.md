@@ -345,3 +345,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Pedido do Douglas: "quero apenas dois ambientes, qualidade e produção, todos com dados reais". A qualidade deixou de ser exemplo fictício: agora é o app completo, com login e o mesmo banco. Substitui a regra anterior de nunca ligar a qualidade ao banco.
 - O modo "Testar com dados reais.bat" foi removido. O exemplo fictício continua só como ferramenta local (`npm run ficticio`) e o `site-check` recusa publicá-lo.
 - Frases antigas deste arquivo sobre "qualidade fictícia", "simulação na qualidade" ou "TESTE" no PDF valem agora só para o exemplo fictício local.
+
+## 12/12/2026 — Histórico de senhas geradas (migração 037) e WhatsApp de teste
+
+- Ficha do dizimista > Acesso ao app > **Senhas geradas** (Adm e Pastoral): número, "Ainda não usou" / "Já entrou no app" / "Venceu sem uso" / "Trocada por outra", quem gerou, dias para vencer. Últimas 10. Na que ainda vale: "Enviar ou imprimir".
+- "Já entrou" só conta quando a pessoa cria a própria senha. Se a própria for igual a uma gerada, o número some do histórico: a senha escolhida pela pessoa nunca fica visível.
+- **037 ainda NÃO aplicada** (só acrescenta tabela, gatilho e função). Sem ela o bloco não aparece. Senhas geradas antes dela não entram no histórico.
+- **WhatsApp fora da Produção vai só para o Douglas** (segurança, pedido dele): todo link com destinatário passa por `waLink` (src/whatsapp.js), que na Qualidade troca o número e escreve [TESTE] com o final do celular verdadeiro. Um teste automático impede montar número à mão em outra tela. "Avisado" da Qualidade é anotado à parte (`capela-avisados-teste`).

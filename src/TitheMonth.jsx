@@ -4,7 +4,7 @@ import {
   Plus, Download, Printer, Search, Share2, TriangleAlert, Users, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
-import { monthLabel, monthStatus, titheMessage, waLink } from "./whatsapp";
+import { isWaTest, monthLabel, monthStatus, titheMessage, waLink } from "./whatsapp";
 import { mobile } from "./parishioner-life";
 import MonthSplit from "./MonthSplit";
 import { insertManyOrQueue, insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
@@ -29,7 +29,8 @@ export const SOURCE = {
 };
 const FILTERS = [["Todos", "Todos"], ["Falta", "Falta"], ["Lançados", "Lançados"], ["Balcão", "Balcão"], ["Pix", "Pix bancário"]];
 // Quem já foi avisado no WhatsApp: fica anotado neste aparelho (o app não sabe se a mensagem foi enviada).
-const TOLD = "capela-avisados";
+// A Qualidade anota à parte: teste lá não pode marcar ninguém como avisado na Produção.
+const TOLD = isWaTest ? "capela-avisados-teste" : "capela-avisados";
 const readTold = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || []; } catch { return []; } };
 
 export default function TitheMonth({

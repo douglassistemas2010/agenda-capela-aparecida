@@ -1,18 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Archive, ArrowLeft, Camera, Info, KeyRound, MessageCircle, Printer, Save, Settings2, Trash2, UserCheck, X } from "lucide-react";
-import { monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
+import { isWaTest, monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
 import { ActivityTag, Avatar } from "./Parishioners";
 import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { methodLabel } from "./payment-source";
-import { accessMessage, printCards } from "./access-card";
+import { accessMessage, expiryText, printCards } from "./access-card";
 import { canOfferings, visibleAudit } from "./roles";
 
 // Ficha do dizimista (Adm e Pastoral; só web): cadastro editável + vida de dizimista.
 // Campos do relatório da matriz (Cúria Online). Lançar é no Financeiro.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const when = (iso) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).replace(",", " às").replace(/\/(\d\d) às/, "/20$1 às");
 const br = (d) => d.slice(0, 10).split("-").reverse().join("/");
 const EMOJIS = ["🙂", "👨", "👩", "👴", "👵", "👦", "👧", "👪", "🙏", "❤️", "🌹", "🌻", "⭐", "🕊️", "⛪", "🎵"];
 const FIELDS = ["name", "phone", "secondary_phone", "birthday", "address", "city", "email", "notes", "cpf"];
@@ -45,18 +46,28 @@ export default function ParishionerDetail({
   const [saved, setSaved] = useState(() => initial(person));
   // Acesso ao app (migração 034): sem_acesso | aguardando_pin | com_pin | bloqueado | provisoria | provisoria_vencida
   const [access, setAccess] = useState(null);
+  // Senhas já geradas (migração 037): a que vale agora, quando vence e se a pessoa já entrou com ela.
+  const [history, setHistory] = useState([]);
+  const loadAccess = () => {
+    accessDb.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
+    accessDb.rpc("fiel_temp_history", { p_parishioner: person.id }).then(({ data, error }) => !error && setHistory(data || []));
+  };
   useEffect(() => {
     if (!accessDb || !person) return;
-    accessDb.rpc("fiel_access_status", { p_parishioner: person.id }).then(({ data, error }) => !error && setAccess(data));
+    loadAccess();
+    // Voltou para esta tela (ex.: depois do WhatsApp): confere se a pessoa já entrou.
+    window.addEventListener("focus", loadAccess);
+    return () => window.removeEventListener("focus", loadAccess);
   }, [accessDb, person?.id]);
   // Senha sorteada pelo app: vale uma entrada, por 30 dias; vai pelo WhatsApp ou em cartão impresso.
   const [temp, setTemp] = useState(null);
+  const [allPins, setAllPins] = useState(false);
   async function tempPin() {
     if (!accessAllowed()) return;
     const firstName = person.name.split(" ")[0];
     if (!(await askConfirm({
       title: cel ? "Gerar senha e enviar?" : "Gerar senha do app?",
-      text: (cel ? `Abre o WhatsApp de ${firstName} com a senha nova e o passo a passo: é só tocar em enviar.` : `${firstName} não tem celular no cadastro: a senha aparece na tela para você entregar ou imprimir.`) + " A senha atual deixa de valer.",
+      text: (cel ? isWaTest ? `Teste: o WhatsApp abre para o Douglas, e não para ${firstName}.` : `Abre o WhatsApp de ${firstName} com a senha nova e o passo a passo: é só tocar em enviar.` : `${firstName} não tem celular no cadastro: a senha aparece na tela para você entregar ou imprimir.`) + " A senha atual deixa de valer.",
       ok: cel ? "Gerar e enviar" : "Gerar senha",
     }))) return;
     // A janela abre já no toque (senão o navegador bloqueia) e recebe a conversa quando a senha chega.
@@ -68,6 +79,7 @@ export default function ParishionerDetail({
     }
     setAccess("provisoria");
     setTemp(data);
+    loadAccess();
     if (w) {
       w.opener = null;
       w.location.replace(waLink(cel, accessMessage(data, accessLink(data.code))));
@@ -254,13 +266,30 @@ export default function ParishionerDetail({
               aguardando_pin: "Está sem senha. Gere uma nova e entregue à pessoa.",
               com_pin: "Já usa o app com a própria senha. Se esqueceu, gere outra.",
               bloqueado: "Bloqueado por muitas senhas erradas. Gere uma nova senha e entregue à pessoa.",
-              provisoria: "Senha gerada, mas a pessoa ainda não entrou. Se ela perdeu, gere outra.",
+              provisoria: "Senha gerada, mas a pessoa ainda não entrou. Se ela perdeu, envie a mesma de novo ou gere outra.",
               provisoria_vencida: "A senha venceu sem uso. Gere outra.",
             }[access]}
           </p>
           {person.external_code ? (
             <button type="button" className={/^(sem_acesso|aguardando_pin|provisoria_vencida)$/.test(access) ? "primary" : "secondary"} onClick={tempPin}>{cel ? <MessageCircle size={17} /> : <KeyRound size={16} />} {/^(sem_acesso|aguardando_pin)$/.test(access) ? "Gerar senha" : "Gerar nova senha"}{cel ? " e enviar no WhatsApp" : ""}</button>
           ) : <p className="muted">Falta o número do carnê no cadastro.</p>}
+          {history.length > 0 && (
+            <div className="pf-hist">
+              <h3>Senhas geradas</h3>
+              <ul>{(allPins ? history : history.slice(0, 3)).map((h) => (
+                <li key={h.id} className={h.status}>
+                  {h.pin ? <b className={"pf-hist-pin" + (h.status === "valendo" ? "" : " off")} aria-label={`Senha ${h.pin.split("").join(" ")}`}>{h.pin}</b> : <b className="pf-hist-pin off" aria-label="Número igual à senha da pessoa: não aparece">••••</b>}
+                  <span>
+                    <strong>{{ valendo: "Ainda não usou", usada: "Já entrou no app", vencida: "Venceu sem uso", trocada: "Trocada por outra" }[h.status]}</strong>
+                    <small>Gerada em {when(h.created_at)}{h.created_by ? ` por ${h.created_by}` : ""}</small>
+                    <small>{h.status === "valendo" ? `${expiryText(h.valid_until)} (${when(h.valid_until).split(" ")[0]})` : h.status === "usada" ? `Entrou em ${when(h.used_at)} e criou a própria senha` : h.status === "vencida" ? `Valia até ${when(h.valid_until).split(" ")[0]}` : "Não vale mais"}</small>
+                  </span>
+                  {h.status === "valendo" && person.external_code && <button type="button" className="secondary" onClick={() => setTemp({ id: person.id, pin: h.pin, name: person.name, code: person.external_code, until: h.valid_until })}>Enviar ou imprimir</button>}
+                </li>
+              ))}</ul>
+              {history.length > 3 && <button type="button" className="text-button" onClick={() => setAllPins(!allPins)}>{allPins ? "Mostrar menos" : `Ver todas (${history.length})`}</button>}
+            </div>
+          )}
         </section>
       )}
 
@@ -271,9 +300,9 @@ export default function ParishionerDetail({
             <span className="modal-icon"><KeyRound /></span>
             <h2>Senha do app</h2>
             <p className="pf-pin" aria-label={`Senha ${temp.pin.split("").join(" ")}`}>{temp.pin.split("").map((d, i) => <span key={i}>{d}</span>)}</p>
-            <p className="muted">Número: <b>{temp.code}</b>. Vale por 30 dias e só aparece agora. Ao entrar, {temp.name.split(" ")[0]} cria a própria.</p>
+            <p className="muted">Número: <b>{temp.code}</b>. A senha {expiryText(temp.until)}. Ao entrar, {temp.name.split(" ")[0]} cria a própria.</p>
             {cel ? (
-              <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Abrir o WhatsApp de novo</a>
+              <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Abrir no WhatsApp</a>
             ) : <p className="muted">Sem celular no cadastro: imprima o cartão e entregue em mãos.</p>}
             <button type="button" className="secondary full" onClick={async () => { if (!(await printCards([temp], accessLink))) notify("Permita abrir janelas para imprimir o cartão."); }}><Printer size={18} /> Imprimir cartão</button>
             <button type="button" className="secondary full" onClick={() => { navigator.clipboard?.writeText(tempText); notify("Mensagem copiada."); }}>Copiar mensagem</button>

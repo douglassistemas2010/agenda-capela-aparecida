@@ -1,4 +1,5 @@
 import { monthsText } from "./tithe-month.js";
+import { isQuality, isSample } from "./environment.js";
 // WhatsApp sem API: links wa.me abrem o WhatsApp (Web no computador da capela,
 // ou o app no celular da capela) com a mensagem pronta. Nada é enviado sozinho:
 // a equipe confere e toca em "Enviar".
@@ -12,9 +13,15 @@ export function waNumber(phone) {
   return null;
 }
 
-export function waLink(phone, text) {
+// Segurança (pedido do Douglas, 12/12/2026): fora da Produção NENHUMA mensagem vai para o dizimista.
+// Todo WhatsApp com destinatário passa por waLink, que troca o número pelo do Douglas (já público no rodapé).
+export const TEST_WHATSAPP = "5544999186911";
+export const isWaTest = isQuality || isSample;
+export function waLink(phone, text, test = isWaTest) {
   const n = waNumber(phone);
-  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+  if (!n) return null;
+  const body = test ? `[TESTE] Na produção esta mensagem iria para o celular com final ${n.slice(-4)}.\n\n${text}` : text;
+  return `https://wa.me/${test ? TEST_WHATSAPP : n}?text=${encodeURIComponent(body)}`;
 }
 
 const MONTHS = [

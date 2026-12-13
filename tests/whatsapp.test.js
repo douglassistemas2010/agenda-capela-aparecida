@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { waNumber, waLink, thanksMessage, monthStatus, monthLabel } from "../src/whatsapp.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { TEST_WHATSAPP, waNumber, waLink, thanksMessage, monthStatus, monthLabel } from "../src/whatsapp.js";
 
 test("número do WhatsApp: com DDD vira 55..., sem DDD não chama", () => {
   assert.equal(waNumber("(44) 99876-5432"), "5544998765432");
@@ -10,6 +11,19 @@ test("número do WhatsApp: com DDD vira 55..., sem DDD não chama", () => {
   assert.equal(waNumber(""), null);
   assert.equal(waLink("98765432", "oi"), null);
   assert.ok(waLink("44998765432", "Olá!").startsWith("https://wa.me/5544998765432?text=Ol%C3%A1"));
+});
+
+test("fora da produção a mensagem nunca vai para o dizimista, só para o Douglas", () => {
+  const l = waLink("44998765432", "Sua senha é 1234", true);
+  assert.ok(l.startsWith(`https://wa.me/${TEST_WHATSAPP}?text=`));
+  assert.ok(!l.includes("998765432"));
+  assert.match(decodeURIComponent(l), /\[TESTE\].*final 5432\.\n\nSua senha é 1234/);
+  assert.equal(waLink("98765432", "oi", true), null);
+});
+
+test("todo WhatsApp com destinatário passa por waLink (sem número montado à mão)", () => {
+  for (const f of readdirSync("src").filter((x) => /\.jsx?$/.test(x) && x !== "whatsapp.js"))
+    assert.doesNotMatch(readFileSync("src/" + f, "utf8"), /(wa\.me\/|api\.whatsapp\.com\/send\?phone=)(?!\?text=|5544999186911)/, f);
 });
 
 test("mensagem de agradecimento por tipo", () => {

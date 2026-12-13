@@ -858,7 +858,7 @@ function App() {
           {isQuality && effectiveRole && (
             <div className="quality-bar" role="note">
               <b>QUALIDADE</b>
-              <span>{effectiveRole === "dizimista" ? "Versão de teste do portal." : "Versão de teste, com os dados reais. O que você lançar aqui também aparece na produção."}</span>
+              <span>{effectiveRole === "dizimista" ? "Versão de teste do portal." : "Versão de teste, com os dados reais. O que você lançar aqui também aparece na produção. As mensagens de WhatsApp vão só para o Douglas."}</span>
             </div>
           )}
           {demo && !quality && (

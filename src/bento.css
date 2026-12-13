@@ -3864,3 +3864,19 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 /* Qualidade: etiqueta nas telas de entrada (dentro do app aparece a faixa). */
 .env-tag { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; z-index: 90; padding: 4px 14px; border-radius: 999px; background: #b45309; color: #fff; font: 700 12px/1.4 Inter, Arial, sans-serif; letter-spacing: 0.08em; pointer-events: none; }
 body:has(.quality-bar) .env-tag { display: none; }
+
+/* Ficha: senhas já geradas (migração 037) */
+.pf-hist { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--bt-line); }
+.pf-hist h3 { margin: 0 0 4px; color: var(--bt-navy); font-size: 0.9375rem; }
+.pf-hist ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.pf-hist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; padding: 12px 0; border-bottom: 1px solid var(--bt-line); }
+.pf-hist li:last-child { border-bottom: 0; }
+.pf-hist li > span { display: grid; gap: 1px; }
+.pf-hist strong { font-size: 0.9375rem; color: #3d4a66; }
+.pf-hist small { color: #5b6478; font-size: 0.8125rem; }
+.pf-hist small::first-letter { text-transform: uppercase; }
+.pf-hist-pin { min-width: 84px; padding: 9px 10px; border-radius: 12px; background: var(--bt-blue-soft); color: var(--bt-navy); font-size: 1.25rem; letter-spacing: 0.14em; text-align: center; font-variant-numeric: tabular-nums; }
+.pf-hist-pin.off { background: #f1f3f8; color: #8a94a8; }
+.pf-hist .valendo strong { color: #8a5a00; }
+.pf-hist .usada strong { color: #166534; }
+@media (max-width: 700px) { .pf-hist li { grid-template-columns: auto minmax(0, 1fr); } .pf-hist li > button { grid-column: 1 / -1; justify-content: center; } }
