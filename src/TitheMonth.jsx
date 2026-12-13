@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, CloudOff, FileSpreadsheet, FileText, Landmark, Lock, LockOpen, MessageCircle, MoreHorizontal,
-  Plus, Printer, Search, TriangleAlert, X,
+  Plus, Download, Printer, Search, Share2, TriangleAlert, Users, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
 import { monthLabel, monthStatus, titheMessage, waLink } from "./whatsapp";
@@ -12,11 +12,12 @@ import { DateInput, Disclosure, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
 import { giverOf, groupLaunches, launchDate, monthRows, monthsText, parseValue, shiftMonth, splitMonths, summary, weekendOf, weekends } from "./tithe-month";
 import { titheReport, titheReportCsv } from "./tithe-report";
+import { namesPdf, tithePdf } from "./tithe-pdf";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
 // fins de semana, lista de lançamento e fechamento. Fechar e reabrir: Adm e Pastoral (06/12/2026).
 // Ofertas e contribuições (coleta, soma na capela): só o Administrador vê aqui; a Pastoral do Dízimo, não.
-// Relatório "Dízimo · Fechamento do mês" (PDF e Excel, só dízimo) sempre disponível.
+// Relatório do mês por dizimista (PDF e Excel, só dízimo) sempre disponível: com valores ou só nomes.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.split("-").reverse().join("/");
 const plain = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -30,7 +31,6 @@ const FILTERS = [["Todos", "Todos"], ["Falta", "Falta"], ["Lançados", "Lançado
 // Quem já foi avisado no WhatsApp: fica anotado neste aparelho (o app não sabe se a mensagem foi enviada).
 const TOLD = "capela-avisados";
 const readTold = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || []; } catch { return []; } };
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
@@ -275,38 +275,46 @@ export default function TitheMonth({
     notify(error ? error.message : `${monthLabel(comp)} reaberto.`);
   }
 
+  const [onlyNames, setOnlyNames] = useState(false);
   const report = useMemo(() => titheReport(rows, people), [rows, people]);
-  const reportTitle = `Relatório dízimo · Fechamento do mês · ${monthLabel(comp)}`;
   const reportStatus = closing
     ? `Mês fechado em ${new Date(closing.closed_at).toLocaleDateString("pt-BR")}${closing.closer_name ? " por " + closing.closer_name : ""}`
     : "PRÉVIA: mês ainda aberto, os valores podem mudar";
 
-  function print() {
-    const w = window.open("", "_blank");
-    if (!w) return notify("Permita abrir janelas para gerar o relatório.");
-    const dates = (l) => l.items.map((i) => br(i.date).slice(0, 5)).join(", ");
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(reportTitle)}</title>
-<style>body{font-family:Arial,sans-serif;color:#152038;max-width:860px;margin:28px auto;padding:0 20px}h1{font-size:19px;margin:0}
-h2{font-size:15px;margin:2px 0 0;font-weight:normal}p{color:#5b6478;margin:4px 0 14px}.prev{color:#9a5b00;font-weight:bold}
-table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px;border-bottom:1px solid #e6eaf2;text-align:left;vertical-align:top}
-th{background:#f3f6fb}.v{text-align:right;white-space:nowrap}.d{color:#5b6478}.s{margin-bottom:18px;font-size:14px;max-width:420px}.s b{font-size:16px}
-tfoot td{font-weight:bold;border-top:2px solid #152038}.sign{display:flex;gap:40px;margin-top:64px}.sign div{flex:1;border-top:1px solid #152038;text-align:center;padding-top:6px;font-size:12px}
-button{margin:20px 0;padding:12px 20px}tr{break-inside:avoid}@media print{button{display:none}}</style></head><body>
-<h1>Capela Nossa Senhora Aparecida · Bairro União · Palotina</h1>
-<h2><b>Relatório dízimo · Fechamento do mês</b> · ${esc(monthLabel(comp))}</h2>
-<p class="${closing ? "" : "prev"}">${esc(reportStatus)}</p>
-<p>Somente devolução do dízimo.${offers ? " Ofertas e contribuições não entram neste relatório (ficam 100% na capela)." : ""}</p>
-<table class="s"><tr><td>Total do dízimo</td><td class="v"><b>${money(total.total)}</b></td></tr>
-<tr><td>Balcão dízimo</td><td class="v">${money(total.cash)}</td></tr><tr><td>Pix bancário</td><td class="v">${money(total.pix)}</td></tr>
-<tr><td>Matriz (${pct}%)</td><td class="v"><b>${money(total.parish)}</b></td></tr><tr><td>Capela (${100 - pct}%)</td><td class="v">${money(total.chapel)}</td></tr>
-<tr><td>Dizimistas que devolveram</td><td class="v">${report.lines.length}</td></tr></table>
-<table><thead><tr><th>Nº</th><th>Dizimista</th><th>Dias</th><th class="v">Balcão dízimo</th><th class="v">Pix bancário</th><th class="v">Total</th></tr></thead><tbody>
-${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="d">${esc(dates(l))}</td><td class="v">${l.cash ? money(l.cash) : ""}</td><td class="v">${l.pix ? money(l.pix) : ""}</td><td class="v">${money(l.total)}</td></tr>`).join("")}
-</tbody><tfoot><tr><td></td><td>Total</td><td></td><td class="v">${money(total.cash)}</td><td class="v">${money(total.pix)}</td><td class="v">${money(total.total)}</td></tr></tfoot></table>
-<div class="sign"><div>Capela</div><div>Secretaria paroquial</div></div>
-<p>Emitido em ${new Date().toLocaleString("pt-BR")}.</p>
-<button onclick="print()">Imprimir ou salvar em PDF</button></body></html>`);
-    w.document.close();
+  // PDF gerado no próprio aparelho. names = só os nomes (mural e grupos), sem valores.
+  function makePdf(names) {
+    const issued = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    const early = Object.keys(ahead).filter((id) => byId[id] && !report.lines.some((l) => l.id === id));
+    const late = waiting.filter((p) => p.paid_on.startsWith(comp));
+    const bytes = names
+      ? namesPdf({ comp, issued, sample: !!simulate, names: [...report.lines.filter((l) => l.id && byId[l.id]).map((l) => l.name), ...early.map((id) => byId[id].name)] })
+      : tithePdf({
+        comp, report, total, pct, issued, sample: !!simulate, status: reportStatus, closed: !!closing,
+        pending: { count: late.length, total: late.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100 },
+        ahead: early.map((id) => ({ name: byId[id].name, date: ahead[id].paid_on })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+      });
+    return new File([bytes], `${names ? "dizimistas" : "relatorio-dizimo"}-${monthLabel(comp).replace("/", "-")}.pdf`, { type: "application/pdf" });
+  }
+  async function sharePdf(names) {
+    const file = makePdf(names);
+    if (!navigator.canShare?.({ files: [file] })) { savePdf(names); return notify("PDF baixado. Anexe na conversa do WhatsApp."); }
+    try {
+      await navigator.share({ files: [file], title: `${names ? "Dizimistas" : "Relatório do dízimo"} · ${monthLabel(comp)}` });
+    } catch (e) {
+      if (e?.name !== "AbortError") { savePdf(names); notify("Não deu para compartilhar direto. O PDF foi baixado: anexe na conversa."); }
+    }
+  }
+  function savePdf(names) {
+    const file = makePdf(names), a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function printPdf(names) {
+    const url = URL.createObjectURL(makePdf(names));
+    if (!window.open(url, "_blank")) { URL.revokeObjectURL(url); return notify("Permita abrir janelas para ver o relatório."); }
+    setTimeout(() => URL.revokeObjectURL(url), 600000);
   }
   function csv() {
     const text = titheReportCsv(report, { label: monthLabel(comp), total: total.total, parish: total.parish, chapel: total.chapel, pct });
@@ -599,12 +607,23 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
             )}
             {modal.type === "report" && (
               <div className="tm-report">
-                <h2><FileText size={20} /> Relatório dízimo · Fechamento do mês</h2>
+                <h2><FileText size={20} /> Relatório mensal do dízimo</h2>
                 <p className="muted">{monthLabel(comp)} · {report.lines.length} dizimista{report.lines.length === 1 ? "" : "s"} · {money(total.total)}</p>
                 <p className={closing ? "muted" : "tm-alert"}>{!closing && <TriangleAlert size={17} />} {reportStatus}.</p>
-                <p className="muted">Para levar à matriz e lançar no sistema central.{offers && " Só dízimo: ofertas e contribuições não entram."}</p>
-                <button className="primary full big" onClick={print}><Printer size={18} /> Imprimir ou salvar PDF</button>
-                <button className="secondary full big" onClick={csv}><FileSpreadsheet size={18} /> Baixar Excel</button>
+                <div className="ms-mode" role="radiogroup" aria-label="Versão do relatório">
+                  {[[false, FileText, "Com valores", "equipe e matriz"], [true, Users, "Só os nomes", "mural e grupos"]].map(([v, I, t, h]) => (
+                    <button type="button" key={t} role="radio" aria-checked={onlyNames === v} className={onlyNames === v ? "on" : ""} onClick={() => setOnlyNames(v)}><I size={18} /><span><b>{t}</b><small>{h}</small></span></button>
+                  ))}
+                </div>
+                <p className="muted">{onlyNames
+                  ? "Agradecimento com os nomes em ordem alfabética. Não mostra valores, número do carnê nem quem não devolveu."
+                  : "Cada dizimista com data, meses, forma e valor, divisão com a matriz e espaço para assinar. Não envie em grupos."}</p>
+                <button className="primary full big" onClick={() => sharePdf(onlyNames)}><Share2 size={18} /> Compartilhar PDF</button>
+                <button className="secondary full big" onClick={() => printPdf(onlyNames)}><Printer size={18} /> Abrir para imprimir</button>
+                <div className="tm-report-more">
+                  <button className="text-button" onClick={() => savePdf(onlyNames)}><Download size={17} /> Baixar PDF</button>
+                  {!onlyNames && <button className="text-button" onClick={csv}><FileSpreadsheet size={17} /> Baixar Excel</button>}
+                </div>
               </div>
             )}
             {modal.type === "reopen" && (

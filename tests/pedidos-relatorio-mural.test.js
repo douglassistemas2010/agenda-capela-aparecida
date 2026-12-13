@@ -19,11 +19,11 @@ const people = [
   { id: "b", name: "Ana Lima", external_code: "7" },
 ];
 const rows = [
-  { id: "1", kind: "Dízimo", status: "Confirmado", method: "Dinheiro", amount: 50, paid_on: "2026-12-06", parishioner_id: "a" },
-  { id: "2", kind: "Dízimo", status: "Confirmado", method: "Pix", amount: 30.1, paid_on: "2026-12-01", parishioner_id: "a" },
-  { id: "3", kind: "Dízimo", status: "Confirmado", method: "Dinheiro", amount: 20, paid_on: "2026-12-05", parishioner_id: "b" },
-  { id: "4", kind: "Dízimo", status: "Pendente", method: "Pix", amount: 99, paid_on: "2026-12-05", parishioner_id: "b" },
-  { id: "5", kind: "Oferta", status: "Confirmado", method: "Dinheiro", amount: 500, paid_on: "2026-12-05", parishioner_id: "b" },
+  { id: "1", kind: "Dízimo", status: "Confirmado", method: "Dinheiro", amount: 50, competence: "2026-12", paid_on: "2026-12-06", parishioner_id: "a" },
+  { id: "2", kind: "Dízimo", status: "Confirmado", method: "Pix", amount: 30.1, competence: "2026-12", paid_on: "2026-12-01", parishioner_id: "a" },
+  { id: "3", kind: "Dízimo", status: "Confirmado", method: "Dinheiro", amount: 20, competence: "2026-12", paid_on: "2026-12-05", parishioner_id: "b" },
+  { id: "4", kind: "Dízimo", status: "Pendente", method: "Pix", amount: 99, competence: "2026-12", paid_on: "2026-12-05", parishioner_id: "b" },
+  { id: "5", kind: "Oferta", status: "Confirmado", method: "Dinheiro", amount: 500, competence: "2026-12", paid_on: "2026-12-05", parishioner_id: "b" },
 ];
 
 test("relatório dízimo do mês: só dízimo confirmado, por dizimista em ordem de nome", () => {
@@ -42,10 +42,10 @@ test("relatório dízimo do mês: só dízimo confirmado, por dizimista em ordem
 test("relatório dízimo do mês: Excel com uma linha por devolução e totais", () => {
   const csv = titheReportCsv(titheReport(rows, people), { label: "dezembro de 2026", total: 100.1, parish: 60.06, chapel: 40.04, pct: 60 });
   const lines = csv.split("\r\n");
-  assert.equal(lines[0], '"Nº dizimista";"Dizimista";"Data";"Forma";"Valor"');
-  assert.equal(lines[1], '"7";"Ana Lima";"05/12/2026";"Balcão dízimo";"20,00"');
-  assert.equal(lines[2], '"12";"Maria Souza";"01/12/2026";"Pix bancário";"30,10"');
-  assert.ok(csv.includes('"Matriz (60%)";"";"";"60,06"'));
+  assert.equal(lines[0], '"Nº dizimista";"Dizimista";"Data";"Referente a";"Forma";"Valor"');
+  assert.equal(lines[1], '"7";"Ana Lima";"05/12/2026";"dez/26";"Balcão dízimo";"20,00"');
+  assert.equal(lines[2], '"12";"Maria Souza";"01/12/2026";"dez/26";"Pix bancário";"30,10"');
+  assert.ok(csv.includes('"Matriz (60%)";"";"";"";"60,06"'));
   assert.ok(!csv.includes("Oferta"));
 });
 

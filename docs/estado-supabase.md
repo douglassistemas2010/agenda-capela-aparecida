@@ -334,3 +334,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Aviso no WhatsApp:** botão "Avisar" na linha e faixa "N dizimistas para avisar". Abre a conversa com o texto pronto; a equipe toca em enviar. "Avisado" fica só neste aparelho (`capela-avisados`) e significa que a conversa foi aberta, não que a mensagem foi enviada.
 - **Senha:** um botão na ficha gera a senha e abre o WhatsApp com o passo a passo. Sem celular, mostra na tela para imprimir ou copiar.
 - Qualidade e teste local simulam lançar e excluir na memória da aba. Com dados reais (só neste computador), o aviso do WhatsApp fica desligado.
+
+## 12/12/2026 — Relatório mensal do dízimo em PDF (só telas, sem migração)
+
+- Lançamento de dízimos > **Relatório do mês**, com duas versões. **Com valores** (equipe e matriz): por dizimista, data, meses a que se refere, Balcão/Pix, total, 60/40, lançamentos a conferir fora do total, quem já tinha devolvido o mês em outro recebimento e duas assinaturas. **Só os nomes** (mural e grupos): ordem alfabética, sem valor, sem número do carnê (é o acesso ao app) e sem citar quem não devolveu.
+- O PDF nasce no próprio aparelho, sem biblioteca e sem serviço externo: `src/pdf.js` (gerador) e `src/tithe-pdf.js` (as duas folhas). Botões: Compartilhar (menu do aparelho; sem suporte, baixa), Abrir para imprimir, Baixar PDF e Baixar Excel (agora com "Referente a", uma linha por recebimento).
+- Mês aberto sai como PRÉVIA. Qualidade e teste local saem com "TESTE · não vale como documento".

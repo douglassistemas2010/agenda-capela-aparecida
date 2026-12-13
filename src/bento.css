@@ -3308,6 +3308,8 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .tm-report { display: grid; gap: 10px; }
 .tm-report h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
 .tm-report p { margin: 0; }
+.tm-report-more { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; }
+.tm-report-more .text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) {
   .h2-news, .h2-news *, .feed-count, .feed-notice.fresh, .feed-new, .mr-badge, .mr.attention, .nav-badge, .dh-new, .fe-wa-pulse { animation: none !important; }
