@@ -10,6 +10,7 @@
     "ficticio": "vite --mode ficticio --host 127.0.0.1",
     "publicar:qualidade": "npm run build:qualidade && node scripts/deploy-pages.mjs qualidade",
     "publicar:producao": "npm test && npm run build && node scripts/deploy-pages.mjs producao",
+    "cartaz": "node scripts/cartaz.mjs",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

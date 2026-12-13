@@ -10,9 +10,11 @@ const Parishioners = React.lazy(() => import("./Parishioners"));
 const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
 const AccessPasswords = React.lazy(() => import("./AccessPasswords"));
 import { qualityDb, qualityLink, setQualityPeople } from "./quality-access";
-import { isSample as quality, portalUrl } from "./environment";
+import { installUrl, isSample as quality, portalUrl } from "./environment";
 // Ambiente de qualidade: senhas e entrada simuladas, sem banco (some do pacote de produção).
 const accessLink = quality ? qualityLink : (code) => portalUrl() + (code ? "?numero=" + encodeURIComponent(code) : "");
+// Cartão impresso: o QR Code ensina a instalar o app antes de entrar.
+const cardLink = quality ? qualityLink : installUrl;
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
 import {
@@ -868,6 +870,7 @@ export default function Community({
           accessDb={accessDb}
           accessAllowed={accessAllowed}
           accessLink={accessLink}
+          cardLink={cardLink}
           onBack={() => {
             setDetailId(null);
             setDraft(null);
@@ -932,7 +935,7 @@ export default function Community({
             onPasswords={() => setPasswords(true)}
           />
           {passwords && (
-            <AccessPasswords people={people} db={accessDb} allowed={accessAllowed} linkOf={accessLink} notify={notify} onClose={() => setPasswords(false)} />
+            <AccessPasswords people={people} db={accessDb} allowed={accessAllowed} linkOf={cardLink} notify={notify} onClose={() => setPasswords(false)} />
           )}
         </div>
       )}

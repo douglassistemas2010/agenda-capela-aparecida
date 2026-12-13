@@ -25,6 +25,8 @@ Agenda e reservas com bloqueio de horários sobrepostos, recorrência e celebra�
 
 O fluxo Pix não faz conciliação bancária automática: a equipe confere o recebimento antes de lançá-lo. O app é web/PWA, sem publicação nas lojas. O service worker atende push e não mantém a interface em cache: a fila offline atende o Financeiro já aberto, sem garantir abertura do app do zero sem rede.
 
+Instalação sem loja: o QR Code do cartaz e dos cartões de acesso abre `?instalar`, que leva à página `instalar.html` (botão no Android, passo a passo no iPhone). `npm run cartaz` gera os PDFs em `cartaz/`: o oficial e um de teste, que aponta para a qualidade.
+
 ## Desenvolvimento
 
 Node.js 22 ou superior.

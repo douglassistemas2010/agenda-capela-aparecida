@@ -18,6 +18,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Portal do Dizimista" />
     <meta name="application-name" content="Portal do Dizimista" />
+    <script>
+      // QR Code do cartaz e dos cartões (?instalar): mostra como instalar. Dentro do app já instalado, segue direto.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var app = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+        if (!q.has("instalar") || app || location.protocol === "file:") return;
+        var n = q.get("numero");
+        location.replace("./instalar.html" + (n ? "?numero=" + encodeURIComponent(n) : ""));
+      })();
+    </script>
     <title>Portal do Dizimista • Capela Nossa Senhora Aparecida</title>
   </head>
   <body>

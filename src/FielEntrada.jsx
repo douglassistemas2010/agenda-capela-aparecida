@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { linkPin } from "./link-access";
+import { CARD_KEY } from "./install-device";
 import { ArrowLeft, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, MessageCircle, UserPlus } from "lucide-react";
 import { digits, helpMessage, HELP_REASONS, isoDate, maskPhone } from "./fiel-entrada";
 import { waLink } from "./whatsapp";
@@ -29,11 +30,13 @@ const readLinkNumber = () => {
       url.searchParams.delete("numero");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
-    return n || null;
+    // Instalou pelo QR Code do cartão: o número ficou guardado no aparelho (instalar.jsx).
+    return n || digits(localStorage.getItem(CARD_KEY) || "", 12) || null;
   } catch {
     return null;
   }
 };
+const forgetCard = () => { try { localStorage.removeItem(CARD_KEY); } catch {} };
 
 // Link de teste ?numero=9999#senha=1234: já entra (lido em link-access.js, usado uma vez só).
 let pinUsed = false;
@@ -141,6 +144,7 @@ export default function FielEntrada({ db, onStaff }) {
   async function openSession(r) {
     const { error } = await db.auth.verifyOtp({ token_hash: r.token_hash, type: "magiclink" });
     if (error) return fail(MESSAGES.erro);
+    forgetCard();
     try { localStorage.setItem(LAST, JSON.stringify({ envelope, first_name: r.first_name, number: r.number })); } catch {}
   }
 
@@ -280,7 +284,7 @@ export default function FielEntrada({ db, onStaff }) {
         {busy && <p className="fe-hint">Entrando…</p>}
         <div className="fe-dark-links">
           <button className="fe-link gold" onClick={() => go("esqueci")}>Esqueci minha senha</button>
-          <button className="fe-link" onClick={() => { try { localStorage.removeItem(LAST); } catch {} setEnvelope(""); setWho(null); setTemp(""); go("numero"); }}>
+          <button className="fe-link" onClick={() => { try { localStorage.removeItem(LAST); } catch {} forgetCard(); setEnvelope(""); setWho(null); setTemp(""); go("numero"); }}>
             {who?.first_name ? `Não é ${who.first_name}? ` : ""}Entrar com outro número
           </button>
           {helpLink(true)}

@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 // arquivos locais (file://) não carregam pacotes separados.
 // Qualidade: pasta própria, mesmo banco da produção, entrada com login.
 // Fictício: exemplo sem banco (variáveis vazias), só para teste de tela local; não é publicado.
+// instalar.html = página pública do QR Code (cartaz e cartões); fora da prévia em arquivo único.
+const pages = ["index.html", "instalar.html"];
 export default defineConfig(({ mode }) => ({
   base: "./",
   define:
@@ -18,6 +20,6 @@ export default defineConfig(({ mode }) => ({
     mode === "preview-file"
       ? { outDir: "dist-preview", rollupOptions: { output: { inlineDynamicImports: true } } }
       : mode === "qualidade" || mode === "ficticio"
-        ? { outDir: "dist-" + mode }
-        : {},
+        ? { outDir: "dist-" + mode, rollupOptions: { input: pages } }
+        : { rollupOptions: { input: pages } },
 }));

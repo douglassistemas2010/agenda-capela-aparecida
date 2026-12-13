@@ -37,7 +37,7 @@ async function squarePhoto(file) {
 }
 
 export default function ParishionerDetail({
-  role, person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink,
+  role, person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink, cardLink,
 }) {
   const today = dateKey(new Date());
   const offers = canOfferings(role); // ofertas e contribuições: a Pastoral do Dízimo não vê
@@ -304,7 +304,7 @@ export default function ParishionerDetail({
             {cel ? (
               <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Abrir no WhatsApp</a>
             ) : <p className="muted">Sem celular no cadastro: imprima o cartão e entregue em mãos.</p>}
-            <button type="button" className="secondary full" onClick={async () => { if (!(await printCards([temp], accessLink))) notify("Permita abrir janelas para imprimir o cartão."); }}><Printer size={18} /> Imprimir cartão</button>
+            <button type="button" className="secondary full" onClick={async () => { if (!(await printCards([temp], cardLink))) notify("Permita abrir janelas para imprimir o cartão."); }}><Printer size={18} /> Imprimir cartão</button>
             <button type="button" className="secondary full" onClick={() => { navigator.clipboard?.writeText(tempText); notify("Mensagem copiada."); }}>Copiar mensagem</button>
           </section>
         </div>

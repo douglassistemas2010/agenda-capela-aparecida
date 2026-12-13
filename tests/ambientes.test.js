@@ -7,7 +7,7 @@ import { officialPath } from "../src/environment.js";
 import { checkSite, PROJECT_REF } from "../scripts/site-check.mjs";
 const site = (html, js, run) => {
   const dir = mkdtempSync(join(tmpdir(), "capela-site-"));
-  try { writeFileSync(join(dir, "index.html"), html); writeFileSync(join(dir, "app.js"), js); run(dir); }
+  try { writeFileSync(join(dir, "index.html"), html); writeFileSync(join(dir, "instalar.html"), ""); writeFileSync(join(dir, "app.js"), js); run(dir); }
   finally { rmSync(dir, { recursive: true, force: true }); }
 };
 const mark = '<meta name="ambiente" content="qualidade" />';
@@ -19,6 +19,9 @@ test("um ambiente não é publicado no lugar do outro, nem sem o banco", () => {
   site("<html>", bank, (d) => assert.throws(() => checkSite(d, "qualidade"), /não é da qualidade/));
   site("<html>", "x=1", (d) => assert.throws(() => checkSite(d, "producao"), /sem ligação/));
   site(mark, "x=1", (d) => assert.throws(() => checkSite(d, "qualidade"), /sem ligação/));
+});
+test("a página dos QR Codes impressos não pode faltar na publicação", () => {
+  site("<html>", bank, (d) => { rmSync(join(d, "instalar.html")); assert.throws(() => checkSite(d, "producao"), /instalar\.html/); });
 });
 test("dados de pessoas nunca vão dentro dos arquivos do site", () => {
   for (const [env, html] of [["qualidade", mark], ["producao", "<html>"]])

@@ -7,3 +7,5 @@ export const isSample = mode === "ficticio";
 // Mensagens para as pessoas levam sempre o link oficial, mesmo quando saem da Qualidade.
 export const officialPath = (path) => path.replace(/qualidade\/(index\.html)?$/, "");
 export const portalUrl = () => window.location.origin + officialPath(window.location.pathname);
+// Endereço dos QR Codes impressos (cartaz e cartões de acesso). Papel não se atualiza: nunca mudar "?instalar".
+export const installUrl = (code) => portalUrl() + "?instalar" + (code ? "&numero=" + encodeURIComponent(code) : "");

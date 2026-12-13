@@ -28,7 +28,7 @@ export function cardsHtml(cards, qrs) {
   const card = (c, i) => `<section class="card"><div class="txt">
 <p class="top">Capela Nossa Senhora Aparecida</p><h2>${esc(c.name)}</h2>
 <p class="row"><span>Número</span><b>${esc(c.code)}</b></p><p class="row"><span>Senha</span><b class="pin">${esc(c.pin)}</b></p>
-<p class="how">1. Aponte a câmera para o código.<br>2. Digite esta senha.<br>3. Crie a sua, com 4 números.</p></div>
+<p class="how">1. Aponte a câmera para o código e instale o app.<br>2. Abra o app e entre com o número e a senha.<br>3. Crie a sua senha, com 4 números.</p></div>
 <div class="qr">${qrs[i]}<small>Vale até ${br(c.until)}</small></div></section>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cartões de acesso</title><style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#152038;margin:0 auto;padding:16px;max-width:210mm}
