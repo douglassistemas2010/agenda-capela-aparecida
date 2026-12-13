@@ -8,6 +8,7 @@ import { moneyNumber } from "./masks";
 import { dateKey } from "./domain";
 import { monthLabel } from "./whatsapp";
 import { fetchAll } from "./fetch-all";
+import { isLocalReal, realCopy } from "./local-data";
 import { subscribeLive } from "./live";
 import { insertOnce } from "./insert-once";
 import { shiftMonth } from "./tithe-month";
@@ -51,6 +52,7 @@ export default function OfferingsCash({ db, session, demo, readOnly, notify, adm
   const requestId = useRef(null);
 
   async function load() {
+    if (isLocalReal) return setData({ entries: realCopy().payments.filter((p) => p.kind !== "Dízimo"), expenses: [] });
     if (demo || !db) return setData(demoCash());
     const [e, x] = await Promise.all([
       fetchAll(db, "contributions", "id,kind,amount,status,method,paid_on,note,parishioner_id,user_id", "id", 1000, (q) => q.neq("kind", "Dízimo")),

@@ -10,8 +10,9 @@ const Parishioners = React.lazy(() => import("./Parishioners"));
 const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
 const AccessPasswords = React.lazy(() => import("./AccessPasswords"));
 import { qualityDb, qualityLink, setQualityPeople } from "./quality-access";
+import { isLocalReal, realCopy } from "./local-data";
 // Ambiente de qualidade: senhas e entrada simuladas, sem banco (some do pacote de produção).
-const quality = import.meta.env.MODE === "qualidade";
+const quality = import.meta.env.MODE === "qualidade" || isLocalReal;
 const accessLink = quality ? qualityLink : (code) => window.location.origin + window.location.pathname + "?numero=" + encodeURIComponent(code);
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
@@ -172,7 +173,15 @@ export default function Community({
     });
   }
   useEffect(() => {
-    if (demo) {
+    if (demo && isLocalReal) {
+      const c = realCopy();
+      setSettings(c.settings[0]);
+      setPeople(c.people);
+      setPayments(c.payments);
+      setClosings(c.closings);
+      setClosingItems(c.items);
+      setNotices(c.notices);
+    } else if (demo) {
       setSettings({ pix_key: "uniao.mitra@hotmail.com", pix_name: "Capela Nossa Senhora Ap.", pix_city: "Palotina", whatsapp: "5544900000000" });
       setPeople([
         {
@@ -256,7 +265,12 @@ export default function Community({
   }, [people]);
   if (quality) setQualityPeople(people);
   const accessDb = quality ? qualityDb : db;
-  const accessAllowed = () => quality || guard();
+  // Com dados reais no teste local, não gera senha: seria uma senha que não abre o app da pessoa.
+  const accessAllowed = () => {
+    if (!isLocalReal) return quality || guard();
+    notify("Teste neste computador: senhas de verdade só na produção.");
+    return false;
+  };
   const [passwords, setPasswords] = useState(false);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {

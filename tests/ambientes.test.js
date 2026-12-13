@@ -21,3 +21,7 @@ test("um ambiente não é publicado no lugar do outro", () => {
   site("<html>", "x=1", (d) => assert.throws(() => checkSite(d, "producao"), /sem ligação/));
   site("<html>", "x=1", (d) => assert.throws(() => checkSite(d, "qualidade"), /não é da qualidade/));
 });
+test("teste com dados reais fica só neste computador", () => {
+  for (const env of ["qualidade", "producao"])
+    site(env === "qualidade" ? mark : "<html>", (env === "producao" ? bank : "") + 'fetch("/__dados-reais.json")', (dir) => assert.throws(() => checkSite(dir, env), /dados reais/));
+});

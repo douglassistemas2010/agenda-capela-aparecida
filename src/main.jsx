@@ -62,6 +62,7 @@ import { entryRole, cleanEntryParams } from "./profile-entry";
 import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { qualityDb } from "./quality-access";
+import { isLocalReal, loadRealCopy, realCopy } from "./local-data";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
@@ -69,7 +70,7 @@ import "./dizimista.css";
 import "./bento.css";
 // Ambiente de QUALIDADE (npm run build:qualidade): dados fictícios, sem Supabase.
 // O banco é só da produção; aqui nada é gravado.
-const quality = import.meta.env.MODE === "qualidade";
+const quality = import.meta.env.MODE === "qualidade" || isLocalReal;
 const localPreview =
   quality ||
   window.location.protocol === "file:" ||
@@ -230,7 +231,7 @@ function App() {
   const [now, setNow] = useState(() => new Date());
   const [session, setSession] = useState(null),
     [profile, setProfile] = useState(null),
-    [events, setEvents] = useState(configured ? [] : demoEvents),
+    [events, setEvents] = useState(configured ? [] : realCopy()?.events || demoEvents),
     [tab, setTab] = useState("Início"),
     [view, setView] = useState("Mês"),
     [dayPick, setDayPick] = useState(null),
@@ -944,7 +945,7 @@ function App() {
                     role={effectiveRole}
                     name={whoName}
                     notify={notify}
-                    events={demo ? demoEvents : events}
+                    events={demo && !isLocalReal ? demoEvents : events}
                     onNavigate={(to, filter = null) => {
                       setEntryFilter(filter);
                       setTab(to);
@@ -1825,8 +1826,8 @@ function QualityBar({ role }) {
   const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral do Dízimo"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada do dizimista"], ["equipe", "equipe", "Entrada da equipe"]];
   return (
     <div className="quality-bar" role="note">
-      <b>QUALIDADE</b>
-      <span>Ambiente de teste. Dados fictícios, nada é gravado.</span>
+      <b>{isLocalReal ? "DADOS REAIS" : "QUALIDADE"}</b>
+      <span>{isLocalReal ? `Só neste computador, cópia de ${new Date(realCopy()?.at).toLocaleDateString("pt-BR")}. Nada é gravado.` : "Ambiente de teste. Dados fictícios, nada é gravado."}</span>
       <nav aria-label="Ver como">
         {views.map(([key, id, label]) => (
           <a key={key} href={"?visao=" + key} aria-current={role === id ? "page" : undefined}>{label}</a>
@@ -1849,7 +1850,9 @@ function QualityEntry({ staff }) {
   );
 }
 const entryView = quality && ["entrada", "equipe"].find((v) => v === new URLSearchParams(window.location.search).get("visao"));
-createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense>);
+const start = () => createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense>);
+if (isLocalReal) loadRealCopy().then(start, (e) => { document.getElementById("root").textContent = e.message; });
+else start();
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

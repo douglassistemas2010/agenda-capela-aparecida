@@ -11,6 +11,7 @@ import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
 import { saudacao } from "./aviso";
 import { canOfferings, visiblePayments } from "./roles";
+import { isLocalReal, realCopy } from "./local-data";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -63,6 +64,11 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   };
   const today = dateKey(new Date());
   useEffect(() => {
+    if (isLocalReal) {
+      const c = realCopy();
+      setRequests(c.requests.filter((r) => r.status === "novo"));
+      return setData({ people: c.people, payments: c.payments, closings: c.closings, items: c.items, percent: Number(c.settings[0]?.parish_percent ?? 60) });
+    }
     if (demo || !db) {
       setRequests([{ id: "r1", name: "Joana Exemplo da Silva", phone: "(44) 9 9876-5432", created_at: new Date().toISOString() }]);
       return setData(demoData());
