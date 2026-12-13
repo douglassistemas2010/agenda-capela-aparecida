@@ -3860,3 +3860,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   .tm-when { min-height: 40px; padding: 0 7px 0 9px; font-size: 0.8125rem; }
   .ms-grid, .quick-launch .ms-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Qualidade: etiqueta nas telas de entrada (dentro do app aparece a faixa). */
+.env-tag { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; z-index: 90; padding: 4px 14px; border-radius: 999px; background: #b45309; color: #fff; font: 700 12px/1.4 Inter, Arial, sans-serif; letter-spacing: 0.08em; pointer-events: none; }
+body:has(.quality-bar) .env-tag { display: none; }

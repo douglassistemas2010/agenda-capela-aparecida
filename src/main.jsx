@@ -62,15 +62,13 @@ import { entryRole, cleanEntryParams } from "./profile-entry";
 import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { qualityDb } from "./quality-access";
-import { isLocalReal, loadRealCopy, realCopy } from "./local-data";
+import { isQuality, isSample as quality, portalUrl } from "./environment";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
-// Ambiente de QUALIDADE (npm run build:qualidade): dados fictícios, sem Supabase.
-// O banco é só da produção; aqui nada é gravado.
-const quality = import.meta.env.MODE === "qualidade" || isLocalReal;
+// "quality" = exemplo fictício (npm run ficticio), só para teste de tela neste computador.
 const localPreview =
   quality ||
   window.location.protocol === "file:" ||
@@ -90,9 +88,11 @@ const db = configured
   ? createClient(
       import.meta.env.VITE_SUPABASE_URL,
       import.meta.env.VITE_SUPABASE_ANON_KEY,
+      // Login da Qualidade separado do da Produção: dá para usar um perfil em cada uma.
+      isQuality ? { auth: { storageKey: "capela-qualidade-auth" } } : undefined,
     )
   : null;
-const appAddress = () => window.location.origin + window.location.pathname;
+const appAddress = portalUrl;
 const now = new Date();
 const fmt = (d, opts) => d.toLocaleDateString("pt-BR", opts);
 // "Segunda-feira" (só a primeira letra maiúscula).
@@ -231,7 +231,7 @@ function App() {
   const [now, setNow] = useState(() => new Date());
   const [session, setSession] = useState(null),
     [profile, setProfile] = useState(null),
-    [events, setEvents] = useState(configured ? [] : realCopy()?.events || demoEvents),
+    [events, setEvents] = useState(configured ? [] : demoEvents),
     [tab, setTab] = useState("Início"),
     [view, setView] = useState("Mês"),
     [dayPick, setDayPick] = useState(null),
@@ -854,7 +854,13 @@ function App() {
                 : "Você está sem internet. As reservas exigem conexão e os dados na tela podem estar desatualizados."}
             </div>
           )}
-          {quality && <QualityBar role={effectiveRole} />}
+          {quality && <SampleBar role={effectiveRole} />}
+          {isQuality && effectiveRole && (
+            <div className="quality-bar" role="note">
+              <b>QUALIDADE</b>
+              <span>{effectiveRole === "dizimista" ? "Versão de teste do portal." : "Versão de teste, com os dados reais. O que você lançar aqui também aparece na produção."}</span>
+            </div>
+          )}
           {demo && !quality && (
             <div className="notice">
               <ShieldCheck size={17} />
@@ -946,7 +952,7 @@ function App() {
                     role={effectiveRole}
                     name={whoName}
                     notify={notify}
-                    events={demo && !isLocalReal ? demoEvents : events}
+                    events={demo ? demoEvents : events}
                     onNavigate={(to, filter = null) => {
                       setEntryFilter(filter);
                       setTab(to);
@@ -1822,13 +1828,13 @@ function TimeField({ name, label, value, onChange }) {
     </label>
   );
 }
-// Faixa do ambiente de qualidade: avisa que é teste e troca o perfil fictício.
-function QualityBar({ role }) {
+// Faixa do exemplo fictício: troca o perfil.
+function SampleBar({ role }) {
   const views = [["adm", "admin", "Administrador"], ["pastoral", "agente_pastoral", "Pastoral do Dízimo"], ["tesouraria", "tesouraria", "Tesouraria"], ["dizimista", "dizimista", "Dizimista"], ["entrada", "entrada", "Entrada do dizimista"], ["equipe", "equipe", "Entrada da equipe"]];
   return (
     <div className="quality-bar" role="note">
-      <b>{isLocalReal ? "DADOS REAIS" : "QUALIDADE"}</b>
-      <span>{isLocalReal ? `Só neste computador, cópia de ${new Date(realCopy()?.at).toLocaleDateString("pt-BR")}. Nada é gravado.` : "Ambiente de teste. Dados fictícios, nada é gravado."}</span>
+      <b>EXEMPLO</b>
+      <span>Dados fictícios, nada é gravado.</span>
       <nav aria-label="Ver como">
         {views.map(([key, id, label]) => (
           <a key={key} href={"?visao=" + key} aria-current={role === id ? "page" : undefined}>{label}</a>
@@ -1837,13 +1843,13 @@ function QualityBar({ role }) {
     </div>
   );
 }
-// Qualidade, ?visao=entrada: a tela de entrada do dizimista com senhas simuladas.
+// Exemplo fictício, ?visao=entrada: a tela de entrada do dizimista com senhas simuladas.
 // ?visao=equipe: a entrada da equipe; "Entrar" só abre o exemplo da Pastoral do Dízimo.
 function QualityEntry({ staff }) {
   const [mode, setMode] = useState("login");
   return (
     <div className="app dizimista-app quality-entry">
-      <QualityBar role={staff ? "equipe" : "entrada"} />
+      <SampleBar role={staff ? "equipe" : "entrada"} />
       {staff
         ? <StaffEntrada mode={mode} setMode={setMode} onSubmit={(e) => { e.preventDefault(); window.location.href = "?visao=pastoral"; }} onBack={() => { window.location.href = "?visao=entrada"; }} />
         : <FielEntrada db={qualityDb} onStaff={() => { window.location.href = "?visao=equipe"; }} />}
@@ -1851,9 +1857,8 @@ function QualityEntry({ staff }) {
   );
 }
 const entryView = quality && ["entrada", "equipe"].find((v) => v === new URLSearchParams(window.location.search).get("visao"));
-const start = () => createRoot(document.getElementById("root")).render(<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense>);
-if (isLocalReal) loadRealCopy().then(start, (e) => { document.getElementById("root").textContent = e.message; });
-else start();
+// Nas telas de entrada não há faixa: a etiqueta no alto avisa que é a Qualidade.
+createRoot(document.getElementById("root")).render(<>{isQuality && <span className="env-tag" aria-hidden="true">QUALIDADE</span>}<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense></>);
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

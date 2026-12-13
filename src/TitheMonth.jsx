@@ -35,7 +35,7 @@ const readTold = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
   offers = false, initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
-  readOnly = false, simulate = null, linkOf, canTell = true,
+  readOnly = false, simulate = null, linkOf,
 }) {
   const today = dateKey(new Date());
   const current = today.slice(0, 7);
@@ -101,7 +101,7 @@ export default function TitheMonth({
   }, [all, rows, comp, people]);
   const monthsOf = (id) => when[id] || { months: [(date || today).slice(0, 7)], each: false };
   const tellOf = (person, g) => {
-    const cel = canTell && person && mobile(person);
+    const cel = person && mobile(person);
     return cel ? waLink(cel, titheMessage({ name: person.name, rows: g.rows }, linkOf(person.external_code))) : null;
   };
   const wasTold = (g) => g.rows.every((p) => told.includes(p.id));

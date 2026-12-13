@@ -10,10 +10,9 @@ const Parishioners = React.lazy(() => import("./Parishioners"));
 const MembershipRequests = React.lazy(() => import("./MembershipRequests"));
 const AccessPasswords = React.lazy(() => import("./AccessPasswords"));
 import { qualityDb, qualityLink, setQualityPeople } from "./quality-access";
-import { isLocalReal, realCopy } from "./local-data";
+import { isSample as quality, portalUrl } from "./environment";
 // Ambiente de qualidade: senhas e entrada simuladas, sem banco (some do pacote de produção).
-const quality = import.meta.env.MODE === "qualidade" || isLocalReal;
-const accessLink = quality ? qualityLink : (code) => window.location.origin + window.location.pathname + (code ? "?numero=" + encodeURIComponent(code) : "");
+const accessLink = quality ? qualityLink : (code) => portalUrl() + (code ? "?numero=" + encodeURIComponent(code) : "");
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
 import {
@@ -173,15 +172,7 @@ export default function Community({
     });
   }
   useEffect(() => {
-    if (demo && isLocalReal) {
-      const c = realCopy();
-      setSettings(c.settings[0]);
-      setPeople(c.people);
-      setPayments(c.payments);
-      setClosings(c.closings);
-      setClosingItems(c.items);
-      setNotices(c.notices);
-    } else if (demo) {
+    if (demo) {
       setSettings({ pix_key: "uniao.mitra@hotmail.com", pix_name: "Capela Nossa Senhora Ap.", pix_city: "Palotina", whatsapp: "5544900000000" });
       setPeople([
         {
@@ -264,15 +255,10 @@ export default function Community({
     );
   }, [people]);
   if (quality) setQualityPeople(people);
-  // Qualidade e teste local: o lançamento aparece na tela, mas fica só na memória desta aba.
+  // Exemplo fictício: o lançamento aparece na tela, mas fica só na memória desta aba.
   const simulate = quality && { add: (rows) => setPayments((l) => [...rows, ...l]), remove: (ids) => setPayments((l) => l.filter((p) => !ids.includes(p.id))) };
   const accessDb = quality ? qualityDb : db;
-  // Com dados reais no teste local, não gera senha: seria uma senha que não abre o app da pessoa.
-  const accessAllowed = () => {
-    if (!isLocalReal) return quality || guard();
-    notify("Teste neste computador: senhas de verdade só na produção.");
-    return false;
-  };
+  const accessAllowed = () => quality || guard();
   const [passwords, setPasswords] = useState(false);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
@@ -965,7 +951,6 @@ export default function Community({
           readOnly={demo || readOnly}
           simulate={simulate}
           linkOf={accessLink}
-          canTell={!isLocalReal}
           people={people}
           payments={payments}
           closings={closings}

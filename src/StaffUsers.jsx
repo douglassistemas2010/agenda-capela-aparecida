@@ -3,6 +3,7 @@ import { Copy, KeyRound, MoreHorizontal, Plus, UserPlus, X } from "lucide-react"
 import { askConfirm } from "./ui";
 import { roleLabel } from "./roles";
 import { staffLogin, uniqueLogin } from "../supabase/functions/_shared/staff-login.js";
+import { portalUrl } from "./environment";
 
 // "Pessoas e acessos" (fase 1): só o Administrador. Usuários da equipe entram com
 // nome.sobrenome + senha provisória só dela e criam a própria no 1º acesso (migração 035).
@@ -14,7 +15,7 @@ const PERFIS = [
 ];
 
 const staffMessage = ({ nome, login, senha }) =>
-  `Olá, ${nome}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:\nUsuário: ${login}\nSenha: ${senha}\n\nAbra ${window.location.origin + window.location.pathname} e toque em "Área da equipe", no rodapé. No primeiro acesso, você cria a sua própria senha.`;
+  `Olá, ${nome}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:\nUsuário: ${login}\nSenha: ${senha}\n\nAbra ${portalUrl()} e toque em "Área da equipe", no rodapé. No primeiro acesso, você cria a sua própria senha.`;
 
 function Popup({ heading, icon, onClose, children }) {
   return (

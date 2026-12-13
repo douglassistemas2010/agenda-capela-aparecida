@@ -12,8 +12,8 @@
 - Demonstrações nunca gravam dados ou senhas reais, nem sincronizam filas. Nenhum cadastro de teste pode ser escolhido por número fixo no código. Fila offline: cada usuário só vê e envia seus próprios itens; erro de persistência nunca aparece como sucesso.
 - Regra permanente (30/11/2026): nenhum componente com aparência padrão do navegador. Usar sempre src/ui.jsx: Select (lista com busca), DateInput (máscara + calendário próprio), TimeInput, MoneyInput (máscara R$ ao digitar e depois), CheckBox, FileButton, Disclosure, askConfirm, dica com data-tip. O teste "nenhum componente padrão do navegador" em tests/masks.test.js barra a volta deles. Só o seletor de arquivos, a impressão e a permissão de notificações continuam do sistema (o navegador não deixa trocar).
 - Painel, Financeiro e cadastro usam as mesmas regras: src/tithe-month.js, src/parishioner-life.js e src/dashboard-data.js. Não recalcular por competência nas telas.
-- Ambientes (12/12/2026, decisão do Douglas): UM banco só, o da produção. Ramo `qualidade` → link `/qualidade/` com dados fictícios, sem Supabase; ramo `main` → link oficial. Toda mudança vai primeiro para a qualidade; produção só com o "pode subir" dele. Nunca ligar a qualidade ao banco. Migração ou Edge Function atinge a produção: backup e autorização antes. Detalhes no README, seção Ambientes.
+- Ambientes (12/12/2026, decisão do Douglas): só DOIS, Qualidade e Produção, os dois com login, dados reais e o MESMO banco. Ramo `qualidade` → link `/qualidade/` (faixa amarela); ramo `main` → link oficial. Toda mudança vai primeiro para a qualidade; produção só com o "pode subir" dele. Gravação feita na qualidade é real. Migração ou Edge Function atinge os dois: backup e autorização antes. Dados de pessoas só vêm do banco depois do login: nunca dentro dos arquivos do site, que são públicos. Detalhes no README, seção Ambientes.
 
-## Teste com dados reais
+## Teste de tela sem banco
 
-Só local: `npm run testar:reais` (127.0.0.1, cópia privada, nada grava). Dados reais nunca vão para a qualidade nem para outro site: o link é público.
+Automação e conferência visual usam o exemplo fictício local: `npm run ficticio`. Na qualidade e na produção, testar gravação só com as contas e os cadastros de teste (9999, 9998, 9997), e desfazer depois.

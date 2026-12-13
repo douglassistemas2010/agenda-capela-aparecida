@@ -10,14 +10,14 @@ App e portais de gestão da Capela Nossa Senhora Aparecida, Bairro União, Palot
 |---|---|---|
 | Ramo do Git | `qualidade` | `main` |
 | Link | https://douglassistemas2010.github.io/agenda-capela-aparecida/qualidade/ | https://douglassistemas2010.github.io/agenda-capela-aparecida/ |
-| Dados | Fictícios, sem Supabase; nada é gravado | Supabase dedicado (único banco) |
+| Dados | Reais, com login; o MESMO banco da produção | Reais, com login (Supabase dedicado, único banco) |
 | Publicar | `npm run publicar:qualidade` | `npm run publicar:producao` |
 
-Fluxo: mudança no ramo `qualidade` → publicar na qualidade → conferência do Douglas → com o "pode subir" dele, juntar em `main` → publicar na produção. O script de publicação recusa ramo errado, mudanças sem commit, qualidade com ligação ao banco e qualquer alteração nos arquivos do outro ambiente.
+Fluxo: mudança no ramo `qualidade` → publicar na qualidade → conferência do Douglas → com o "pode subir" dele, juntar em `main` → publicar na produção. O script de publicação recusa ramo errado, mudanças sem commit, pacote sem banco, pacote com dados de pessoas dentro dos arquivos e qualquer alteração nos arquivos do outro ambiente.
 
-A qualidade não testa login, senha, notificações nem gravação. Isso é coberto pelos testes em PostgreSQL isolado (`npm test`), por backup antes de cada migração e por conferência após publicar. Migrações e Edge Functions agem direto na produção: só com autorização.
+O que é lançado na qualidade grava no banco e aparece na produção. O login dela é separado (`capela-qualidade-auth`) e as mensagens às pessoas levam sempre o link oficial (`portalUrl` em `src/environment.js`). Migrações e Edge Functions valem para os dois ambientes ao mesmo tempo: só com autorização e backup.
 
-Na qualidade, o perfil fictício é escolhido na faixa do topo. Na produção, o cargo vem da conta. [Matriz de permissões](docs/perfis-acesso.md) e [roteiro de testes](docs/testes-finais.md).
+Nos dois ambientes o cargo vem da conta. Para testar telas sem tocar no banco existe o exemplo fictício, só local e nunca publicado: `npm run ficticio` e `?visao=adm|pastoral|tesouraria|dizimista|entrada|equipe`. [Matriz de permissões](docs/perfis-acesso.md) e [roteiro de testes](docs/testes-finais.md).
 
 ## Funcionalidades
 

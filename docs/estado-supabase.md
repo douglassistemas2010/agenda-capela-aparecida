@@ -323,7 +323,6 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Histórico só do começo do app para frente:** a secretaria não vai fornecer os lançamentos antigos (Douglas, 12/12/2026). Não haverá importação. Aviso fixo em "Meu histórico" (fiel) e no Histórico da ficha (equipe). Do relatório da matriz existe só a data da última devolução (`legacy_last_contribution`).
 - **Cabeçalho:** cartão único com nome, perfil e conexão (Online / Sem internet) em `main.jsx` (`.who`); no celular, primeiro nome + perfil e bolinha verde/vermelha; a janela "Minha conta" mostra tudo por escrito.
 - **Entrada com vitral** (`src/ChapelScene.jsx`, SVG próprio, sem imagem externa): Nossa Senhora Aparecida, luz e poeira animadas só por opacidade/posição; respeita "reduzir movimento". Equipe entra em tela inteira (`src/StaffEntrada.jsx`), não mais em janela. Na qualidade: `?visao=entrada` e `?visao=equipe`.
-- **Teste com dados reais** (Douglas, 12/12/2026): só neste computador, por `npm run testar:reais` ou "Testar com dados reais.bat" (http://127.0.0.1:4321). Lê a cópia mais recente de `dados-privados/backups`; sem Supabase, sem gravar, sem gerar senhas. Travas: o modo recusa gerar site (`vite.config.js`) e `scripts/site-check.mjs` recusa publicar pacote que o contenha. **Nunca colocar dados reais na qualidade: o link é público.**
 
 ## 12/12/2026 — Lançamento de dízimos: vários meses, aviso e senha pelo WhatsApp (só telas, sem migração)
 
@@ -340,3 +339,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Lançamento de dízimos > **Relatório do mês**, com duas versões. **Com valores** (equipe e matriz): por dizimista, data, meses a que se refere, Balcão/Pix, total, 60/40, lançamentos a conferir fora do total, quem já tinha devolvido o mês em outro recebimento e duas assinaturas. **Só os nomes** (mural e grupos): ordem alfabética, sem valor, sem número do carnê (é o acesso ao app) e sem citar quem não devolveu.
 - O PDF nasce no próprio aparelho, sem biblioteca e sem serviço externo: `src/pdf.js` (gerador) e `src/tithe-pdf.js` (as duas folhas). Botões: Compartilhar (menu do aparelho; sem suporte, baixa), Abrir para imprimir, Baixar PDF e Baixar Excel (agora com "Referente a", uma linha por recebimento).
 - Mês aberto sai como PRÉVIA. Qualidade e teste local saem com "TESTE · não vale como documento".
+
+## 12/12/2026 — Só dois ambientes, os dois com dados reais
+
+- Pedido do Douglas: "quero apenas dois ambientes, qualidade e produção, todos com dados reais". A qualidade deixou de ser exemplo fictício: agora é o app completo, com login e o mesmo banco. Substitui a regra anterior de nunca ligar a qualidade ao banco.
+- O modo "Testar com dados reais.bat" foi removido. O exemplo fictício continua só como ferramenta local (`npm run ficticio`) e o `site-check` recusa publicá-lo.
+- Frases antigas deste arquivo sobre "qualidade fictícia", "simulação na qualidade" ou "TESTE" no PDF valem agora só para o exemplo fictício local.
