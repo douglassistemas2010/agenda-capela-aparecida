@@ -10,7 +10,7 @@ test("cartão de acesso: número, senha, validade e nome sem HTML", () => {
 });
 test("mensagem do WhatsApp traz número, senha e aviso de criar a própria", () => {
   const m = accessMessage({ ...card, name: "Maria Teste" }, "https://x/?numero=1234");
-  for (const t of ["Olá, Maria!", "Número: 1234", "Senha: 8052", "?numero=1234", "sua própria senha"]) assert.ok(m.includes(t), t);
+  for (const t of ["Olá, Maria!", "Número: 1234", "Senha: 8052", "?numero=1234", "sua própria senha", "Como entrar", "Tela de Início"]) assert.ok(m.includes(t), t);
 });
 test("gerar para todos: só quem está sem senha ou com senha vencida", () => {
   assert.deepEqual([undefined, "sem_senha", "provisoria_vencida", "provisoria", "com_pin"].map(needsPassword), [true, true, true, false, false]);

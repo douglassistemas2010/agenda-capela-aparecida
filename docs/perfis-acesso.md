@@ -5,7 +5,7 @@ Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + 
 | Perfil | Gestão permitida | Restrições |
 |---|---|---|
 | Administrador | Todos os módulos e definição de acessos | Não promove a própria conta; conta vinculada como fiel precisa ser desvinculada antes de virar equipe |
-| Pastoral do Dízimo | Painel, Financeiro, cadastro/importação de dizimistas na web, Comunicação e Agenda | **Só dízimo:** não vê, não lança e não recebe nada de ofertas e contribuições (nem caixa, relatórios, comprovantes ou histórico delas). Sem Usuários; só exclui seus lançamentos de dízimo permitidos |
+| Pastoral do Dízimo | Painel, Lançamento de dízimos, cadastro/importação de dizimistas na web, Comunicação e Agenda | **Só dízimo:** não vê, não lança e não recebe nada de ofertas e contribuições (nem caixa, relatórios, comprovantes ou histórico delas). Sem Usuários; só exclui seus lançamentos de dízimo permitidos |
 | Tesouraria de ofertas | Caixa de ofertas e contribuições, despesas, relatórios do caixa | Sem dízimos e cadastro; exclui somente despesas/coletas próprias permitidas |
 | Dizimista | Início, Meu dízimo, histórico e perfil próprios | Sem gestão ou dados de terceiros |
 

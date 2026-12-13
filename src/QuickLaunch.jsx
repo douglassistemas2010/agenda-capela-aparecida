@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, CircleCheck, Clock, Upload, Save, UserRound, Banknote, Landmark } from "lucide-react";
+import { X, Upload, Save, UserRound, Banknote, Landmark } from "lucide-react";
 import { methodLabel } from "./payment-source";
 import { dateKey } from "./domain";
-import { monthStatus, monthLabel } from "./whatsapp";
+import { monthStatus } from "./whatsapp";
+import { monthsText, splitMonths } from "./tithe-month";
+import MonthSplit from "./MonthSplit";
 import { DateInput, FileButton, MoneyInput } from "./ui";
 import { moneyNumber, moneyText } from "./masks";
 
@@ -58,6 +60,7 @@ async function uploadProof(db, session, file) {
 
 export default function QuickLaunch({
   offers, // ofertas e contribuições: só Administrador (a Pastoral do Dízimo lança só dízimo)
+  simulate,
   person,
   payments,
   db,
@@ -69,15 +72,15 @@ export default function QuickLaunch({
   onOpenDetail,
 }) {
   const current = dateKey(new Date()).slice(0, 7);
-  const months = [-4, -3, -2, -1, 0, 1].map((n) => shift(current, n));
   const tithes = payments.filter((p) => p.parishioner_id === person.id && p.kind === "Dízimo");
   const last = tithes.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on))[0];
   const statusOf = (c) => monthStatus(payments, person.id, c);
-  const firstOpen = months.slice(0, 5).find((c) => statusOf(c) === "aberto");
+  const firstOpen = [-4, -3, -2, -1, 0].map((n) => shift(current, n)).find((c) => statusOf(c) === "aberto");
   const [kind, setKind] = useState("Dízimo");
   const [selected, setSelected] = useState(() =>
     statusOf(current) === "aberto" ? [current] : firstOpen ? [firstOpen] : [],
   );
+  const [each, setEach] = useState(false);
   const [value, setValue] = useState(last ? moneyText(last.amount) : "");
   const [date, setDate] = useState(dateKey(new Date()));
   const [file, setFile] = useState(null);
@@ -92,44 +95,38 @@ export default function QuickLaunch({
     return () => window.removeEventListener("keydown", esc);
   }, []);
   const amount = moneyNumber(value);
-  const count = kind === "Dízimo" ? selected.length : 1;
-  const comps = kind === "Dízimo" ? selected.slice().sort() : [current];
-
-  function toggle(c) {
-    if (kind !== "Dízimo") return;
-    setSelected((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
-  }
+  const comps = kind === "Dízimo" ? selected : [current];
+  const count = comps.length;
+  const parts = splitMonths(amount, comps, each);
+  const total = parts.reduce((s, p) => s + Math.round(p.amount * 100), 0) / 100;
 
   async function save() {
-    if (!guard()) return;
+    if (!simulate && !guard()) return;
     if (!(amount > 0)) return notify("Digite o valor.");
     if (!comps.length) return notify("Escolha ao menos um mês.");
     if (date > dateKey(new Date())) return notify("A data do pagamento não pode ser futura.");
+    if (!parts.length) return notify("O valor é pequeno demais para dividir.");
+    const rows = parts.map((p) => ({ kind, amount: p.amount, paid_on: date, competence: p.competence, parishioner_id: person.id, user_id: session?.user?.id || "demo", method, status: "Confirmado" }));
+    const done = () => {
+      notify(`${kind} de ${person.name.split(" ")[0]} lançado: ${monthsText(comps)} · ${money(total)}.`);
+      onClose();
+    };
+    if (simulate) {
+      simulate.add(rows.map((r) => ({ ...r, id: crypto.randomUUID() })));
+      return done();
+    }
     setBusy(true);
     try {
       const proof_path = method === "Pix" ? await uploadProof(db, session, file) : null;
       const { error } = await db.from("contributions").insert(
-        comps.map((c) => ({
-          kind,
-          amount,
-          paid_on: date,
-          competence: c,
-          parishioner_id: person.id,
-          user_id: session.user.id,
-          proof_path,
-          method,
-          status: "Confirmado",
-        })),
+        rows.map((r) => ({ ...r, proof_path })),
       );
       if (error) {
         if (proof_path) await db.storage.from("receipts").remove([proof_path]);
         throw error;
       }
-      notify(
-        `${kind} de ${person.name.split(" ")[0]} lançado: ${comps.map(monthLabel).join(", ")} · ${money(amount * comps.length)}.`,
-      );
       onSaved();
-      onClose();
+      done();
     } catch (e) {
       notify(e.message);
     } finally {
@@ -177,35 +174,13 @@ export default function QuickLaunch({
 
         {kind === "Dízimo" && (
           <>
-            <span className="ql-label">Meses do dízimo (toque para marcar)</span>
-            <div className="ql-months">
-              {months.map((c) => {
-                const st = statusOf(c);
-                const done = st !== "aberto";
-                return (
-                  <button
-                    key={c}
-                    disabled={done}
-                    className={
-                      "ql-month " + st + (selected.includes(c) ? " selected" : "") + (c === current ? " now" : "")
-                    }
-                    onClick={() => toggle(c)}
-                    aria-pressed={selected.includes(c)}
-                    data-tip={done ? (st === "pago" ? "Já pago" : "Já lançado, em conferência") : "Em aberto"}
-                  >
-                    <b>{monthLabel(c).split("/")[0].slice(0, 3)}</b>
-                    <small>
-                      {st === "pago" ? <CircleCheck size={13} /> : st === "conferencia" ? <Clock size={13} /> : c.slice(2, 4)}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
+            <span className="ql-label">Meses do dízimo</span>
+            <MonthSplit months={selected} each={each} amount={amount} current={current} statusOf={statusOf} onChange={(v) => { setSelected(v.months); setEach(v.each); }} />
           </>
         )}
 
         <label className="ql-value">
-          Valor {count > 1 ? "por mês" : ""}
+          {count > 1 ? (each ? "Valor de cada mês" : "Valor total (divide pelos meses)") : "Valor"}
           <MoneyInput ref={valueRef} value={value} onChange={setValue} onKeyDown={(e) => e.key === "Enter" && save()} />
         </label>
         <div className="ql-chips">
@@ -234,7 +209,7 @@ export default function QuickLaunch({
           <Save size={19} />{" "}
           {busy
             ? "Salvando…"
-            : `Lançar ${kind.toLowerCase()}${count > 1 ? ` de ${count} meses` : kind === "Dízimo" && comps[0] ? ` de ${monthLabel(comps[0]).split("/")[0]}` : ""} · ${money(amount * count)}`}
+            : `Lançar ${kind.toLowerCase()}${count > 1 ? ` de ${count} meses` : kind === "Dízimo" && comps[0] ? ` de ${monthsText(comps).split(" ")[0]}` : ""} · ${money(total)}`}
         </button>
         <small className="muted">
           Entra já confirmado.

@@ -71,6 +71,23 @@ export async function insertOrQueue(db, row) {
     return "O lançamento continua guardado para nova tentativa. " + e.message;
   }
 }
+// Vários meses de uma vez: grava todos ou nenhum. Sem internet, cada um fica guardado no aparelho.
+export async function insertManyOrQueue(db, rows) {
+  if (rows.length === 1) return insertOrQueue(db, rows[0]);
+  const drop = () => rows.forEach((r) => localStorage.removeItem(PREFIX + r.id));
+  try { rows.forEach(enqueue); } catch (e) { drop(); return e.message; }
+  if (!navigator.onLine) return "fila";
+  try {
+    const { error } = await db.from("contributions").insert(rows);
+    if (!error) { drop(); return "ok"; }
+    if (isNetworkError(error)) return "fila";
+    drop();
+    return error.message;
+  } catch (e) {
+    if (isNetworkError(e)) return "fila";
+    return "O lançamento continua guardado para nova tentativa. " + e.message;
+  }
+}
 const active = new Map();
 export function flush(db, userId) {
   if (!userId) return Promise.resolve({ sent: 0, left: 0, refused: 0 });

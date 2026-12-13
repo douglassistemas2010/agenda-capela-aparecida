@@ -91,3 +91,45 @@ export function parseValue(v) {
   if (s.includes(",")) return Number(s.replace(/\./g, "").replace(",", ".")) || 0;
   return Number(/^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s) || 0;
 }
+
+// Um lançamento para vários meses (12/12/2026). each=false: o valor é o total e divide pelos meses;
+// a sobra de centavos vai para os primeiros, e a soma fecha sempre. each=true: o valor é de cada mês.
+export function splitMonths(amount, months, each) {
+  const list = [...new Set(months)].sort();
+  const all = Math.round(Number(amount) * 100);
+  if (!list.length || !(all > 0)) return [];
+  if (each) return list.map((competence) => ({ competence, amount: all / 100 }));
+  const base = Math.floor(all / list.length), left = all - base * list.length;
+  if (!base) return [];
+  return list.map((competence, i) => ({ competence, amount: (base + (i < left ? 1 : 0)) / 100 }));
+}
+
+// "outubro, novembro e dezembro de 2026"; 4 ou mais seguidos: "janeiro a dezembro de 2026".
+const LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+export function monthsText(months, short = false) {
+  const list = [...new Set(months)].sort();
+  const years = [...new Set(list.map((c) => c.slice(0, 4)))];
+  const name = (c) => (short ? LONG[Number(c.slice(5)) - 1].slice(0, 3) : LONG[Number(c.slice(5)) - 1]);
+  const join = (parts) => (parts.length < 2 ? parts.join("") : parts.slice(0, -1).join(", ") + " e " + parts.at(-1));
+  return years.map((y) => {
+    const mine = list.filter((c) => c.startsWith(y));
+    const run = mine.length > 3 && mine.every((c, i) => !i || c === shiftMonth(mine[i - 1], 1));
+    return (run ? name(mine[0]) + " a " + name(mine.at(-1)) : join(mine.map(name))) + (short ? "/" + y.slice(2) : " de " + y);
+  }).join(short ? ", " : " e ");
+}
+
+// Lançamentos da mesma pessoa no mesmo dia, forma e situação aparecem juntos (ex.: ano todo).
+export function groupLaunches(rows) {
+  const groups = new Map();
+  for (const p of rows) {
+    const key = [p.paid_on, p.method, p.status, !!p._queued].join("|");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  return [...groups.values()].map((list) => ({
+    rows: list.sort((a, b) => a.competence.localeCompare(b.competence)),
+    first: list[0],
+    amount: cents(list) / 100,
+    months: [...new Set(list.map((p) => p.competence))].sort(),
+  }));
+}

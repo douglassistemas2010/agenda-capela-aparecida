@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Banknote, Check, ChevronLeft, ChevronRight, CloudOff, FileSpreadsheet, FileText, Landmark, Lock, LockOpen, MoreHorizontal,
+  Banknote, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, CloudOff, FileSpreadsheet, FileText, Landmark, Lock, LockOpen, MessageCircle, MoreHorizontal,
   Plus, Printer, Search, TriangleAlert, X,
 } from "lucide-react";
 import { dateKey } from "./domain";
-import { monthLabel } from "./whatsapp";
-import { insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
+import { monthLabel, monthStatus, titheMessage, waLink } from "./whatsapp";
+import { mobile } from "./parishioner-life";
+import MonthSplit from "./MonthSplit";
+import { insertManyOrQueue, insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
 import { DateInput, Disclosure, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
-import { giverOf, launchDate, monthRows, parseValue, shiftMonth, summary, weekendOf, weekends } from "./tithe-month";
+import { giverOf, groupLaunches, launchDate, monthRows, monthsText, parseValue, shiftMonth, splitMonths, summary, weekendOf, weekends } from "./tithe-month";
 import { titheReport, titheReportCsv } from "./tithe-report";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
@@ -25,12 +27,15 @@ export const SOURCE = {
   Pix: { label: "Pix bancário", short: "Pix", I: Landmark },
 };
 const FILTERS = [["Todos", "Todos"], ["Falta", "Falta"], ["Lançados", "Lançados"], ["Balcão", "Balcão"], ["Pix", "Pix bancário"]];
+// Quem já foi avisado no WhatsApp: fica anotado neste aparelho (o app não sabe se a mensagem foi enviada).
+const TOLD = "capela-avisados";
+const readTold = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || []; } catch { return []; } };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
   offers = false, initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
-  readOnly = false,
+  readOnly = false, simulate = null, linkOf, canTell = true,
 }) {
   const today = dateKey(new Date());
   const current = today.slice(0, 7);
@@ -45,6 +50,9 @@ export default function TitheMonth({
   const [filter, setFilter] = useState("Todos");
   const [query, setQuery] = useState("");
   const [values, setValues] = useState({});
+  const [when, setWhen] = useState({}); // meses escolhidos na linha: { months, each }
+  const [openWhen, setOpenWhen] = useState(null);
+  const [told, setTold] = useState(readTold);
   const [more, setMore] = useState(null); // dizimista que já devolveu e vai lançar outro valor
   const [saving, setSaving] = useState(null);
   const [local, setLocal] = useState([]); // lançados agora (inclui os guardados sem internet)
@@ -85,11 +93,28 @@ export default function TitheMonth({
     rows.forEach((p) => (m[giverOf(p, people)] ||= []).push(p));
     return m;
   }, [rows, people]);
+  // Mês já devolvido antes (adiantado, ou lançado em outro mês do caixa): não é "Falta".
+  const ahead = useMemo(() => {
+    const inMonth = new Set(rows.map((p) => p.id)), m = {};
+    all.forEach((p) => { if (p.kind === "Dízimo" && p.status === "Confirmado" && p.competence === comp && !inMonth.has(p.id)) m[giverOf(p, people)] = p; });
+    return m;
+  }, [all, rows, comp, people]);
+  const monthsOf = (id) => when[id] || { months: [(date || today).slice(0, 7)], each: false };
+  const tellOf = (person, g) => {
+    const cel = canTell && person && mobile(person);
+    return cel ? waLink(cel, titheMessage({ name: person.name, rows: g.rows }, linkOf(person.external_code))) : null;
+  };
+  const wasTold = (g) => g.rows.every((p) => told.includes(p.id));
+  const markTold = (g) => setTold((old) => {
+    const next = [...new Set([...old, ...g.rows.map((p) => p.id)])].slice(-3000);
+    try { localStorage.setItem(TOLD, JSON.stringify(next)); } catch {}
+    return next;
+  });
   const q = plain(query.trim());
   const match = (p) => {
     const g = given[p.id];
     if (filter === "Todos") return true;
-    if (filter === "Falta") return !g;
+    if (filter === "Falta") return !g && !ahead[p.id];
     if (filter === "Lançados") return !!g;
     return !!g?.some((x) => x.method === (filter === "Balcão" ? "Dinheiro" : "Pix"));
   };
@@ -155,27 +180,34 @@ export default function TitheMonth({
   async function launch(person) {
     const amount = Math.round(parseValue(values[person.id] || "") * 100) / 100;
     if (!(amount > 0)) return notify("Digite o valor.");
-    if (saving || !guard({ offline: true })) return;
+    if (saving || (!simulate && !guard({ offline: true }))) return;
+    const { months, each } = monthsOf(person.id);
+    const parts = splitMonths(amount, months, each);
+    if (!parts.length) return notify(months.length ? "O valor é pequeno demais para dividir." : "Marque pelo menos um mês.");
     if (!date || date > today) return notify("A data não pode ser futura.");
     setSaving(person.id);
     // Balcão e Pix conferido no extrato entram confirmados (equipe; migração 026).
     const method = pix[person.id] ? "Pix" : "Dinheiro";
-    const row = {
-      id: crypto.randomUUID(), kind: "Dízimo", amount, paid_on: date, competence: date.slice(0, 7),
-      parishioner_id: person.id, user_id: session.user.id, method, status: "Confirmado",
-    };
-    const r = await insertOrQueue(db, row);
+    const rows = parts.map((x) => ({
+      id: crypto.randomUUID(), kind: "Dízimo", amount: x.amount, paid_on: date, competence: x.competence,
+      parishioner_id: person.id, user_id: session?.user?.id || "demo", method, status: "Confirmado",
+    }));
+    const r = simulate ? (simulate.add(rows), "ok") : await insertManyOrQueue(db, rows);
     setSaving(null);
     if (r !== "ok" && r !== "fila") return notify(r);
-    setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
-    setQueue(queued(session.user.id).length);
+    if (!simulate) {
+      setLocal((l) => [...rows.map((row) => ({ ...row, _queued: r === "fila" })), ...l]);
+      setQueue(queued(session.user.id).length);
+    }
+    setWhen((w) => ({ ...w, [person.id]: undefined }));
+    setOpenWhen(null);
     setValues((v) => ({ ...v, [person.id]: "" }));
     setPix((x) => ({ ...x, [person.id]: false }));
     setMore(null);
     setQuery("");
     searchRef.current?.focus({ preventScroll: true });
-    notify(`${person.name.split(" ")[0]}: ${money(amount)} · ${SOURCE[method].label}${r === "fila" ? " guardado no aparelho até a internet voltar." : " lançado."}`);
-    if (r === "ok") reload();
+    notify(`${person.name.split(" ")[0]}: ${money(groupLaunches(rows)[0].amount)}${rows.length > 1 ? ` em ${rows.length} meses` : ""} · ${SOURCE[method].label}${r === "fila" ? " guardado no aparelho até a internet voltar." : " lançado."}`);
+    if (r === "ok" && !simulate) reload();
   }
 
   // Coleta da celebração, sem dizimista: entra como Oferta em dinheiro (100% da capela).
@@ -201,17 +233,19 @@ export default function TitheMonth({
     .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
 
   const canRemove = (p) =>
-    !closing && !p.proof_path && !p._queued && (admin || (p.user_id === session?.user?.id && p.parishioner_id));
-  async function remove(p) {
+    !closing && !p.proof_path && !p._queued && (admin || (p.user_id === (session?.user?.id || "demo") && p.parishioner_id));
+  async function remove(list) {
+    const ids = list.map((p) => p.id);
+    if (simulate) { simulate.remove(ids); setModal(null); return notify("Lançamento excluído."); }
     if (!guard()) return;
     setBusy(true);
-    const { data, error } = await db.from("contributions").delete().eq("id", p.id).select("id");
+    const { data, error } = await db.from("contributions").delete().in("id", ids).select("id");
     setBusy(false);
     setModal(null);
     if (error) return notify(error.message);
     if (!data?.length) return notify("Este lançamento só pode ser excluído por quem lançou ou pelo Administrador.");
-    setGone((g) => [...g, p.id]);
-    notify("Lançamento excluído. A exclusão ficou registrada no histórico.");
+    setGone((g) => [...g, ...data.map((x) => x.id)]);
+    notify(data.length < ids.length ? `${data.length} de ${ids.length} excluídos. Os outros só o Administrador exclui.` : ids.length > 1 ? `${ids.length} lançamentos excluídos. Ficou registrado no histórico.` : "Lançamento excluído. A exclusão ficou registrada no histórico.");
     reload();
   }
   async function confirm(p) {
@@ -300,6 +334,36 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
       </button>
     );
   };
+  // Lançamentos juntos (ex.: 3 meses de uma vez) viram uma etiqueta só, com os meses.
+  const chips = (list) => groupLaunches(list).map((g) => {
+    if (g.rows.length === 1 && g.first.competence === comp) return chip(g.first);
+    const src = SOURCE[g.first.method] || SOURCE.Pix;
+    return (
+      <button key={g.first.id} className={"tm-chip " + (g.first.method === "Dinheiro" ? "balcao" : "pix") + (g.first.status === "Pendente" ? " wait" : "")}
+        onClick={() => setModal({ type: "group", g })} data-tip={`${br(g.first.paid_on)} · ${src.label} · ${monthsText(g.months)}`}>
+        {g.first._queued ? <CloudOff size={14} /> : <src.I size={14} />}
+        {money(g.amount)}
+        <small>{monthsText(g.months, true)}</small>
+      </button>
+    );
+  });
+  // Aviso no WhatsApp: abre a conversa com a mensagem pronta; a equipe confere e toca em enviar.
+  const tell = (person, list) => groupLaunches(list.filter((p) => p.status === "Confirmado" && !p._queued)).map((g) => {
+    const link = tellOf(person, g);
+    if (!link) return null;
+    const done = wasTold(g);
+    return (
+      <a key={"w" + g.first.id} className={"tm-tell" + (done ? " done" : "")} href={link} target="_blank" rel="noopener noreferrer" onClick={() => markTold(g)}
+        aria-label={`${done ? "Avisar de novo" : "Avisar"} ${person.name} no WhatsApp`} data-tip={done ? "Já aberto no WhatsApp. Toque para avisar de novo." : "Abre o WhatsApp com a mensagem pronta"}>
+        {done ? <CheckCheck size={16} /> : <MessageCircle size={16} />} {done ? "Avisado" : "Avisar"}
+      </a>
+    );
+  });
+  // Quem lançou neste fim de semana e ainda não foi avisado.
+  const weekGroups = Object.entries(weekRows.reduce((m, p) => ((m[giverOf(p, people)] ||= []).push(p), m), {}))
+    .flatMap(([id, list]) => groupLaunches(list.filter((p) => p.status === "Confirmado" && !p._queued)).map((g) => ({ g, person: byId[id] })))
+    .filter((x) => x.person).sort((a, b) => a.person.name.localeCompare(b.person.name, "pt-BR"));
+  const toTell = weekGroups.filter(({ g, person }) => !wasTold(g) && tellOf(person, g));
   const nameOf = (p) => byId[giverOf(p, people)]?.name || p.note || "Sem cadastro vinculado";
 
   return (
@@ -361,6 +425,11 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
         {late.length > 0 && <> · inclui no mês {money(summary(late, people).total)} de mês já fechado</>}
       </p>
 
+      {toTell.length > 0 && (
+        <button className="tm-tell-bar" onClick={() => setModal({ type: "tell" })}>
+          <MessageCircle size={19} /> <span><b>{toTell.length === 1 ? "1 dizimista para avisar" : `${toTell.length} dizimistas para avisar`}</b> que o dízimo foi registrado</span> <ChevronRight size={18} />
+        </button>
+      )}
       {queue > 0 && (
         <button className="cm-offline" onClick={sync}><CloudOff size={18} /> {queue} guardado(s) sem internet. Toque para enviar.</button>
       )}
@@ -428,12 +497,23 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
           {list.map((p) => {
             const mine = given[p.id] || [];
             const open = !closing && p.active !== false && (!mine.length || more === p.id);
+            const w = monthsOf(p.id);
             return (
-              <div className={"tm-row" + (mine.length ? " done" : "")} key={p.id}>
+              <div className={"tm-row" + (mine.length ? " done" : "") + (openWhen === p.id ? " opened" : "")} key={p.id}>
                 <span className="tm-code">{p.external_code || "—"}</span>
-                <button className="tm-name" onClick={() => onPerson(p)} data-tip={offers ? "Vários meses, oferta ou comprovante" : "Vários meses ou comprovante"}>{p.name}</button>
+                <div className="tm-who">
+                  <button className="tm-name" onClick={() => onPerson(p)} data-tip={offers ? "Vários meses, oferta ou comprovante" : "Vários meses ou comprovante"}>{p.name}</button>
+                  {!mine.length && ahead[p.id] && <span className="tm-ahead" data-tip={`Recebido em ${br(ahead[p.id].paid_on)}`}><Check size={14} /> {monthsText([comp]).split(" ")[0]} já devolvido</span>}
+                </div>
+                {open ? (
+                  <button type="button" className={"tm-when" + (w.months.length > 1 ? " many" : "")} aria-expanded={openWhen === p.id} aria-label={`Meses de ${p.name}: ${monthsText(w.months) || "nenhum"}`}
+                    data-tip="Um mês, vários ou o ano todo" onClick={() => setOpenWhen(openWhen === p.id ? null : p.id)}>
+                    <CalendarDays size={16} /> {monthsText(w.months, true) || "Escolher mês"} <ChevronRight size={15} />
+                  </button>
+                ) : <span className="tm-when-none" />}
                 <div className="tm-right">
-                  {mine.map(chip)}
+                  {chips(mine)}
+                  {tell(p, mine)}
                   {open && (
                     <>
                       <MoneyInput
@@ -458,6 +538,13 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
                     <button className="tm-plus" aria-label={`Lançar outro valor de ${p.name}`} onClick={() => { setMore(p.id); setTimeout(() => inputs.current[p.id]?.focus(), 0); }}><Plus size={17} /></button>
                   )}
                 </div>
+                {open && openWhen === p.id && (
+                  <div className="tm-panel">
+                    <MonthSplit months={w.months} each={w.each} amount={Math.round(parseValue(values[p.id] || "") * 100) / 100} current={current}
+                      statusOf={(c) => monthStatus(all, p.id, c)} onChange={(v) => setWhen((s) => ({ ...s, [p.id]: v }))} />
+                    <button type="button" className="primary big" disabled={!values[p.id] || !w.months.length || saving === p.id} onClick={() => launch(p)}><Check size={18} /> Lançar {w.months.length > 1 ? `${w.months.length} meses` : "dízimo"}</button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -527,11 +614,32 @@ ${report.lines.map((l) => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td
                 <button className="primary full big" disabled={busy} onClick={reopen}><LockOpen size={18} /> Reabrir mês</button>
               </>
             )}
+            {modal.type === "group" && (
+              <>
+                <h2>{nameOf(modal.g.first)}</h2>
+                <p>{money(modal.g.amount)} · {(SOURCE[modal.g.first.method] || SOURCE.Pix).label} · recebido em {br(modal.g.first.paid_on)}</p>
+                <dl>{modal.g.rows.map((p) => <div key={p.id}><dt>{monthLabel(p.competence)}</dt><dd>{money(p.amount)}</dd></div>)}</dl>
+                {modal.g.rows.every(canRemove) && <button className="secondary full big" disabled={busy} onClick={() => remove(modal.g.rows)}><X size={18} /> {modal.g.rows.length > 1 ? `Excluir os ${modal.g.rows.length} meses` : "Excluir lançamento"}</button>}
+              </>
+            )}
+            {modal.type === "tell" && (
+              <div className="tm-tell-list">
+                <h2>Avisar no WhatsApp</h2>
+                <p className="muted">Toque em Avisar: abre a conversa com a mensagem pronta. Confira e envie. Depois volte aqui para o próximo.</p>
+                <ul>{weekGroups.map(({ g, person }) => (
+                  <li key={g.first.id}>
+                    <span><b>{person.name}</b><small>{money(g.amount)} · {monthsText(g.months)}</small></span>
+                    {tellOf(person, g) ? tell(person, g.rows) : <small className="dh-nocel">sem celular</small>}
+                  </li>
+                ))}</ul>
+                {weekGroups[0] && <Disclosure summary="Ver o texto da mensagem"><p className="tm-msg">{titheMessage({ name: weekGroups[0].person.name, rows: weekGroups[0].g.rows }, linkOf(weekGroups[0].person.external_code))}</p></Disclosure>}
+              </div>
+            )}
             {modal.type === "remove" && (
               <>
                 <h2>Excluir lançamento?</h2>
                 <p>{nameOf(modal.p)} · <b>{money(modal.p.amount)}</b> · {(SOURCE[modal.p.method] || SOURCE.Pix).label} · {br(modal.p.paid_on)}</p>
-                <button className="primary full big" disabled={busy} onClick={() => remove(modal.p)}><X size={18} /> Excluir</button>
+                <button className="primary full big" disabled={busy} onClick={() => remove([modal.p])}><X size={18} /> Excluir</button>
               </>
             )}
             <button className="secondary full" disabled={busy} onClick={() => setModal(null)}>Voltar</button>

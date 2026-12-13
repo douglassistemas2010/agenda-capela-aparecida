@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activity, formatPhone, lastTithe, life, mobile, monthsAgo, phoneHint } from "../src/parishioner-life.js";
+import { activity, formatPhone, lastTithe, life, mobile, monthsAgo, phoneHint , coveredUntil } from "../src/parishioner-life.js";
 
 const today = "2026-11-30";
 const pay = (over) => ({ kind: "Dízimo", amount: 50, status: "Confirmado", paid_on: "2026-11-08", competence: "2026-11", parishioner_id: "1", ...over });
@@ -38,4 +38,13 @@ test("vida do dizimista: 12 meses por tipo, total geral e pendente fora", () => 
     pay({ amount: 99, status: "Pendente" }), pay({ amount: 5, competence: "2024-01", paid_on: "2024-01-07" }),
   ], today);
   assert.deepEqual([l.tithe, l.offer, l.contrib, l.total, l.givenMonths, l.average, l.since, l.mine.length], [0.3, 30, 20, 55.3, 2, 0.15, "2024-01-07", 6]);
+});
+
+test("quem adiantou o ano continua em dia nos meses seguintes", () => {
+  const person = { id: "adiantado" };
+  const ahead = ["2026-01", "2026-06", "2026-12"].map((competence, i) => ({ id: "a" + i, kind: "Dízimo", status: "Confirmado", parishioner_id: "adiantado", paid_on: "2026-01-10", competence, amount: 50 }));
+  assert.equal(activity(person, ahead, "2026-11-20"), "ativo");
+  assert.equal(coveredUntil(person, ahead, "2026-11-20"), "2026-11-20");
+  assert.equal(activity(person, ahead.slice(0, 1), "2026-11-20"), "anual");
+  assert.equal(coveredUntil(person, ahead, "2027-02-10"), "2026-12-28");
 });

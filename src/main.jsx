@@ -290,6 +290,7 @@ function App() {
   }, [effectiveRole, tab]);
   const tabLabels = {
     Início: effectiveRole === "dizimista" ? "Início" : effectiveRole === "tesouraria" ? "Caixa" : "Painel",
+    Financeiro: "Lançamento de dízimos",
     Caixa: "Caixa de ofertas",
     Comunidade: "Meu dízimo",
     Pessoas: "Usuários",
@@ -720,7 +721,7 @@ function App() {
           }}
         >
           <I size={21} />
-          <span>{tabLabels[t] || t}</span>
+          <span>{t === "Financeiro" && !web ? "Dízimos" : tabLabels[t] || t}</span>
           {newRequests > 0 && effectiveRole !== "dizimista" && (t === "Dizimistas" || (!web && t === "Início")) && (
             <em className="nav-badge" aria-label={`${newRequests} novo(s) dizimista(s)`}>{newRequests}</em>
           )}

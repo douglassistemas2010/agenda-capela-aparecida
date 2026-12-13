@@ -6,8 +6,11 @@ const first = (name) => String(name || "").trim().split(/\s+/)[0] || "";
 
 export function accessMessage({ name, code, pin, until }, link) {
   return `Olá, ${first(name)}! Aqui é da Pastoral do Dízimo da Capela Nossa Senhora Aparecida.\n\n` +
-    `Seu acesso ao Portal do Dizimista:\nNúmero: ${code}\nSenha: ${pin}\n\n` +
-    `Entre por aqui: ${link}\nAo entrar, você cria a sua própria senha de 4 números. Esta vale até ${br(until)}.`;
+    `Sua senha do Portal do Dizimista:\nNúmero: ${code}\nSenha: ${pin}\n\n` +
+    `Como entrar:\n1. Abra: ${link}\n2. Digite a senha acima.\n3. Crie a sua própria senha, com 4 números que só você saiba.\n\n` +
+    `Esta senha vale até ${br(until)}. Depois de criar a sua, use sempre a sua.\n\n` +
+    "Para ter o app na tela do celular:\nAndroid: menu do navegador (3 pontinhos) e Adicionar à tela inicial.\niPhone: botão Compartilhar e Adicionar à Tela de Início.\n\n" +
+    "Não passe sua senha para ninguém. Se precisar de ajuda, responda esta mensagem.";
 }
 
 // Quem ainda precisa de senha, conforme a situação devolvida pelo banco.

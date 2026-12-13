@@ -53,15 +53,25 @@ export default function ParishionerDetail({
   const [temp, setTemp] = useState(null);
   async function tempPin() {
     if (!accessAllowed()) return;
+    const firstName = person.name.split(" ")[0];
     if (!(await askConfirm({
-      title: "Gerar senha do app?",
-      text: `${person.name.split(" ")[0]} entra com o número do carnê e essa senha, e o app pede para criar a própria. Se o app estiver aberto em outro celular, ele será desconectado.`,
-      ok: "Gerar senha",
+      title: cel ? "Gerar senha e enviar?" : "Gerar senha do app?",
+      text: (cel ? `Abre o WhatsApp de ${firstName} com a senha nova e o passo a passo: é só tocar em enviar.` : `${firstName} não tem celular no cadastro: a senha aparece na tela para você entregar ou imprimir.`) + " A senha atual deixa de valer.",
+      ok: cel ? "Gerar e enviar" : "Gerar senha",
     }))) return;
+    // A janela abre já no toque (senão o navegador bloqueia) e recebe a conversa quando a senha chega.
+    const w = cel ? window.open("", "_blank") : null;
     const { data, error } = await accessDb.rpc("fiel_temp_pin", { p_parishioner: person.id });
-    if (error || !data?.pin) return notify("Não foi possível gerar. Confira sua permissão e o número de dizimista.");
+    if (error || !data?.pin) {
+      w?.close();
+      return notify("Não foi possível gerar. Confira sua permissão e o número de dizimista.");
+    }
     setAccess("provisoria");
     setTemp(data);
+    if (w) {
+      w.opener = null;
+      w.location.replace(waLink(cel, accessMessage(data, accessLink(data.code))));
+    }
   }
   const tempText = temp && accessMessage(temp, accessLink(temp.code));
   const [busy, setBusy] = useState(false);
@@ -249,7 +259,7 @@ export default function ParishionerDetail({
             }[access]}
           </p>
           {person.external_code ? (
-            <button type="button" className={/^(sem_acesso|aguardando_pin|provisoria_vencida)$/.test(access) ? "primary" : "secondary"} onClick={tempPin}><KeyRound size={16} /> {/^(sem_acesso|aguardando_pin)$/.test(access) ? "Gerar senha" : "Gerar nova senha"}</button>
+            <button type="button" className={/^(sem_acesso|aguardando_pin|provisoria_vencida)$/.test(access) ? "primary" : "secondary"} onClick={tempPin}>{cel ? <MessageCircle size={17} /> : <KeyRound size={16} />} {/^(sem_acesso|aguardando_pin)$/.test(access) ? "Gerar senha" : "Gerar nova senha"}{cel ? " e enviar no WhatsApp" : ""}</button>
           ) : <p className="muted">Falta o número do carnê no cadastro.</p>}
         </section>
       )}
@@ -263,7 +273,7 @@ export default function ParishionerDetail({
             <p className="pf-pin" aria-label={`Senha ${temp.pin.split("").join(" ")}`}>{temp.pin.split("").map((d, i) => <span key={i}>{d}</span>)}</p>
             <p className="muted">Número: <b>{temp.code}</b>. Vale por 30 dias e só aparece agora. Ao entrar, {temp.name.split(" ")[0]} cria a própria.</p>
             {cel ? (
-              <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Enviar pelo WhatsApp</a>
+              <a className="primary full pf-wa" href={waLink(cel, tempText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Abrir o WhatsApp de novo</a>
             ) : <p className="muted">Sem celular no cadastro: imprima o cartão e entregue em mãos.</p>}
             <button type="button" className="secondary full" onClick={async () => { if (!(await printCards([temp], accessLink))) notify("Permita abrir janelas para imprimir o cartão."); }}><Printer size={18} /> Imprimir cartão</button>
             <button type="button" className="secondary full" onClick={() => { navigator.clipboard?.writeText(tempText); notify("Mensagem copiada."); }}>Copiar mensagem</button>
@@ -286,7 +296,7 @@ export default function ParishionerDetail({
               </span>
             </div>
           ))}
-          {!l.mine.length && <p className="muted">Nenhum lançamento ainda. Os lançamentos são feitos no Financeiro.</p>}
+          {!l.mine.length && <p className="muted">Nenhum lançamento ainda. Os lançamentos são feitos em Lançamento de dízimos.</p>}
           {l.mine.length > 12 && !showAll && <button type="button" className="secondary full" onClick={() => setShowAll(true)}>Ver todos os {l.mine.length} lançamentos</button>}
           {audit.length > 0 && (
             <Disclosure className="pf-audit" summary="Alterações registradas">

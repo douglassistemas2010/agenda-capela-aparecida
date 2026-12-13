@@ -1,3 +1,4 @@
+import { monthsText } from "./tithe-month.js";
 // WhatsApp sem API: links wa.me abrem o WhatsApp (Web no computador da capela,
 // ou o app no celular da capela) com a mensagem pronta. Nada é enviado sozinho:
 // a equipe confere e toca em "Enviar".
@@ -39,6 +40,25 @@ export function thanksMessage({ name, kind, amount, competence }) {
     `Olá, ${first}! Recebemos ${what}${ref}${value}. ` +
     "Muito obrigado pela sua generosidade com a Capela Nossa Senhora Aparecida. " +
     "Que Deus abençoe você e sua família! 🙏"
+  );
+}
+
+// Aviso ao dizimista: o dízimo foi lançado (12/12/2026). Sem emoji: o WhatsApp do Windows troca por "?".
+const real = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export function titheMessage({ name, rows }, link) {
+  const list = rows.slice().sort((a, b) => a.competence.localeCompare(b.competence));
+  const months = monthsText(list.map((p) => p.competence));
+  const total = list.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100;
+  const same = list.length > 1 && list.every((p) => Number(p.amount) === Number(list[0].amount));
+  return (
+    `Olá, ${String(name || "").trim().split(/\s+/)[0]}! Aqui é da Pastoral do Dízimo da Capela Nossa Senhora Aparecida.\n\n` +
+    `Recebemos e registramos a sua devolução do dízimo:\n` +
+    `Valor: ${real(total)}${same ? ` (${real(list[0].amount)} por mês)` : ""}\n` +
+    `Referente a: ${months}\n` +
+    `Forma: ${list[0].method === "Pix" ? "Pix" : "dinheiro, entregue na capela"}\n` +
+    `Data: ${list[0].paid_on.split("-").reverse().join("/")}\n\n` +
+    `Você acompanha seus lançamentos no app, em Meu histórico:\n${link}\n\n` +
+    "Muito obrigado! Que Deus abençoe você e sua família."
   );
 }
 

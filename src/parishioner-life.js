@@ -46,8 +46,18 @@ export function lastTithe(person, payments) {
   return app > legacy ? app : legacy;
 }
 
-export function activity(person, payments, today) {
+// Quem adiantou meses (ex.: o ano todo) está em dia até o último mês coberto, sem passar de hoje.
+export function coveredUntil(person, payments, today) {
+  const ahead = paymentsOf(person, payments)
+    .filter((p) => p.kind === "Dízimo" && p.status === "Confirmado" && p.competence > p.paid_on.slice(0, 7))
+    .reduce((m, p) => (p.competence > m ? p.competence : m), "");
   const last = lastTithe(person, payments);
+  const until = ahead && (ahead >= today.slice(0, 7) ? today : ahead + "-28");
+  return until > last ? until : last;
+}
+
+export function activity(person, payments, today) {
+  const last = coveredUntil(person, payments, today);
   if (!last) return "parado";
   return last >= monthsAgo(today, 3) ? "ativo" : last >= monthsAgo(today, 12) ? "anual" : "parado";
 }

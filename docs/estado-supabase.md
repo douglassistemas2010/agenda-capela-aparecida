@@ -324,3 +324,13 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Cabeçalho:** cartão único com nome, perfil e conexão (Online / Sem internet) em `main.jsx` (`.who`); no celular, primeiro nome + perfil e bolinha verde/vermelha; a janela "Minha conta" mostra tudo por escrito.
 - **Entrada com vitral** (`src/ChapelScene.jsx`, SVG próprio, sem imagem externa): Nossa Senhora Aparecida, luz e poeira animadas só por opacidade/posição; respeita "reduzir movimento". Equipe entra em tela inteira (`src/StaffEntrada.jsx`), não mais em janela. Na qualidade: `?visao=entrada` e `?visao=equipe`.
 - **Teste com dados reais** (Douglas, 12/12/2026): só neste computador, por `npm run testar:reais` ou "Testar com dados reais.bat" (http://127.0.0.1:4321). Lê a cópia mais recente de `dados-privados/backups`; sem Supabase, sem gravar, sem gerar senhas. Travas: o modo recusa gerar site (`vite.config.js`) e `scripts/site-check.mjs` recusa publicar pacote que o contenha. **Nunca colocar dados reais na qualidade: o link é público.**
+
+## 12/12/2026 — Lançamento de dízimos: vários meses, aviso e senha pelo WhatsApp (só telas, sem migração)
+
+- Menu "Financeiro" aparece como **"Lançamento de dízimos"** (no celular, "Dízimos"). A chave interna do código segue `Financeiro`.
+- Linha com nome maior, número em selo e botão do mês. O botão abre `src/MonthSplit.jsx` (mesmo componente na janela do dizimista): marca meses ou o ano todo e escolhe **Valor total** (divide; centavos que sobram vão nos primeiros meses) ou **Valor por mês**.
+- Um registro por mês em `contributions`, todos com a mesma data de recebimento: **o valor inteiro entra no saldo do mês em que foi recebido** e cada mês fica como devolvido. Grava tudo ou nada (`insertManyOrQueue`); na tela, uma etiqueta só, que exclui o grupo.
+- Quem adiantou meses não aparece em "Falta" nem em "Cuidar de perto" (`coveredUntil`).
+- **Aviso no WhatsApp:** botão "Avisar" na linha e faixa "N dizimistas para avisar". Abre a conversa com o texto pronto; a equipe toca em enviar. "Avisado" fica só neste aparelho (`capela-avisados`) e significa que a conversa foi aberta, não que a mensagem foi enviada.
+- **Senha:** um botão na ficha gera a senha e abre o WhatsApp com o passo a passo. Sem celular, mostra na tela para imprimir ou copiar.
+- Qualidade e teste local simulam lançar e excluir na memória da aba. Com dados reais (só neste computador), o aviso do WhatsApp fica desligado.

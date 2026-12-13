@@ -13,7 +13,7 @@ import { qualityDb, qualityLink, setQualityPeople } from "./quality-access";
 import { isLocalReal, realCopy } from "./local-data";
 // Ambiente de qualidade: senhas e entrada simuladas, sem banco (some do pacote de produção).
 const quality = import.meta.env.MODE === "qualidade" || isLocalReal;
-const accessLink = quality ? qualityLink : (code) => window.location.origin + window.location.pathname + "?numero=" + encodeURIComponent(code);
+const accessLink = quality ? qualityLink : (code) => window.location.origin + window.location.pathname + (code ? "?numero=" + encodeURIComponent(code) : "");
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
 import {
@@ -189,7 +189,7 @@ export default function Community({
           name: "Maria da Conceição",
           external_code: "1",
           birthday: "1980-11-25",
-          phone: "Exemplo",
+          phone: "(44) 99000-0001",
           email: "Dados ilustrativos",
           active: true,
         },
@@ -198,11 +198,11 @@ export default function Community({
           name: "José Antônio",
           external_code: "2",
           birthday: "1975-11-28",
-          phone: "Exemplo",
+          phone: "(44) 99000-0002",
           active: true,
         },
         ...["Ana Exemplo", "Carlos Exemplo", "Helena Exemplo", "João Exemplo", "Lúcia Exemplo", "Paulo Exemplo", "Rita Exemplo"].map(
-          (name, i) => ({ id: String(i + 3), name, external_code: String(i + 3), active: true }),
+          (name, i) => ({ id: String(i + 3), name, external_code: String(i + 3), active: true, phone: i % 3 ? "(44) 99000-00" + String(i + 3).padStart(2, "0") : null }),
         ),
       ]);
       setPayments(
@@ -264,6 +264,8 @@ export default function Community({
     );
   }, [people]);
   if (quality) setQualityPeople(people);
+  // Qualidade e teste local: o lançamento aparece na tela, mas fica só na memória desta aba.
+  const simulate = quality && { add: (rows) => setPayments((l) => [...rows, ...l]), remove: (ids) => setPayments((l) => l.filter((p) => !ids.includes(p.id))) };
   const accessDb = quality ? qualityDb : db;
   // Com dados reais no teste local, não gera senha: seria uma senha que não abre o app da pessoa.
   const accessAllowed = () => {
@@ -528,7 +530,7 @@ export default function Community({
                 : "FÉ QUE SE TRANSFORMA EM CUIDADO"}
           </p>
           <h1>
-            {area || (profile?.role === "dizimista" ? "Meu dízimo" : "Nossa comunidade")}
+            {(area === "Financeiro" ? "Lançamento de dízimos" : area) || (profile?.role === "dizimista" ? "Meu dízimo" : "Nossa comunidade")}
             <span className="greeting-dot">.</span>
           </h1>
           <p>
@@ -844,6 +846,7 @@ export default function Community({
         <QuickLaunch
           key={quickPerson.id}
           offers={offers}
+          simulate={simulate}
           person={quickPerson}
           payments={payments}
           db={db}
@@ -950,7 +953,7 @@ export default function Community({
       {section === "Relatórios" && finance && (
         <>
           <button className="text-button" onClick={() => setSection("Dízimos")}>
-            <ArrowLeft size={18} /> Voltar ao financeiro
+            <ArrowLeft size={18} /> Voltar aos lançamentos
           </button>
           <Reports role={profile?.role} db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
         </>
@@ -960,6 +963,9 @@ export default function Community({
           db={db}
           session={session}
           readOnly={demo || readOnly}
+          simulate={simulate}
+          linkOf={accessLink}
+          canTell={!isLocalReal}
           people={people}
           payments={payments}
           closings={closings}
