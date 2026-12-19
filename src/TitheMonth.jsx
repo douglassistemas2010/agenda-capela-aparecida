@@ -43,6 +43,7 @@ export default function TitheMonth({
   const startMonth = initialMonth && initialMonth < current ? initialMonth : current;
   const startWeek = startMonth === current ? weekendOf(weekends(current), today) : weekends(startMonth).at(-1);
   const [comp, setComp] = useState(startMonth);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const weeks = useMemo(() => weekends(comp), [comp]);
   const [weekKey, setWeekKey] = useState(startWeek.key);
   const week = weeks.find((w) => w.key === weekKey) || weeks[0];
@@ -391,7 +392,7 @@ export default function TitheMonth({
   const nameOf = (p) => byId[giverOf(p, people)]?.name || p.note || "Sem cadastro vinculado";
 
   return (
-    <div className="tm">
+    <div className={"tm tm-launch" + (summaryOpen ? " open" : "")}>
       <div className="tm-head">
         <div className="month-switch">
           <button className="icon-btn" onClick={() => go(-1)} aria-label="Mês anterior"><ChevronLeft size={20} /></button>
@@ -418,7 +419,17 @@ export default function TitheMonth({
         </div>
       </div>
 
-      <section className="tm-kpis" aria-label="Resumo do mês">
+      {/* Só no celular: o resumo vem recolhido para a busca ficar perto do topo. */}
+      <button type="button" className="tm-sum-bar" aria-expanded={summaryOpen} aria-controls="tm-resumo" onClick={() => setSummaryOpen(!summaryOpen)}>
+        {summaryOpen ? <b>Resumo do mês</b> : (
+          <>
+            <span><small>{closing ? "Mês fechado" : "Saldo do mês"}</small><b>{money(total.total)}</b></span>
+            <span><small>Devolveram</small><b>{total.givers} de {active.length}</b></span>
+          </>
+        )}
+        <em>{summaryOpen ? "Recolher" : "Ver resumo"} <ChevronRight size={16} aria-hidden="true" /></em>
+      </button>
+      <section className="tm-kpis" id="tm-resumo" aria-label="Resumo do mês">
         <div className="tm-main">
           <small>{closing ? <><Lock size={13} /> Mês fechado em {new Date(closing.closed_at).toLocaleDateString("pt-BR")}</> : "Saldo do mês"}</small>
           <b>{money(total.total)}</b>

@@ -65,8 +65,8 @@ export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, cap
       </section>
 
       <section className="give-step give-bank">
-        <h3 className="give-h"><span className="give-n">2</span> Pague no app do seu banco</h3>
-        <p className="give-hint"><Landmark size={17} /> Escolha Pix, “pagar com chave”, cole a chave e confirme o valor.</p>
+        <h3 className="give-h"><span className="give-n">2</span> Faça o Pix no app do seu banco</h3>
+        <p className="give-hint"><Landmark size={17} /> Abra o Pix, escolha a opção com chave, cole a chave da capela e confira o valor.</p>
       </section>
 
       <section className={"give-step give-send" + (paid ? " next" : "")}>

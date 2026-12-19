@@ -4107,3 +4107,30 @@ body:has(.quality-bar) .env-tag { display: none; }
 .ql-note::first-letter { text-transform: uppercase; }
 .crash { min-height: 100dvh; display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
 .app .modal small.muted, .modal.quick-launch small.muted { color: var(--bt-muted); }
+/* 19/12/2026: acabamentos do celular da equipe e títulos com "de" minúsculo. */
+.app .date-controls h2, .app .mini-heading h3 { text-transform: none; }
+.app .date-controls h2::first-letter, .app .mini-heading h3::first-letter { text-transform: uppercase; }
+.tm-sum-bar { display: none; }
+@media (max-width: 700px) {
+  .tm-launch:not(.open) > :is(.tm-kpis, .tm-week-line) { display: none; }
+  .tm-sum-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 18px; background: var(--bt-navy); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .tm-sum-bar > span { display: grid; gap: 1px; }
+  .tm-sum-bar small { color: #c9d6ee; font-size: 0.8125rem; }
+  .tm-sum-bar b { font-size: 1.0625rem; white-space: nowrap; }
+  .tm-sum-bar em { display: inline-flex; align-items: center; gap: 2px; color: var(--bt-gold); font-size: 0.875rem; font-style: normal; font-weight: 700; }
+  .tm-sum-bar em svg { transform: rotate(90deg); flex-shrink: 0; }
+  .tm-launch.open .tm-sum-bar em svg { transform: rotate(-90deg); }
+  .app.staff-portal .header-title > div > small { display: none; }
+  .app.staff-portal .header-title > div > b { font-size: 0.9375rem; line-height: 1.25; }
+  .app .page-heading:has(> .new-event) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .app .page-heading > .new-event { display: inline-flex; width: 100%; min-height: 52px; justify-content: center; }
+}
+@media (max-width: 350px) {
+  .app.staff-portal .bottom-nav.bottom-nav { width: calc(100% - 12px); max-width: none; padding: 6px 4px; gap: 0; }
+  .app.staff-portal .bottom-nav.bottom-nav > button { padding: 0; }
+  .app.staff-portal .bottom-nav.bottom-nav > button > span { letter-spacing: -0.02em; }
+  .app.staff-portal .header-title > div > b { font-size: 0.8125rem; }
+  .tm > .tm-head .tm-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
+  .tm > .tm-head .tm-actions > button { padding: 0 6px; }
+  .tm > .tm-head .tm-actions > button > svg { display: none; }
+}

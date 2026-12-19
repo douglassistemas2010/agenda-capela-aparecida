@@ -2,6 +2,14 @@ import { dateKey, parseDay } from "./domain.js";
 import { cashMonth, monthRows, shiftMonth, summary, weekends } from "./tithe-month.js";
 import { activity, coveredUntil, indexPayments, lastTithe, mobile, monthsAgo } from "./parishioner-life.js";
 
+// Meses a fechar no "Para fazer" (19/12/2026): até 2, um cartão para cada; de 3 em diante, um só,
+// que abre o mais antigo. A lista não empurra mais os números do mês para baixo.
+export function closingTasks(openMonths) {
+  if (openMonths.length < 3) return openMonths.map((m) => ({ comp: m.comp, total: m.total, count: 1 }));
+  const cents = openMonths.reduce((s, m) => s + Math.round(m.total * 100), 0);
+  return [{ comp: openMonths[0].comp, total: cents / 100, count: openMonths.length }];
+}
+
 // Números do painel: as MESMAS regras do Financeiro (dia do recebimento, 60/40,
 // fechamento) e do cadastro (Ativo, Anual, Sem devolver, celular).
 export function dashboard({ payments, people, closings, items, percent, today }) {

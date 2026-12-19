@@ -1046,7 +1046,7 @@ function App() {
                       <p>Organize hoje os momentos que vão nos reunir.</p>
                     </div>
                     {effectiveRole !== "dizimista" && (
-                      <button className="primary" onClick={newEvent}>
+                      <button className="primary new-event" onClick={newEvent}>
                         <Plus size={19} /> Nova reserva
                       </button>
                     )}
@@ -1304,12 +1304,6 @@ function App() {
       {(demo || (session && profile?.approved && !mustChangePassword)) && (
       <nav className="bottom-nav">
         <Nav />
-        {["admin", "agente_pastoral"].includes(effectiveRole) && tab === "Agenda" && (
-          <button className="nav-fab" aria-label="Nova reserva" onClick={newEvent}>
-            <Plus size={22} />
-            <span>Reservar</span>
-          </button>
-        )}
       </nav>
       )}
       {dayPick && (

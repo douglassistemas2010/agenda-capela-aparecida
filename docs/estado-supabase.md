@@ -378,3 +378,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Reserva e comunicado:** fechar com algo preenchido pergunta "Sair sem salvar?" (`src/form-guard.js`).
 - **Tela de erro** (`src/ErrorBoundary.jsx`): "Algo deu errado" + "Abrir de novo" no lugar da tela branca.
 - **Privacidade:** o aceite agora diz que o administrador também vê o cadastro.
+
+## 19/12/2026 — Acabamentos do celular da equipe (só telas)
+
+- **Agenda:** "Reservar" saiu do menu de baixo (7 botões cortavam os nomes); "Nova reserva" fica no começo da tela.
+- **Lançamento no celular:** resumo do mês recolhido numa barra ("Ver resumo") e busca perto do topo. Computador igual.
+- **Painel:** de 3 meses sem fechar em diante, um cartão só, que abre o mais antigo (`closingTasks`).
+- **Topo no celular:** só o nome da capela. Telas de até 350 px com menu e botões sem corte.
+- **Textos:** "Dezembro de 2026"; no Pix, "Faça o Pix no app do seu banco".

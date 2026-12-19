@@ -96,7 +96,7 @@ export default function QuickLaunch({
     if (!simulate && !guard()) return;
     if (!(amount > 0)) return notify("Digite o valor.");
     if (!comps.length) return notify("Escolha ao menos um mês.");
-    if (date > dateKey(new Date())) return notify("A data do pagamento não pode ser futura.");
+    if (date > dateKey(new Date())) return notify("A data não pode ser futura.");
     if (!parts.length) return notify("O valor é pequeno demais para dividir.");
     const rows = parts.map((p) => ({ kind, amount: p.amount, paid_on: date, competence: p.competence, parishioner_id: person.id, user_id: session?.user?.id || "demo", method, status: "Confirmado" }));
     const done = () => {
@@ -132,7 +132,7 @@ export default function QuickLaunch({
         className="modal quick-launch"
         role="dialog"
         aria-modal="true"
-        aria-label={`Lançar pagamento de ${person.name}`}
+        aria-label={`Lançamento de ${person.name}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="close icon-btn" aria-label="Fechar" onClick={onClose}>

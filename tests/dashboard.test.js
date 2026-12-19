@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dashboard } from "../src/dashboard-data.js";
+import { closingTasks, dashboard } from "../src/dashboard-data.js";
 
 const pay = (id, over) => ({ id, kind: "Dízimo", amount: 100, status: "Confirmado", method: "Dinheiro", paid_on: "2026-11-08", competence: "2026-11", parishioner_id: "1", ...over });
 const people = [
@@ -32,4 +32,10 @@ test("pessoas: situação, celular, cuidado pastoral e aniversários (arquivado 
   assert.deepEqual(d.people, { total: 4, ativo: 2, anual: 1, parado: 1, cel: 1 });
   assert.deepEqual(d.care.map((x) => x.p.id), ["2"]);
   assert.deepEqual(d.birthdays.map((x) => x.p.id), ["1"]);
+});
+test("meses a fechar: até 2 separados; de 3 em diante um cartão só, pelo mais antigo", () => {
+  const m = (comp, total) => ({ comp, total });
+  assert.deepEqual(closingTasks([]), []);
+  assert.deepEqual(closingTasks([m("2026-10", 10), m("2026-11", 20)]).map((x) => [x.comp, x.count]), [["2026-10", 1], ["2026-11", 1]]);
+  assert.deepEqual(closingTasks([m("2026-09", 0.1), m("2026-10", 0.2), m("2026-11", 5)]), [{ comp: "2026-09", total: 5.3, count: 3 }]);
 });

@@ -5,7 +5,7 @@ import { Disclosure } from "./ui";
 import { fetchAll } from "./fetch-all";
 import { dateKey } from "./domain";
 import { monthLabel, waLink, waNumber } from "./whatsapp";
-import { dashboard } from "./dashboard-data";
+import { closingTasks, dashboard } from "./dashboard-data";
 import { shiftMonth, weekends } from "./tithe-month";
 import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
@@ -112,7 +112,11 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   const noCel = people.total - people.cel;
   const tasks = [
     ...(goalMissing ? [{ key: "g", icon: Target, text: `Cadastrar a meta de ${goalMonth(goalMissing)}`, sub: "aparece no app do dizimista", run: onGoal }] : []),
-    ...d.openMonths.map((m) => ({ key: m.comp, icon: Lock, text: `Fechar ${monthLabel(m.comp)}`, sub: `${money(m.total)} a dividir com a matriz`, to: ["Financeiro", m.comp] })),
+    ...closingTasks(d.openMonths).map((m) => ({
+      key: m.comp, icon: Lock, to: ["Financeiro", m.comp],
+      text: m.count > 1 ? `${m.count} meses para fechar` : `Fechar ${monthLabel(m.comp)}`,
+      sub: `${money(m.total)} a dividir com a matriz${m.count > 1 ? `. Comece por ${monthLabel(m.comp)}` : ""}`,
+    })),
     ...(d.waiting.count ? [{ key: "w", icon: FileCheck, text: `${d.waiting.count} a conferir`, sub: money(d.waiting.total), to: ["Financeiro"] }] : []),
     ...(noCel ? [{ key: "c", icon: Smartphone, text: `${plural(noCel, "dizimista", "dizimistas")} sem celular`, sub: "completar o cadastro", to: web ? ["Dizimistas", "semcel"] : null }] : []),
   ];
