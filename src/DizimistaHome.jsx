@@ -19,12 +19,15 @@ import {
   MessageCircle,
   UserRound,
   ChevronDown,
+  IdCard,
 } from "lucide-react";
 import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
 import { freshNotices, MURAL_SEEN } from "./mural";
 import WeekendCelebrations from "./WeekendCelebrations";
+import TitheGoal from "./TitheGoal";
+import Carteirinha from "./Carteirinha";
 
 // Página inicial do Dizimista (app e web): SOMENTE VISUALIZAÇÃO.
 // Mural com o que a equipe publica (comunicados, avisos, promoções) e as
@@ -71,7 +74,9 @@ export default function DizimistaHome({
   onEnablePush,
   capelaWa,
   onProfile,
+  db,
 }) {
+  const [cardOpen, setCardOpen] = useState(false);
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
   const now = new Date();
   const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
@@ -115,7 +120,11 @@ export default function DizimistaHome({
       <section className="h2-hero">
         <p className="h2-date">
           <span>{today}</span>
-          {number && <span className="h2-num">nº {number}</span>}
+          {number && (
+            <button type="button" className="h2-num h2-card-btn" onClick={() => setCardOpen(true)} aria-label={`Minha carteirinha, número ${number}`}>
+              <IdCard size={15} /> Carteirinha nº {number}
+            </button>
+          )}
         </p>
         <h1>Olá, {name.trim().split(" ")[0]}</h1>
         <p className="h2-verse">
@@ -163,7 +172,9 @@ export default function DizimistaHome({
           <button onClick={() => onContribute("Contribuição")}><HandHeart size={18} /> Outra contribuição</button>
           <button onClick={onHistory}><Receipt size={18} /> Meu histórico</button>
         </div>
+        <TitheGoal db={db} />
       </section>
+      {cardOpen && <Carteirinha name={name} number={number} onClose={() => setCardOpen(false)} />}
 
       {onProfile && (
         <button type="button" className="h2-profile" onClick={onProfile}>

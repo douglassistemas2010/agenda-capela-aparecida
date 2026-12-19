@@ -36,7 +36,7 @@ const readTold = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || 
 export default function TitheMonth({
   db, session, people, payments, closings, items, percent, admin, canConfirm,
   offers = false, initialMonth, guard, notify, reload, onPerson, onProof, onReports, onSettings,
-  readOnly = false, simulate = null, linkOf,
+  readOnly = false, simulate = null, linkOf, goal = null, onGoalSaved = () => {},
 }) {
   const today = dateKey(new Date());
   const current = today.slice(0, 7);
@@ -64,6 +64,7 @@ export default function TitheMonth({
   const [menu, setMenu] = useState(false);
   const [collect, setCollect] = useState({ value: "", note: "", date: today });
   const [busy, setBusy] = useState(false);
+  const [goalValue, setGoalValue] = useState("");
   const searchRef = useRef(null);
   const inputs = useRef({});
 
@@ -212,6 +213,18 @@ export default function TitheMonth({
   }
 
   // Coleta da celebração, sem dizimista: entra como Oferta em dinheiro (100% da capela).
+  // Meta do dízimo (18/12/2026): aparece no app do dizimista só como total do mês x meta.
+  async function saveGoal() {
+    const g = moneyNumber(goalValue) || null;
+    if (readOnly || simulate || !db) { setModal(null); return notify("Exemplo: a meta não é gravada."); }
+    if (busy || !guard()) return;
+    setBusy(true);
+    const { error } = await db.rpc("set_tithe_goal", { p_goal: g });
+    setBusy(false);
+    if (error) return notify("Não foi possível salvar a meta. Tente de novo.");
+    onGoalSaved(g); setModal(null);
+    notify(g ? "Meta salva. Já aparece no app dos dizimistas." : "Meta retirada do app.");
+  }
   async function saveCollect() {
     const amount = moneyNumber(collect.value);
     if (!(amount > 0)) return notify("Digite o valor da coleta.");
@@ -413,6 +426,11 @@ export default function TitheMonth({
             <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
             <span><small>Capela {100 - pct}%{extras > 0 ? " + ofertas" : ""}</small><b>{money(Number(total.chapel) + extras)}</b></span>
           </div>
+          <button type="button" className="tm-goal" onClick={() => { setGoalValue(goal ? money(goal) : ""); setModal({ type: "goal" }); }}>
+            {Number(goal) > 0
+              ? <>Meta do dízimo {money(goal)} · <b>{Math.floor((Number(total.total) / Number(goal)) * 100)}%</b> <u>Alterar</u></>
+              : <><u>Definir a meta do dízimo</u> (aparece no app do dizimista)</>}
+          </button>
         </div>
         <div className="tm-kpi"><small>Devolveram</small><b>{total.givers}</b><span>de {active.length} dizimistas</span></div>
         <div className="tm-kpi"><small><Banknote size={15} /> Balcão dízimo</small><b>{money(total.cash)}</b></div>
@@ -586,6 +604,14 @@ export default function TitheMonth({
                 )}
                 <button className="primary full big" disabled={busy || queue > 0} onClick={closeMonth}><Lock size={18} /> Confirmar fechamento</button>
               </>
+            )}
+            {modal.type === "goal" && (
+              <div className="tm-collect">
+                <h2>Meta do dízimo do mês</h2>
+                <label>Meta mensal<MoneyInput autoFocus value={goalValue} onChange={setGoalValue} onKeyDown={(e) => e.key === "Enter" && saveGoal()} /></label>
+                <button className="primary full big" disabled={busy} onClick={saveGoal}><Check size={18} /> Salvar meta</button>
+                <small className="muted">No app do dizimista aparece só o total do dízimo do mês e a meta, numa barra. Nenhum nome nem valor de ninguém. Deixe em branco para tirar a meta do app.</small>
+              </div>
             )}
             {modal.type === "collect" && (
               <div className="tm-collect">

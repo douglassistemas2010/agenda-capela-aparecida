@@ -263,5 +263,21 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal((await db.query("select must_change_password m from profiles where id=$1", [ids.pastoral])).rows[0].m, false);
       await assert.rejects(db.query("update profiles set login='Maria Silva' where id=$1", [ids.tesouraria]), /check/);
     });
+    await t.test("038: só ADM/Pastoral definem a meta; o fiel só vê o total; aceite de privacidade é do próprio", async () => {
+      await assert.rejects(as("fiel", () => db.query("select set_tithe_goal(5000)")));
+      await assert.rejects(as("tesouraria", () => db.query("select set_tithe_goal(5000)")));
+      await as("pastoral", () => db.query("select set_tithe_goal(3000)"));
+      const view = (await as("fiel", () => db.query("select tithe_progress() p"))).rows[0].p;
+      assert.equal(Number(view.goal), 3000);
+      assert.ok("total" in view && "competence" in view);
+      assert.deepEqual(Object.keys(view).sort(), ["competence", "goal", "total"]);
+      await as("admin", () => db.query("select set_tithe_goal(0)"));
+      assert.equal((await as("fiel", () => db.query("select tithe_progress() p"))).rows[0].p.goal, null);
+      await assert.rejects(as("fiel", () => db.query("select queue_celebration_reminder()")), /permission denied/);
+      await as("fiel", () => db.query("select accept_privacy()"));
+      const acc = (await db.query("select id, privacy_accepted_at is not null ok from profiles where id = any($1)", [[ids.fiel, ids.outro]])).rows;
+      assert.equal(acc.find((r) => r.id === ids.fiel).ok, true);
+      assert.equal(acc.find((r) => r.id === ids.outro).ok, false);
+    });
   } finally { await db.close(); }
 });

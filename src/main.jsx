@@ -45,6 +45,7 @@ import "./identity.css";
 import "./experience.css";
 import "./responsive.css";
 import { watchNewVersion } from "./new-version";
+import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
 import { roleLabel, canOrganize } from "./roles";
@@ -373,6 +374,7 @@ function App() {
       !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
     admin = ownerAdmin && !previewing;
   // Equipe com senha provisória: precisa criar a própria antes de usar o portal (migração 032).
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const mustChangePassword =
     !demo && !!session && !!profile?.approved && !!profile?.must_change_password && profile.role !== "dizimista";
   const notify = (m) => setToast(m);
@@ -917,7 +919,7 @@ function App() {
               {tab === "Início" && effectiveRole === "dizimista" && (
                 <DizimistaHome
                   name={demo ? "Dizimista" : name}
-                  number={demo ? null : envelope}
+                  number={demo ? "123" : envelope}
                   reflection={reflection}
                   celebrations={celebrations}
                   celebrationsLoading={celebrationsLoading}
@@ -942,6 +944,7 @@ function App() {
                     setTab("Comunidade");
                   }}
                   onProfile={demo ? null : () => setProfileOpen(previewing ? "preview" : "edit")}
+                  db={demo ? null : db}
                 />
               )}
               {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && effectiveRole === "admin")) && (
@@ -1197,6 +1200,7 @@ function App() {
             <Church size={18} />
             <b>Capela Nossa Senhora Aparecida</b>
             <span>Bairro União · Palotina</span>
+            <button type="button" className="pv-link" onClick={() => setPrivacyOpen(true)}>Política de privacidade</button>
             {/* Assinatura do desenvolvedor (pedido do Douglas, 06/12/2026): discreta, abre o WhatsApp dele. */}
             <a
               className="dev-sign"
@@ -1212,6 +1216,20 @@ function App() {
       </div>
       {profileOpen && session && !demo && effectiveRole === "dizimista" && (previewing ? profileOpen === "preview" : profileOpen !== "preview") && (
         <MeusDados db={db} notify={notify} first={profileOpen === "first"} preview={previewing} onLogout={() => db.auth.signOut()} onClose={() => setProfileOpen(null)} />
+      )}
+      {privacyOpen && <PrivacySheet onClose={() => setPrivacyOpen(false)} />}
+      {/* LGPD (18/12/2026, migração 038): aceite registrado no banco antes de usar o app. */}
+      {session && !demo && profile?.approved && !mustChangePassword && !profile?.privacy_accepted_at && (
+        <PrivacyConsent
+          staff={profile.role !== "dizimista"}
+          onLogout={() => db.auth.signOut()}
+          onAccept={async () => {
+            const { data, error } = await db.rpc("accept_privacy");
+            if (error) { notify("Não foi possível registrar agora. Tente de novo."); return false; }
+            setProfile((p) => ({ ...p, privacy_accepted_at: data || new Date().toISOString() }));
+            return true;
+          }}
+        />
       )}
       {(demo || (session && profile?.approved && !mustChangePassword)) && (
       <nav className="bottom-nav">

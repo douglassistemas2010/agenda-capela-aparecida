@@ -971,6 +971,8 @@ export default function Community({
           items={closingItems}
           initialMonth={entry}
           percent={Number(settings?.parish_percent ?? 60)}
+          goal={settings?.tithe_goal ?? null}
+          onGoalSaved={(g) => setSettings((s) => ({ ...(s || {}), tithe_goal: g }))}
           admin={admin}
           offers={offers}
           canConfirm={confirmPayments}

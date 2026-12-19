@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpenText, ChevronRight, X } from "lucide-react";
+import { BookOpenText, ChevronRight, Square, Volume2, X } from "lucide-react";
 import { fetchGospel } from "./gospel";
 import { GOSPEL_URL } from "./daily-messages";
+import { canSpeak, speak } from "./speak";
 
 // Evangelho do dia no Início do fiel: trecho curto em letra menor;
 // ao tocar, abre o texto completo numa janela do próprio app (sobe de baixo).
 export default function GospelCard() {
   const [g, setG] = useState(undefined); // undefined = carregando; null = falhou
   const [open, setOpen] = useState(false);
+  const [talking, setTalking] = useState(null); // função que para a leitura em voz alta
   useEffect(() => {
     let alive = true;
     fetchGospel().then((x) => alive && setG(x));
@@ -24,8 +26,19 @@ export default function GospelCard() {
     return () => {
       window.removeEventListener("keydown", esc);
       document.body.style.overflow = "";
+      if (canSpeak()) window.speechSynthesis.cancel(); // fechou a janela: para de ler
+      setTalking(null);
     };
   }, [open]);
+  // 18/12/2026: "Ouvir o Evangelho" para quem enxerga pouco (voz do próprio celular).
+  function listen() {
+    if (talking) return talking();
+    // Abre como na missa, sem ler os números da citação ("1,18-24").
+    const opening = g.book ? `Proclamação do Evangelho de Jesus Cristo segundo ${g.book}` : "Evangelho do dia";
+    const words = [opening, ...g.verses.map((v) => v.t), g.footer].filter(Boolean).join(". ");
+    const stop = speak(words, () => setTalking(null));
+    setTalking(() => stop);
+  }
 
   if (g === null)
     return (
@@ -74,6 +87,11 @@ export default function GospelCard() {
               <button type="button" aria-label="Fechar" onClick={() => setOpen(false)}><X size={20} /></button>
             </header>
             <article className="gospel-sheet-body">
+              {canSpeak() && (
+                <button type="button" className={"gospel-listen" + (talking ? " on" : "")} onClick={listen} aria-pressed={!!talking}>
+                  {talking ? <><Square size={18} fill="currentColor" /> Parar a leitura</> : <><Volume2 size={20} /> Ouvir o Evangelho</>}
+                </button>
+              )}
               <p className="gr-title">{g.title}</p>
               <h2>{ref}</h2>
               {g.pre && <p className="gr-pre">“{g.pre}”</p>}
