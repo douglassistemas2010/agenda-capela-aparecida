@@ -44,6 +44,8 @@ import "./style.css";
 import "./identity.css";
 import "./experience.css";
 import "./responsive.css";
+import { watchNewVersion } from "./new-version";
+watchNewVersion();
 const Community = React.lazy(() => import("./community"));
 import { roleLabel, canOrganize } from "./roles";
 const OfferingsCash = React.lazy(() => import("./OfferingsCash"));

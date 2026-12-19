@@ -2,7 +2,7 @@
 //   node scripts/deploy-pages.mjs qualidade  → só a pasta /qualidade/, a partir do ramo qualidade
 //   node scripts/deploy-pages.mjs producao   → só a raiz do site, a partir do ramo main
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, cpSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, cpSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkSite } from './site-check.mjs';
@@ -28,7 +28,10 @@ try {
   run(['config', 'user.name', run(['config', 'user.name'], root)], checkout);
   run(['config', 'user.email', run(['config', 'user.email'], root)], checkout);
   const dest = env === 'qualidade' ? join(checkout, 'qualidade') : checkout;
-  if (env === 'qualidade') rmSync(dest, { recursive: true, force: true });
+  // Qualidade: troca tudo, MENOS os pacotes antigos de assets/ (18/12/2026). Quem estava com o app
+  // aberto durante a publicação continua abrindo as telas; a Produção já não apagava nada.
+  if (env === 'qualidade' && existsSync(dest))
+    for (const f of readdirSync(dest)) if (f !== 'assets') rmSync(join(dest, f), { recursive: true, force: true });
   cpSync(dist, dest, { recursive: true });
   run(['add', '-A'], checkout);
   const changed = run(['diff', '--cached', '--name-only'], checkout).split('\n').filter(Boolean);
