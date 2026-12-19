@@ -368,10 +368,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Dizimista:** data em uma linha; em tela baixa o botão de devolver vem antes do lembrete; lembrete sem tom de cobrança; histórico não corta com letra grande.
 - **Contraste:** `--bt-muted` agora é `#5b6478`; verdes com texto branco usam `#15803d`.
 
-## 19/12/2026 — Proteção da senha e das telas (migração 041 PRONTA, ainda NÃO aplicada)
+## 19/12/2026 — Proteção da senha e das telas (migração 041, APLICADA em 19/12/2026)
 
 - **041** (`041_alerta_senha_cpf_oculto.sql`, só acrescenta): `fiel_login_errors` (número e hora da tentativa errada, nunca a senha; some em 7 dias), `login_alert()` (Adm e Pastoral; avisa com 30 erros ou 10 números diferentes em 24 h) e `my_profile_view()` (CPF como `•••.982.247-••`). `fiel_pin_login` é a da 032 mais o registro do erro.
-- Sem a 041 as telas funcionam: o CPF é escondido no aparelho e o aviso do Painel não aparece. `my_profile()` ainda devolve o CPF inteiro porque a Produção atual depende dele; esconder também ali só depois de a Produção receber este app.
+- Aplicada com backup do dia; cadastros, lançamentos e senhas iguais antes e depois; entrada conferida. `my_profile()` ainda devolve o CPF inteiro porque a Produção atual depende dele; esconder também ali só depois de a Produção receber este app.
 - Limite de tentativas por internet (`fiel-acesso`) testado: cabeçalho falso não burla.
 - **Meu perfil:** CPF escondido com "Corrigir"; salvar sem mexer manda `p_cpf` nulo e o banco mantém o atual.
 - **Lançamento rápido:** só o mês atual vem marcado, e só se aberto (`startMonths`).
