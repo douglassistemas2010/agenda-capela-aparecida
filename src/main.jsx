@@ -45,6 +45,7 @@ import "./identity.css";
 import "./experience.css";
 import "./responsive.css";
 import { watchNewVersion } from "./new-version";
+import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
@@ -536,13 +537,14 @@ function App() {
     let alive = true;
     setCelebrationsLoading(true);
     db.from("announcements")
-      .select("id,title,body,category,created_at")
+      .select("id,title,body,category,created_at,starts_on,ends_on")
       .order("created_at", { ascending: false })
       .limit(40)
       .then(({ data, error }) => {
         if (!alive) return;
         if (error) notify("Não foi possível carregar os avisos.");
-        else setNotices(data || []);
+        // O banco já filtra o período para o dizimista; aqui vale também para a equipe na tela inicial.
+        else setNotices((data || []).filter((n) => isNoticeLive(n)));
       });
     db.rpc("my_tithe_status").then(({ data }) => alive && setTitheStatus(data));
     if (!previewing) {

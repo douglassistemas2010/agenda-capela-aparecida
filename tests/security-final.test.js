@@ -279,5 +279,20 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal(acc.find((r) => r.id === ids.fiel).ok, true);
       assert.equal(acc.find((r) => r.id === ids.outro).ok, false);
     });
+    await t.test("039: comunicado fora do período some do dizimista; só equipe ajusta o período", async () => {
+      await as("admin", () => db.query(`insert into announcements(title,body,starts_on,ends_on,created_by) values
+        ('no ar','x',current_date-1,current_date+5,$1),('vencido','x',current_date-10,current_date-2,$1),
+        ('agendado','x',current_date+3,current_date+9,$1),('antigo','x',current_date-30,null,$1)`, [ids.admin]));
+      const seen = async (who) => (await as(who, () => db.query("select title from announcements order by title"))).rows.map((r) => r.title);
+      assert.deepEqual(await seen("fiel"), ["antigo", "no ar"]);
+      assert.deepEqual(await seen("pastoral"), ["agendado", "antigo", "no ar", "vencido"]);
+      assert.deepEqual(await seen("tesouraria"), []);
+      await as("fiel", () => db.query("update announcements set ends_on=current_date+90 where title='no ar'"));
+      assert.equal((await db.query("select ends_on - current_date d from announcements where title='no ar'")).rows[0].d, 5);
+      await as("pastoral", () => db.query("update announcements set ends_on=current_date+1 where title='antigo'"));
+      assert.equal((await db.query("select ends_on - current_date d from announcements where title='antigo'")).rows[0].d, 1);
+      await assert.rejects(as("pastoral", () => db.query("update announcements set created_by=$1 where title='antigo'", [ids.pastoral])), /permission denied/);
+      await assert.rejects(as("admin", () => db.query("update announcements set ends_on=starts_on-1 where title='antigo'")), /check/);
+    });
   } finally { await db.close(); }
 });

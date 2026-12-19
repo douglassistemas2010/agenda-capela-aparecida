@@ -58,6 +58,7 @@ import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
 import { waNumber, monthLabel } from "./whatsapp";
 import { dateKey } from "./domain";
+import { QUICK_PERIODS, addDays, noticeLabel, noticeState, sortNotices } from "./notice-period";
 import { canOrganize, canManageContributions, canConfirm, canOfferings, visiblePayments } from "./roles";
 import { canNotify } from "./notification-domain";
 // Tipos de pagamento por Pix (banco: contributions_kind_check, migração 010).
@@ -100,6 +101,9 @@ export default function Community({
     [giveKind, setGiveKind] = useState(initialKind),
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
+    // Período do comunicado no app (18/12/2026): início e fim; fora dele o dizimista não vê.
+    [noticeStart, setNoticeStart] = useState(dateKey(new Date())),
+    [noticeEnd, setNoticeEnd] = useState(addDays(dateKey(new Date()), 6)),
     [amount, setAmount] = useState(""),
     [payDate, setPayDate] = useState(dateKey(new Date())),
     [payComp, setPayComp] = useState(dateKey(new Date()).slice(0, 7)),
@@ -129,6 +133,14 @@ export default function Community({
         error ? notify(error.message) : setAccounts(data || []),
       );
     setForm("account");
+  }
+  function openNotice(n = null) {
+    const today = dateKey(new Date());
+    setEditing(n);
+    setNoticeCategory(n?.category || "Comunicado");
+    setNoticeStart(n?.starts_on || today);
+    setNoticeEnd(n?.ends_on || addDays(n?.starts_on > today ? n.starts_on : today, 6));
+    setForm("notice");
   }
   function closeForm() {
     setForm(null);
@@ -227,6 +239,8 @@ export default function Community({
           body: "Este é o espaço dos avisos da capela. Aqui teremos comunicados, celebrações, promoções e eventos. Conteúdo ilustrativo.",
           category: "Comunicado",
           created_at: new Date().toISOString(),
+          starts_on: dateKey(new Date()),
+          ends_on: addDays(dateKey(new Date()), 14),
         },
       ]);
     } else load();
@@ -294,12 +308,12 @@ export default function Community({
         });
       }
       if (form === "notice") {
-        result = await db.from("announcements").insert({
-          title: f.get("title"),
-          body: f.get("body"),
-          category: f.get("category"),
-          created_by: session.user.id,
-        });
+        if (!noticeStart || !noticeEnd) throw Error("Informe a data de início e a de término.");
+        if (noticeEnd < noticeStart) throw Error("O término precisa ser no mesmo dia ou depois do início.");
+        const fields = { title: f.get("title"), body: f.get("body"), category: f.get("category"), starts_on: noticeStart, ends_on: noticeEnd };
+        result = editing?.id
+          ? await db.from("announcements").update(fields).eq("id", editing.id)
+          : await db.from("announcements").insert({ ...fields, created_by: session.user.id });
       }
       if (form === "pix") {
         const wa = String(f.get("whatsapp") || "").trim();
@@ -993,23 +1007,29 @@ export default function Community({
               <p>Comunicados, avisos, promoções e eventos.</p>
             </div>
             {staff && (
-              <button className="primary" onClick={() => setForm("notice")}>
+              <button className="primary" onClick={() => openNotice()}>
                 <Plus size={17} /> Publicar
               </button>
             )}
           </div>
-          {notices
-            .slice()
-            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          {sortNotices(notices)
             .map((n) => (
-              <article className="white-card announcement" key={n.id}>
-                <span className="tag">{n.category}</span>
+              <article className={"white-card announcement nt-" + noticeState(n)} key={n.id}>
+                <div className="nt-top">
+                  <span className="tag">{n.category}</span>
+                  <span className={"nt-period nt-" + noticeState(n)}><CalendarDays size={13} /> {noticeLabel(n)}</span>
+                </div>
                 <h2>{n.title}</h2>
                 <p>{n.body}</p>
                 <div>
                   <small>
                     {new Date(n.created_at).toLocaleDateString("pt-BR")}
                   </small>
+                  {staff && (
+                    <button className="text-button" onClick={() => openNotice(n)}>
+                      <CalendarDays size={16} /> Período
+                    </button>
+                  )}
                   {staff && (
                     <button
                       className="text-button"
@@ -1089,7 +1109,7 @@ export default function Community({
               {form === "account"
                 ? "Conta no app"
                 : form === "notice"
-                  ? "Novo comunicado"
+                  ? editing?.id ? "Editar comunicado" : "Novo comunicado"
                   : form === "pix"
                     ? "Pix da comunidade"
                     : "Registrar contribuição"}
@@ -1123,7 +1143,7 @@ export default function Community({
                 <>
                   <label>
                     Título
-                    <input name="title" required maxLength={150} />
+                    <input name="title" required maxLength={150} defaultValue={editing?.title || ""} />
                   </label>
                   <div className="field-label">
                     Categoria
@@ -1143,8 +1163,29 @@ export default function Community({
                   </div>
                   <label>
                     Mensagem
-                    <textarea name="body" required rows={5} maxLength={5000} />
+                    <textarea name="body" required rows={5} maxLength={5000} defaultValue={editing?.body || ""} />
                   </label>
+                  <div className="field-label nt-form">
+                    Tempo no app
+                    <div className="nt-dates">
+                      <label>
+                        Início
+                        <DateInput value={noticeStart} onChange={(v) => { setNoticeStart(v); if (v && noticeEnd && noticeEnd < v) setNoticeEnd(addDays(v, 6)); }} aria-label="Data de início" />
+                      </label>
+                      <label>
+                        Término
+                        <DateInput value={noticeEnd} min={noticeStart || undefined} onChange={setNoticeEnd} aria-label="Data de término" />
+                      </label>
+                    </div>
+                    <div className="nt-quick">
+                      {QUICK_PERIODS.map((q) => (
+                        <button type="button" key={q.days} className={noticeStart && noticeEnd === addDays(noticeStart, q.days) ? "selected" : ""} onClick={() => noticeStart && setNoticeEnd(addDays(noticeStart, q.days))}>
+                          {q.label}
+                        </button>
+                      ))}
+                    </div>
+                    <small className="muted">O comunicado aparece no app do dizimista só entre essas datas. Depois some sozinho.</small>
+                  </div>
                 </>
               )}
               {form === "pix" && (
@@ -1246,7 +1287,7 @@ export default function Community({
                 </>
               )}
               <button className="primary full" disabled={busy}>
-                {busy ? "Salvando…" : "Salvar registro"}
+                {busy ? "Salvando…" : form === "notice" ? (editing?.id ? "Salvar alterações" : "Publicar") : "Salvar registro"}
               </button>
             </ResponsiveForm>
           </section>

@@ -3947,18 +3947,25 @@ body:has(.quality-bar) .env-tag { display: none; }
 .cart-hint { margin: 0; color: #fff; text-align: center; font-size: 1rem; }
 .cart-close { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: #fff; color: var(--bt-navy); font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; }
 /* Dízimo da comunidade: um cartão só, total x meta numa barra. */
-.tg-card { margin-top: 14px; padding: 16px 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 28px #0f29581a; }
+.tg-card { margin-top: 12px; padding: 12px 14px 11px; border-radius: 18px; background: #fff; border: 1px solid #e7ecf5; box-shadow: 0 6px 18px #0f295812; }
 .tg-head { display: flex; align-items: center; gap: 10px; }
-.tg-head i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #e9f7ef; color: #15803d; flex: none; }
-.tg-head b { flex: 1; color: var(--bt-navy); font-size: 0.9375rem; }
-.tg-pct { padding: 3px 10px; border-radius: 999px; background: #e9f7ef; color: #15803d; font-weight: 800; font-size: 0.875rem; }
-.tg-sum { margin: 10px 0 8px; color: var(--bt-muted); font-size: 0.9375rem; }
-.tg-sum strong { color: var(--bt-navy); font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.tg-bar { height: 12px; border-radius: 999px; background: #edf1f8; overflow: hidden; }
-.tg-bar span { display: block; height: 100%; width: var(--w); border-radius: inherit; background: linear-gradient(90deg, #22c55e, #15803d); }
-.tg-card.reached .tg-bar span { background: linear-gradient(90deg, #f3dc9d, #d4a72c); }
-.tg-note { display: block; margin-top: 8px; color: var(--bt-muted); font-size: 0.8125rem; line-height: 1.4; }
-@media (prefers-reduced-motion: no-preference) { .tg-bar span { animation: tg-grow 1s var(--ease-out, ease) both; } }
+.tg-head > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #eef3fb; color: var(--bt-navy); flex: none; }
+.tg-head div { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.tg-head b { color: var(--bt-navy); font-size: 0.9375rem; font-weight: 800; }
+.tg-head small { color: var(--bt-muted); font-size: 0.75rem; }
+.tg-pct { padding: 2px 9px; border-radius: 999px; background: #e9f7ef; color: #15803d; font-weight: 800; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.tg-bars { display: grid; gap: 7px; margin: 11px 0 8px; }
+.tg-row { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 10px; }
+.tg-label { color: var(--bt-muted); font-size: 0.75rem; font-weight: 700; }
+.tg-track { height: 8px; border-radius: 999px; background: #f0f3f9; overflow: hidden; }
+.tg-track i { display: block; height: 100%; width: var(--w); border-radius: inherit; }
+.tg-row.goal .tg-track i { background: linear-gradient(90deg, #c7d4ea, #9fb3d6); }
+.tg-row.total .tg-track i { background: linear-gradient(90deg, #4ade80, #15803d); }
+.tg-card.reached .tg-row.total .tg-track i { background: linear-gradient(90deg, #f3dc9d, #d4a72c); }
+.tg-value { min-width: 64px; text-align: right; color: var(--bt-navy); font-size: 0.8125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tg-row.total .tg-value { color: #15803d; }
+.tg-note { display: block; color: var(--bt-muted); font-size: 0.6875rem; line-height: 1.35; }
+@media (prefers-reduced-motion: no-preference) { .tg-track i { animation: tg-grow 0.9s var(--ease-out, ease) both; } .tg-row.total .tg-track i { animation-delay: 0.15s; } }
 @keyframes tg-grow { from { width: 0; } }
 /* Pastoral: meta dentro do cartão "Saldo do mês". */
 .tm-goal { display: block; width: 100%; margin-top: 12px; padding: 9px 12px; border: 0; border-radius: 12px; background: #ffffff14; color: #e7eefb; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
@@ -3993,3 +4000,18 @@ body:has(.quality-bar) .env-tag { display: none; }
 .pv-ok { background: #16a34a !important; }
 .pv-out { align-self: center; padding: 6px 10px; border: 0; background: none; color: var(--bt-muted); font: inherit; font-size: 0.875rem; cursor: pointer; }
 @media (min-width: 701px) { .pv-bg { align-items: center; padding: 24px; } .pv-sheet { border-radius: 28px; } }
+
+/* Comunicados com período (18/12/2026): situação na lista da equipe e datas no cadastro. */
+.announcement .nt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.nt-period { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #e9f7ef; color: #15803d; }
+.nt-period.nt-agendado { background: #eef3fb; color: #1e4fa0; }
+.nt-period.nt-encerrado { background: #f1f2f5; color: #6b7280; }
+.nt-period.nt-sem-fim { background: #fff6e0; color: #92610a; }
+.white-card.announcement.nt-encerrado { opacity: 0.62; }
+.nt-form { display: grid; gap: 8px; }
+.nt-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nt-dates label { display: grid; gap: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--bt-muted); }
+.nt-quick { display: flex; gap: 8px; flex-wrap: wrap; }
+.nt-quick button { padding: 6px 12px; border-radius: 999px; border: 1px solid #dfe5f0; background: #fff; color: var(--bt-navy); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
+.nt-quick button.selected { background: var(--bt-navy); border-color: var(--bt-navy); color: #fff; }
+@media (max-width: 380px) { .nt-dates { grid-template-columns: 1fr; } }
