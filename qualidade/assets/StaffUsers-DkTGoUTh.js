@@ -1,4 +1,4 @@
-import{r as p,R as e,K as A}from"./ChapelScene-E0y9IGTm.js";import{q as D,u as M,r as L,P as O,o as S,X as F,p as G}from"./index-DTONKZjN.js";import{U as P}from"./user-plus-BPaJiKT8.js";import{E as B}from"./ellipsis-C_0NGQzM.js";import{C as I}from"./copy-BETX8dLg.js";const q=[["agente_pastoral","Pastoral do Dízimo"],["tesouraria","Tesouraria de ofertas"],["admin","Administrador"]],K=({nome:o,login:m,senha:c})=>`Olá, ${o}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:
+import{r as p,R as e,K as A}from"./ChapelScene-E0y9IGTm.js";import{r as D,u as M,t as L,P as O,q as S,X as F,p as G}from"./index-u2Jr-xji.js";import{U as P}from"./user-plus-BPaJiKT8.js";import{E as B}from"./ellipsis-C_0NGQzM.js";import{C as I}from"./copy-BETX8dLg.js";const q=[["agente_pastoral","Pastoral do Dízimo"],["tesouraria","Tesouraria de ofertas"],["admin","Administrador"]],K=({nome:o,login:m,senha:c})=>`Olá, ${o}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:
 Usuário: ${m}
 Senha: ${c}
 
