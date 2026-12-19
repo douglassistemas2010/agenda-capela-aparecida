@@ -1,10 +1,13 @@
-// Backup diário do banco da Capela (roda sozinho no PC de casa pelo Agendador do Windows).
+// Backup do banco da Capela. Por ora roda à mão (antes de mexer no banco); quando o app
+// for lançado em produção, ligar a tarefa "Capela - Backup diario do banco" (3h, PC de casa).
 // Copia TODAS as tabelas (public + capela_private) e as contas de login (auth.users)
 // para dados-privados/backups/diario/ (pasta fora do git). Guarda os últimos 30 dias.
 // Só leitura: a consulta roda dentro de "begin read only" e termina em rollback.
 // A estrutura do banco (tabelas, regras) está nas migrações do git; aqui ficam os dados.
 //   node scripts/backup-diario.mjs
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, appendFileSync, renameSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url), ref = "eaxmgxoprvyfxnbbyize";
 const dir = new URL("dados-privados/backups/diario/", root);
@@ -58,9 +61,21 @@ try {
     const m = f.match(/^banco-(\d{4}-\d{2}-\d{2})\.json$/);
     if (m && new Date(m[1] + "T12:00:00").getTime() < cutoff) unlinkSync(new URL(f, dir));
   }
-  const resumo = `OK ${day}: ${counts["public.parishioners"]} dizimistas, ${counts["public.contributions"]} lançamentos, ${tables.length} tabelas`;
+  let resumo = `OK ${day}: ${counts["public.parishioners"]} dizimistas, ${counts["public.contributions"]} lançamentos, ${tables.length} tabelas`;
   writeFileSync(new URL("ULTIMO-BACKUP.txt", dir), resumo + "\n");
   log(resumo);
+  // Cópia fora de casa: a pasta é o repositório PARTICULAR douglassistemas2010/capela-backup.
+  // Se o envio falhar, o backup local continua valendo e o erro fica no log.
+  const cwd = fileURLToPath(dir);
+  const git = (...args) => spawnSync("git", args, { cwd, encoding: "utf8", timeout: 120000 });
+  if (git("rev-parse", "--is-inside-work-tree").stdout?.trim() === "true") {
+    git("add", "-A");
+    git("commit", "-q", "-m", `Backup ${day}`);
+    const push = git("push", "-q", "origin", "main");
+    const envio = push.status === 0 ? "enviado ao GitHub (particular)" : "ENVIO AO GITHUB FALHOU: " + (push.stderr || push.error?.message || "").trim().slice(0, 200);
+    log(envio);
+    resumo += " · " + envio;
+  }
   console.log(resumo);
 } catch (e) {
   const msg = "FALHOU: " + (e?.message || e);
