@@ -1,23 +1,24 @@
-// Mensagem do dia do fiel: uma diferente a cada dia (ciclo de 62 dias),
-// escolhida automaticamente pela data. Frases curtas inspiradas na Bíblia.
+// Mensagem do fiel: troca 3 vezes por dia (manhã até 12h, tarde até 18h, noite), escolhida pela
+// data e hora; todos veem a mesma no mesmo período. Frases curtas da Bíblia; Salmos citados como
+// na liturgia católica da CNBB: "Salmo 22(23)" (numeração grega e, entre parênteses, a hebraica).
 export const dailyMessages = [
-  ["O Senhor é o meu pastor; nada me faltará.", "Salmo 23,1"],
+  ["O Senhor é o meu pastor; nada me faltará.", "Salmo 22(23),1"],
   ["Tudo posso naquele que me fortalece.", "Filipenses 4,13"],
   ["Vinde a mim, vós que estais cansados, e eu vos aliviarei.", "Mateus 11,28"],
   ["Deus é amor.", "1 João 4,8"],
   ["Não temas, porque eu estou contigo.", "Isaías 41,10"],
-  ["Lâmpada para os meus pés é a tua palavra.", "Salmo 119,105"],
+  ["Lâmpada para os meus pés é a tua palavra.", "Salmo 118(119),105"],
   ["Alegrai-vos sempre no Senhor.", "Filipenses 4,4"],
-  ["Entrega o teu caminho ao Senhor, confia nele, e ele agirá.", "Salmo 37,5"],
+  ["Entrega o teu caminho ao Senhor, confia nele, e ele agirá.", "Salmo 36(37),5"],
   ["Eu sou o caminho, a verdade e a vida.", "João 14,6"],
   ["Amai-vos uns aos outros como eu vos amei.", "João 15,12"],
   ["Deus ama quem dá com alegria.", "2 Coríntios 9,7"],
   ["Buscai primeiro o Reino de Deus, e tudo o mais vos será acrescentado.", "Mateus 6,33"],
   ["O amor é paciente, o amor é bondoso.", "1 Coríntios 13,4"],
   ["Eis que estou convosco todos os dias.", "Mateus 28,20"],
-  ["Provai e vede como o Senhor é bom.", "Salmo 34,9"],
+  ["Provai e vede como o Senhor é bom.", "Salmo 33(34),9"],
   ["Felizes os que promovem a paz.", "Mateus 5,9"],
-  ["O Senhor é a minha luz e a minha salvação.", "Salmo 27,1"],
+  ["O Senhor é a minha luz e a minha salvação.", "Salmo 26(27),1"],
   ["Pedi e vos será dado; buscai e achareis.", "Mateus 7,7"],
   ["Sede bondosos e compassivos uns com os outros.", "Efésios 4,32"],
   ["Eu sou a luz do mundo.", "João 8,12"],
@@ -27,12 +28,12 @@ export const dailyMessages = [
   ["Onde dois ou três estão reunidos em meu nome, eu estou no meio deles.", "Mateus 18,20"],
   ["A alegria do Senhor é a vossa força.", "Neemias 8,10"],
   ["Dai graças em todas as circunstâncias.", "1 Tessalonicenses 5,18"],
-  ["Aquietai-vos e sabei que eu sou Deus.", "Salmo 46,11"],
+  ["Feliz aquela que acreditou.", "Lucas 1,45"],
   ["Felizes os puros de coração, porque verão a Deus.", "Mateus 5,8"],
-  ["Ainda que eu ande pelo vale escuro, não temerei mal algum.", "Salmo 23,4"],
+  ["Ainda que eu ande pelo vale escuro, não temerei mal algum.", "Salmo 22(23),4"],
   ["Há mais alegria em dar do que em receber.", "Atos 20,35"],
   ["Permanecei no meu amor.", "João 15,9"],
-  ["O Senhor é bom; o seu amor é para sempre.", "Salmo 100,5"],
+  ["O Senhor é bom; o seu amor é para sempre.", "Salmo 99(100),5"],
   ["Sede fortes e corajosos; o Senhor vai contigo.", "Deuteronômio 31,6"],
   ["Felizes os misericordiosos, porque alcançarão misericórdia.", "Mateus 5,7"],
   ["Deixo-vos a paz, a minha paz vos dou.", "João 14,27"],
@@ -45,17 +46,17 @@ export const dailyMessages = [
   ["Ama o teu próximo como a ti mesmo.", "Marcos 12,31"],
   ["O Senhor te abençoe e te guarde.", "Números 6,24"],
   ["Eu vim para que tenham vida, e vida em abundância.", "João 10,10"],
-  ["Coloquei em ti a minha esperança, Senhor.", "Salmo 31,15"],
+  ["Coloquei em ti a minha esperança, Senhor.", "Salmo 30(31),15"],
   ["Sede misericordiosos, como o vosso Pai é misericordioso.", "Lucas 6,36"],
   ["Nada poderá nos separar do amor de Deus.", "Romanos 8,39"],
   ["Orai sem cessar.", "1 Tessalonicenses 5,17"],
   ["A fé, a esperança e o amor permanecem; o maior deles é o amor.", "1 Coríntios 13,13"],
   ["Felizes os que ouvem a palavra de Deus e a põem em prática.", "Lucas 11,28"],
-  ["Cria em mim, ó Deus, um coração puro.", "Salmo 51,12"],
+  ["Cria em mim, ó Deus, um coração puro.", "Salmo 50(51),12"],
   ["O que fizestes a um destes pequeninos, a mim o fizestes.", "Mateus 25,40"],
   ["Eu sou o pão da vida.", "João 6,35"],
   ["Com amor eterno eu te amei.", "Jeremias 31,3"],
-  ["Bendize, ó minha alma, o Senhor.", "Salmo 103,1"],
+  ["Bendize, ó minha alma, o Senhor.", "Salmo 102(103),1"],
   ["Revesti-vos de compaixão, bondade e paciência.", "Colossenses 3,12"],
   ["A tua fé te salvou; vai em paz.", "Lucas 7,50"],
   ["Honra o Senhor com os teus bens.", "Provérbios 3,9"],
@@ -65,9 +66,10 @@ export const dailyMessages = [
   ["Que tudo o que respira louve o Senhor.", "Salmo 150,6"],
 ];
 
+export const messagePeriod = (date = new Date()) => (date.getHours() < 12 ? 0 : date.getHours() < 18 ? 1 : 2);
 export function messageOfDay(date = new Date()) {
   const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-  return dailyMessages[day % dailyMessages.length];
+  return dailyMessages[(day * 3 + messagePeriod(date)) % dailyMessages.length];
 }
 
 // Evangelho do dia: liturgia diária (abre no navegador do celular).

@@ -1,11 +1,15 @@
 // Evangelho do dia dentro do app (fiel). Fonte principal: API pública com o
 // texto da CNBB; reserva: outra API pública da liturgia diária. O resultado fica
 // guardado no aparelho durante o dia (uma busca por dia).
-import { dateKey } from "./domain";
+// 18/12/2026: sempre pedir pela DATA do celular. Sem a data, a fonte responde pelo horário de
+// Londres e, depois das 21h de Brasília, mostrava o Evangelho do dia seguinte. Resposta de
+// outro dia é recusada e a próxima fonte é tentada.
+import { dateKey } from "./domain.js";
 
-const SOURCES = [
+export const SOURCES = [
   {
-    url: "https://api-liturgia-diaria.vercel.app/",
+    url: (d) => `https://api-liturgia-diaria.vercel.app/?date=${d}`,
+    sameDay: (j, d) => j.date === d,
     parse(j) {
       const cel = (j.celebrations || [])[0] || {};
       const g = (cel.readings || []).find((r) => r.type === "gospel");
@@ -24,7 +28,8 @@ const SOURCES = [
     },
   },
   {
-    url: "https://liturgia.up.railway.app/v2/",
+    url: (d) => `https://liturgia.up.railway.app/v2/?dia=${d.slice(8, 10)}&mes=${d.slice(5, 7)}&ano=${d.slice(0, 4)}`,
+    sameDay: (j, d) => j.data === `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`,
     parse(j) {
       const g = ((j.leituras || {}).evangelho || [])[0];
       if (!g) return null;
@@ -50,7 +55,7 @@ const SOURCES = [
 
 export async function fetchGospel() {
   const today = dateKey(new Date());
-  const key = "capela-evangelho-" + today;
+  const key = "capela-evangelho-v2-" + today; // v2: descarta o que foi guardado com o dia errado
   try {
     const cached = localStorage.getItem(key);
     if (cached) return JSON.parse(cached);
@@ -59,10 +64,12 @@ export async function fetchGospel() {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
-      const r = await fetch(s.url, { signal: ctrl.signal });
+      const r = await fetch(s.url(today), { signal: ctrl.signal });
       clearTimeout(timer);
       if (!r.ok) continue;
-      const g = s.parse(await r.json());
+      const j = await r.json();
+      if (!s.sameDay(j, today)) continue;
+      const g = s.parse(j);
       if (g && g.verses.some((v) => v.t)) {
         try {
           Object.keys(localStorage)
