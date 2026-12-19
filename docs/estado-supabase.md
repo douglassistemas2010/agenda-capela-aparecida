@@ -353,9 +353,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **037 ainda NÃO aplicada** (só acrescenta tabela, gatilho e função). Sem ela o bloco não aparece. Senhas geradas antes dela não entram no histórico.
 - **WhatsApp fora da Produção vai só para o Douglas** (segurança, pedido dele): todo link com destinatário passa por `waLink` (src/whatsapp.js), que na Qualidade troca o número e escreve [TESTE] com o final do celular verdadeiro. Um teste automático impede montar número à mão em outra tela. "Avisado" da Qualidade é anotado à parte (`capela-avisados-teste`).
 
-## 19/12/2026 — Meta do dízimo por mês, divisão 60/40 no app e aviso de meta (migração 040, AINDA NÃO APLICADA)
+## 19/12/2026 — Meta do dízimo por mês, divisão 60/40 no app e aviso de meta (migração 040, APLICADA em 19/12/2026)
 
-- **040** (`040_meta_por_mes.sql`): tabela `tithe_goals` (uma meta por mês; leitura direta só Adm/Pastoral do Dízimo), `set_tithe_goal(valor, mês)` e `tithe_progress()` com `percent`, `parish` e `chapel`. Só acrescenta; `community_settings.tithe_goal` fica sem uso. **Aplicar ANTES de publicar as telas**: o Financeiro lê `tithe_goals`.
+- **040** (`040_meta_por_mes.sql`): tabela `tithe_goals` (uma meta por mês; leitura direta só Adm/Pastoral do Dízimo), `set_tithe_goal(valor, mês)` e `tithe_progress()` com `percent`, `parish` e `chapel`. Só acrescenta; `community_settings.tithe_goal` fica sem uso. Aplicada com backup do dia; contagens iguais antes e depois.
 - Cartão "Dízimo da capela" (dizimista): Meta x Recebido, "Vai para a matriz" 60% e "Fica na capela" 40% (mesma conta do fechamento) e faixa "Meta batida!".
 - Equipe (Adm e Pastoral, web e app): sem meta no mês, aviso "Atenção" a cada abertura do app, com o campo para cadastrar ali mesmo (`src/GoalReminder.jsx`); fechado o aviso, a tarefa continua no Painel. Tesouraria e dizimista não veem.
 - Lançamento de dízimos: a meta é a do mês aberto na tela; mês fechado não muda.
