@@ -3,7 +3,7 @@ import { X, Upload, Save, UserRound, Banknote, Landmark } from "lucide-react";
 import { methodLabel } from "./payment-source";
 import { dateKey } from "./domain";
 import { monthStatus } from "./whatsapp";
-import { monthsText, splitMonths } from "./tithe-month";
+import { monthsText, splitMonths, startMonths } from "./tithe-month";
 import MonthSplit from "./MonthSplit";
 import { DateInput, FileButton, MoneyInput } from "./ui";
 import { moneyNumber, moneyText } from "./masks";
@@ -14,11 +14,6 @@ import { moneyNumber, moneyText } from "./masks";
 const KINDS = ["Dízimo", "Oferta", "Contribuição"];
 const money = (n) =>
   Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const shift = (comp, n) => {
-  const [y, m] = comp.split("-").map(Number);
-  const d = new Date(y, m - 1 + n, 1);
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-};
 
 // Origem da devolução: escolha binária em botões (padrão: Balcão dízimo). Tudo que a equipe lança entra confirmado.
 export function MethodChoice({ value, onChange }) {
@@ -75,11 +70,8 @@ export default function QuickLaunch({
   const tithes = payments.filter((p) => p.parishioner_id === person.id && p.kind === "Dízimo");
   const last = tithes.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on))[0];
   const statusOf = (c) => monthStatus(payments, person.id, c);
-  const firstOpen = [-4, -3, -2, -1, 0].map((n) => shift(current, n)).find((c) => statusOf(c) === "aberto");
   const [kind, setKind] = useState("Dízimo");
-  const [selected, setSelected] = useState(() =>
-    statusOf(current) === "aberto" ? [current] : firstOpen ? [firstOpen] : [],
-  );
+  const [selected, setSelected] = useState(() => startMonths(current, statusOf));
   const [each, setEach] = useState(false);
   const [value, setValue] = useState(last ? moneyText(last.amount) : "");
   const [date, setDate] = useState(dateKey(new Date()));
@@ -175,6 +167,9 @@ export default function QuickLaunch({
         {kind === "Dízimo" && (
           <>
             <span className="ql-label">Meses do dízimo</span>
+            {statusOf(current) !== "aberto" && !selected.length && (
+              <p className="ql-note">{monthsText([current])} já tem dízimo {statusOf(current) === "pago" ? "devolvido" : "a conferir"}. Marque o mês deste lançamento.</p>
+            )}
             <MonthSplit months={selected} each={each} amount={amount} current={current} statusOf={statusOf} onChange={(v) => { setSelected(v.months); setEach(v.each); }} />
           </>
         )}

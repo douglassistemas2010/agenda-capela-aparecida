@@ -49,6 +49,9 @@ import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 import GoalReminder from "./GoalReminder";
 import Opening from "./Opening";
+import ErrorBoundary from "./ErrorBoundary";
+import { loadMyProfile } from "./my-profile";
+import { useFormGuard } from "./form-guard";
 import { goalMonth } from "./tithe-goal";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
@@ -255,6 +258,7 @@ function App() {
     [openFail, setOpenFail] = useState(false), // internet caiu antes de saber quem é
     [noProfile, setNoProfile] = useState(false), // conta sem perfil, confirmado pelo banco
     [openTry, setOpenTry] = useState(0);
+  const [formBox, guardForm] = useFormGuard(modal?.kind === "event" ? "event" : null);
   // Um link só: o cargo sempre vem da conta real. Só a demonstração usa um perfil fictício.
   const previewRole = demoRole || "admin";
   // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
@@ -606,7 +610,7 @@ function App() {
       db.rpc("my_link_status").then(({ data, error }) => alive && !error && setLinked(!!data));
       db.rpc("my_envelope").then(({ data, error }) => alive && !error && setEnvelope(data || null));
       if (effectiveRole === "dizimista")
-        db.rpc("my_profile").then(({ data, error }) => alive && !error && data && !data.cpf && setProfileOpen((o) => o || "first"));
+        loadMyProfile(db).then((data) => alive && data && !data.cpf && setProfileOpen((o) => o || "first"));
     }
     db.from("community_settings")
       .select("whatsapp")
@@ -1384,9 +1388,10 @@ function App() {
         ) && (
           <div
             className="modal-backdrop"
-            onClick={() => !busy && setModal(null)}
+            onClick={() => !busy && guardForm(() => setModal(null))}
           >
             <section
+              ref={formBox}
               className="modal"
               role="dialog"
               aria-modal="true"
@@ -1396,7 +1401,7 @@ function App() {
               <button
                 className="close icon-btn"
                 aria-label="Fechar"
-                onClick={() => setModal(null)}
+                onClick={() => guardForm(() => setModal(null))}
               >
                 <X />
               </button>
@@ -1947,7 +1952,7 @@ function QualityEntry({ staff }) {
 }
 const entryView = quality && ["entrada", "equipe"].find((v) => v === new URLSearchParams(window.location.search).get("visao"));
 // Nas telas de entrada não há faixa: a etiqueta no alto avisa que é a Qualidade.
-createRoot(document.getElementById("root")).render(<>{isQuality && <span className="env-tag" aria-hidden="true">QUALIDADE</span>}<React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense></>);
+createRoot(document.getElementById("root")).render(<>{isQuality && <span className="env-tag" aria-hidden="true">QUALIDADE</span>}<ErrorBoundary><React.Suspense fallback={<p className="muted" role="status">Carregando…</p>}>{entryView ? <QualityEntry staff={entryView === "equipe"} /> : <App />}</React.Suspense></ErrorBoundary></>);
 
 if ("serviceWorker" in navigator && !localPreview)
   window.addEventListener("load", () =>

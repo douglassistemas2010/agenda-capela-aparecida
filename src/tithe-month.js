@@ -6,6 +6,10 @@ export const shiftMonth = (comp, n) => {
   return dateKey(new Date(y, m - 1 + n, 1, 12)).slice(0, 7);
 };
 
+// Lançamento rápido: só o mês atual vem marcado, e só se ainda estiver aberto. Nunca um mês
+// antigo por conta própria: quem lança escolhe (19/12/2026).
+export const startMonths = (current, statusOf) => (statusOf(current) === "aberto" ? [current] : []);
+
 // Fins de semana do mês. Juntos cobrem todos os dias: os dias úteis antes contam
 // para o fim de semana seguinte; a sobra no final do mês, para o último.
 export function weekends(comp) {

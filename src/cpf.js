@@ -9,6 +9,12 @@ export function maskCpf(v) {
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
 
+// Só o miolo aparece (•••.456.789-••), como nos documentos públicos.
+export function hideCpf(v) {
+  const d = cpfDigits(v);
+  return d.length === 11 ? `•••.${d.slice(3, 6)}.${d.slice(6, 9)}-••` : "";
+}
+
 export function cpfValid(v) {
   const d = cpfDigits(v);
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;

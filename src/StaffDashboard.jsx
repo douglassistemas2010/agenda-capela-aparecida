@@ -12,6 +12,7 @@ import { requestWelcome } from "./membership";
 import { saudacao } from "./aviso";
 import { canOfferings, visiblePayments } from "./roles";
 import { goalMonth } from "./tithe-goal";
+import LoginAlert from "./LoginAlert";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -147,6 +148,7 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   return (
     <div className="dh">
       {heading}
+      <LoginAlert db={demo ? null : db} />
 
       {requests.length > 0 && (
         <section className="white-card dh-new" aria-label="Novos dizimistas">

@@ -5,7 +5,7 @@ import { Check, ShieldCheck, X } from "lucide-react";
 // Política de privacidade (LGPD, Lei 13.709/2018) — 18/12/2026. Linguagem simples para o público
 // do app. Ser dizimista revela a fé da pessoa (dado sensível, art. 5º, II): por isso o aceite é
 // específico e em destaque, guardado com data e hora (profiles.privacy_accepted_at, migração 038).
-export const PRIVACY_UPDATED = "18/12/2026";
+export const PRIVACY_UPDATED = "19/12/2026";
 
 export function PrivacyText() {
   return (
@@ -13,11 +13,11 @@ export function PrivacyText() {
       <h3>1. Quem cuida dos seus dados</h3>
       <p>A Capela Nossa Senhora Aparecida (Bairro União, Palotina – PR), por meio da Pastoral do Dízimo. Dúvidas e pedidos: fale com a Pastoral do Dízimo na capela ou pelo WhatsApp da capela.</p>
       <h3>2. Quais dados guardamos</h3>
-      <p>Nome, número de dizimista, data de nascimento, telefone, endereço, CPF (só se você informar), foto ou emoji (se cadastrados), as devoluções do dízimo e ofertas lançadas (valor, data e forma) e o registro de quando você entrou ou alterou seus dados.</p>
+      <p>Nome, número de dizimista, data de nascimento, telefone, endereço, CPF (só se você informar), foto ou emoji (se cadastrados), as devoluções do dízimo e ofertas lançadas (valor, data e forma) e o registro de quando você entrou ou alterou seus dados. Para proteger as contas, registramos as tentativas de entrada com senha errada (nunca a senha digitada).</p>
       <h3>3. Para que usamos</h3>
       <p>Para registrar suas devoluções e mostrar seu histórico; prestar contas à paróquia; enviar avisos da capela (celebrações, lembretes e aniversário); e para a Pastoral entrar em contato e cuidar da comunidade. Ser dizimista mostra a sua fé católica: esse dado é usado só para essas finalidades da comunidade.</p>
       <h3>4. Quem vê</h3>
-      <p>Você vê apenas os seus dados. A Pastoral do Dízimo e o administrador do app veem o cadastro e as devoluções. A Tesouraria vê só ofertas e despesas da capela, nunca o dízimo de ninguém. O relatório mensal do dízimo vai para a secretaria da paróquia, por causa do repasse. No cartão “Dízimo da comunidade” aparece só o total do mês, sem nenhum nome.</p>
+      <p>Você vê apenas os seus dados. A Pastoral do Dízimo e o administrador do app veem o cadastro e as devoluções. A Tesouraria vê só ofertas e despesas da capela, nunca o dízimo de ninguém. O relatório mensal do dízimo vai para a secretaria da paróquia, por causa do repasse. No cartão “Dízimo da capela” aparecem só o total do mês, a meta e a divisão com a matriz, sem nenhum nome.</p>
       <h3>5. O que nunca fazemos</h3>
       <p>Não vendemos seus dados e não os passamos a empresas ou para propaganda.</p>
       <h3>6. Onde ficam guardados</h3>
@@ -72,7 +72,7 @@ export function PrivacyConsent({ staff = false, onAccept, onLogout }) {
         <h2>Antes de continuar</h2>
         <p className="pv-lead">Para cuidar do seu dízimo, a capela guarda alguns dados seus: nome, número de dizimista, nascimento, telefone, endereço e as suas devoluções.</p>
         <ul className="pv-points">
-          <li><Check size={18} /> Só a Pastoral do Dízimo vê o seu cadastro e as suas devoluções.</li>
+          <li><Check size={18} /> Só a Pastoral do Dízimo e o administrador do app veem o seu cadastro e as suas devoluções.</li>
           <li><Check size={18} /> Nunca vendemos nem passamos seus dados a empresas.</li>
           <li><Check size={18} /> Você pode corrigir ou pedir para apagar quando quiser.</li>
         </ul>

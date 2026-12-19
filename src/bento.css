@@ -4093,3 +4093,17 @@ body:has(.quality-bar) .env-tag { display: none; }
 .app .month-cell.outside { color: #66708a; font-weight: 400; }
 .app .tag { color: #41506d; }
 @media (max-width: 700px) { .app .header-title small { font-size: 0.625rem; letter-spacing: 0.06em; } }
+/* 19/12/2026: aviso de segurança no Painel, CPF escondido, dica do lançamento rápido e tela de erro. */
+.app .dh-alert { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; border: 1.5px solid #f5b74e; background: #fffaf0; }
+.dh-alert > svg { color: #9a5b00; }
+.dh-alert h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.dh-alert p { margin: 0 0 4px; color: var(--bt-ink); font-size: 0.9375rem; line-height: 1.45; }
+.dh-alert button { min-height: 44px; }
+@media (max-width: 700px) { .dh-alert { grid-template-columns: auto 1fr; } .dh-alert button { grid-column: 1 / -1; width: 100%; } }
+.fe-cpf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 6px 8px 6px 16px; border-radius: 16px; background: var(--bt-blue-soft); }
+.fe-cpf b { font-size: 1.125rem; letter-spacing: 0.04em; white-space: nowrap; }
+.fe-cpf button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--bt-royal); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.ql-note { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--bt-gold-soft); color: #6b4500; font-size: 0.9375rem; font-weight: 600; }
+.ql-note::first-letter { text-transform: uppercase; }
+.crash { min-height: 100dvh; display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
+.app .modal small.muted, .modal.quick-launch small.muted { color: var(--bt-muted); }

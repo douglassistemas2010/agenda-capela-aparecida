@@ -62,6 +62,38 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       const login = await as("fiel", () => db.query("select fiel_pin_login('A1','1234') r"), "service_role");
       assert.equal(login.rows[0].r.status, "ok");
     });
+    await t.test("Senhas erradas: registra sem guardar a senha e avisa só Adm e Pastoral", async () => {
+      const alert = (who, since = null) => as(who, () => db.query("select login_alert($1) r", [since])).then((r) => r.rows[0].r);
+      const login = (code, pin) => as("fiel", () => db.query("select fiel_pin_login($1,$2) r", [code, pin]), "service_role").then((r) => r.rows[0].r.status);
+      assert.equal(await login("A1", "0001"), "nao_confere");
+      assert.equal(await login("A1", "1234"), "ok");
+      assert.equal(await alert("admin"), null);
+      for (let i = 0; i < 9; i++) assert.equal(await login("X" + i, "7777"), "nao_confere");
+      const a = await alert("admin");
+      assert.deepEqual(a, { errors: 10, codes: 10 });
+      assert.deepEqual(await alert("pastoral"), a);
+      assert.equal(await alert("tesouraria"), null);
+      assert.equal(await alert("fiel"), null);
+      assert.equal(await alert("admin", new Date(Date.now() + 60000).toISOString()), null);
+      await assert.rejects(as("admin", () => db.query("select login_alert()"), "anon"), /permission denied/);
+      await assert.rejects(as("admin", () => db.query("select * from fiel_login_errors")), /permission denied/);
+      assert.equal((await db.query("select count(*)::int n from fiel_login_errors where code like '%7777%'")).rows[0].n, 0);
+      for (let i = 0; i < 5; i++) await login("A1", "0001");
+      assert.equal(await login("A1", "1234"), "bloqueado");
+      await db.query("update fiel_access set fails=0,locked_until=null");
+      await db.query("update fiel_login_errors set at=now()-interval '8 days'");
+      await login("X1", "0000");
+      assert.equal((await db.query("select count(*)::int n from fiel_login_errors")).rows[0].n, 1);
+    });
+    await t.test("Fiel vê o próprio CPF escondido e salvar sem CPF não apaga o que havia", async () => {
+      const view = () => as("fiel", () => db.query("select my_profile_view() p")).then((r) => r.rows[0].p);
+      assert.equal((await view()).cpf, "•••.982.247-••");
+      assert.equal((await view()).name, "Pessoa fictícia");
+      assert.equal((await as("fiel", () => db.query("select my_profile_save(null,null,'Rua Um',null,null) s"))).rows[0].s.status, "ok");
+      assert.equal((await db.query("select cpf from parishioners where id=$1", [person])).rows[0].cpf, "52998224725");
+      assert.equal((await as("outro", () => db.query("select my_profile_view() p"))).rows[0].p, null);
+      await assert.rejects(as("fiel", () => db.query("select my_profile_view()"), "anon"), /permission denied/);
+    });
     await t.test("Trocar PIN encerra outras sessões e tokens removidos perdem acesso", async () => {
       const a = crypto.randomUUID(), b = crypto.randomUUID();
       await db.query("insert into auth.sessions(id,user_id) values($1,$3),($2,$3)", [a, b, ids.fiel]);

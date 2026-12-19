@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
+import { useFormGuard } from "./form-guard";
 import { DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
@@ -152,6 +153,7 @@ export default function Community({
     setForm(null);
     setEditing(null);
   }
+  const [formBox, guardForm] = useFormGuard(form, [linkTo, noticeCategory, noticeStart, noticeEnd]);
   const [notificationIntent, setNotificationIntent] = useState(null);
   function openNotifications(intent) {
     setNotificationIntent(intent);
@@ -1115,8 +1117,9 @@ export default function Community({
         />
       )}
       {form && (
-        <div className="modal-backdrop" onClick={() => !busy && closeForm()}>
+        <div className="modal-backdrop" onClick={() => !busy && guardForm(closeForm)}>
           <section
+            ref={formBox}
             className="modal"
             role="dialog"
             aria-modal="true"
@@ -1126,7 +1129,7 @@ export default function Community({
             <button
               className="close icon-btn"
               aria-label="Fechar"
-              onClick={() => closeForm()}
+              onClick={() => guardForm(closeForm)}
             >
               <X size={20} />
             </button>

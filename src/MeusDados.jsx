@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, KeyRound, MessageCircle, Pencil, ThumbsUp } from "lucide-react";
 import { BirthFields, openHelp, PinPad } from "./FielEntrada";
-import { cpfDigits, cpfValid, maskCpf } from "./cpf";
+import { cpfDigits, cpfValid, hideCpf, maskCpf } from "./cpf";
+import { loadMyProfile } from "./my-profile";
 import { digits, isoDate, joinAddress, maskPhone, splitAddress } from "./fiel-entrada";
 
 // "Meus dados" (só Dizimista, só app). Banco: my_profile / my_profile_save (migração 024).
@@ -56,7 +57,7 @@ function Celebration({ name, onClose }) {
 function profileApi(db, preview) {
   if (!preview)
     return {
-      load: () => db.rpc("my_profile").then(({ data }) => data || null),
+      load: () => loadMyProfile(db),
       save: (args) => db.rpc("my_profile_save", args).then(({ data, error }) => (error ? null : data)),
     };
   return {
@@ -66,8 +67,9 @@ function profileApi(db, preview) {
 }
 
 const EMPTY = { cpf: "", phone: "", rua: "", numero: "", bairro: "", city: "" };
+// O CPF já cadastrado chega escondido e não volta ao formulário: o campo só abre para trocar.
 const fromProfile = (d) => ({
-  cpf: maskCpf(d.cpf), phone: d.phone ? maskPhone(d.phone) : "", ...splitAddress(d.address), city: d.city || "",
+  cpf: "", phone: d.phone ? maskPhone(d.phone) : "", ...splitAddress(d.address), city: d.city || "",
 });
 
 // Rua, número e bairro separados (no banco vira um texto: "Rua X, 123 - Bairro").
@@ -134,20 +136,20 @@ function Wizard({ db, notify, onClose, onSaved, preview }) {
   const s = STEPS[step];
   const had = s.key === "birthday" ? !!p.birthday : !!(p[s.key] && String(p[s.key]).trim());
   const confirming = had && !editing[s.key];
-  const shown = s.key === "birthday" ? showBirth(p.birthday) : s.key === "address" ? joinAddress(v) : v[s.key];
+  const shown = s.key === "birthday" ? showBirth(p.birthday) : s.key === "address" ? joinAddress(v) : s.key === "cpf" ? p.cpf : v[s.key];
   const err = (t) => setMsg(t);
 
   async function finish() {
     setBusy(true);
     const nasc = p.birthday ? null : isoDate(birth);
     const data = await api.save({
-      p_cpf: cpfDigits(v.cpf), p_phone: v.phone, p_address: joinAddress(v), p_city: v.city, p_birthday: nasc,
+      p_cpf: cpfDigits(v.cpf) || null, p_phone: v.phone, p_address: joinAddress(v), p_city: v.city, p_birthday: nasc,
     });
     setBusy(false);
     if (!data) return err("Não conseguimos salvar agora. Verifique a internet e tente de novo.");
     if (data.status !== "ok") {
-      setStep(data.status === "celular_invalido" ? 1 : 0);
-      setEditing({ cpf: true, phone: true });
+      const field = data.status === "celular_invalido" ? "phone" : data.status.startsWith("cpf_") ? "cpf" : null;
+      if (field) { setStep(field === "phone" ? 1 : 0); setEditing((x) => ({ ...x, [field]: true })); }
       return err(MSG[data.status] || "Não foi possível salvar.");
     }
     setDone(true);
@@ -155,7 +157,7 @@ function Wizard({ db, notify, onClose, onSaved, preview }) {
 
   function next() {
     setMsg("");
-    if (s.key === "cpf" && !cpfValid(v.cpf)) return err(MSG.cpf_invalido);
+    if (s.key === "cpf" && !confirming && !cpfValid(v.cpf)) return err(MSG.cpf_invalido);
     if (s.key === "phone" && digits(v.phone, 11).length < 10) return err(MSG.celular_invalido);
     if (s.key === "address" && v.rua.trim().length < 3) return err("Escreva o nome da rua.");
     if (s.key === "address" && !v.numero.trim()) return err("Escreva o número da casa (ou S/N).");
@@ -253,6 +255,7 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [swapCpf, setSwapCpf] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -266,25 +269,27 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
   async function save(e) {
     e.preventDefault();
     setMsg("");
-    if (!cpfValid(f.cpf)) return setMsg(MSG.cpf_invalido);
+    const newCpf = !p.cpf || swapCpf;
+    if (newCpf && !cpfValid(f.cpf)) return setMsg(MSG.cpf_invalido);
     if (f.phone && digits(f.phone, 11).length < 10) return setMsg(MSG.celular_invalido);
     const typed = birth.d || birth.m || birth.y;
     const nasc = typed ? isoDate(birth) : null;
     if (typed && !nasc) return setMsg("Confira a data de nascimento.");
     setBusy(true);
     const data = await api.save({
-      p_cpf: cpfDigits(f.cpf), p_phone: f.phone || null, p_address: joinAddress(f) || null, p_city: f.city || null, p_birthday: nasc,
+      p_cpf: newCpf ? cpfDigits(f.cpf) : null, p_phone: f.phone || null, p_address: joinAddress(f) || null, p_city: f.city || null, p_birthday: nasc,
     });
     setBusy(false);
     if (!data) return setMsg("Não conseguimos salvar agora. Verifique a internet e tente de novo.");
     if (data.status !== "ok") return setMsg(MSG[data.status] || "Não foi possível salvar.");
     if (nasc) setP((x) => ({ ...x, birthday: nasc }));
+    if (newCpf) { setP((x) => ({ ...x, cpf: hideCpf(f.cpf) })); setF((x) => ({ ...x, cpf: "" })); setSwapCpf(false); }
     onSaved?.();
     setSaved(true);
   }
 
   if (saved)
-    return <Saved name={p?.name?.trim().split(/\s+/)[0]} v={f} onClose={onClose} onEdit={() => setSaved(false)} />;
+    return <Saved name={p?.name?.trim().split(/\s+/)[0]} v={{ ...f, cpf: p?.cpf }} onClose={onClose} onEdit={() => setSaved(false)} />;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   if (changing) return <ChangePin db={db} notify={notify} preview={preview} onClose={() => setChanging(false)} />;
   return (
@@ -301,9 +306,16 @@ function EditForm({ db, notify, onClose, onSaved, preview, onLogout }) {
       </button>
       <p className="fe-sub">Atualize seus dados quando quiser. A equipe da capela vê a alteração no seu cadastro, com a data e a hora.</p>
       <div className="fe-card">
-        <label className="fe-field">CPF
-          <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={f.cpf} onChange={(e) => setF({ ...f, cpf: maskCpf(e.target.value) })} />
-        </label>
+        {p?.cpf && !swapCpf ? (
+          <div className="fe-field">CPF
+            <div className="fe-cpf"><b aria-label={"CPF cadastrado, com parte escondida: " + p.cpf.replace(/[•.-]+/g, " ").trim()}>{p.cpf}</b><button type="button" onClick={() => setSwapCpf(true)}><Pencil size={16} /> Corrigir</button></div>
+          </div>
+        ) : (
+          <label className="fe-field">{p?.cpf ? "CPF correto" : "CPF"}
+            <input inputMode="numeric" autoComplete="off" autoFocus={swapCpf} placeholder="000.000.000-00" value={f.cpf} onChange={(e) => setF({ ...f, cpf: maskCpf(e.target.value) })} />
+          </label>
+        )}
+        {swapCpf && <button type="button" className="fe-link" onClick={() => { setSwapCpf(false); setF({ ...f, cpf: "" }); }}>Manter o CPF que já estava</button>}
         <label className="fe-field">Celular com DDD (WhatsApp)
           <input inputMode="tel" autoComplete="tel" placeholder="(44) 9 9999-0000" value={f.phone} onChange={(e) => setF({ ...f, phone: maskPhone(e.target.value) })} />
         </label>
