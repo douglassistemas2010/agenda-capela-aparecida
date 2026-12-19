@@ -142,7 +142,7 @@ export default function Notifications({
     ]);
     results.forEach((r, i) => {
       if (r.error) {
-        notify("Central de notificações: " + r.error.message);
+        notify("Central de notificações: " + r.error.message, "erro");
         return;
       }
       if (i === 0) setHistory(r.data);
@@ -164,7 +164,7 @@ export default function Notifications({
         .eq("status", "Confirmado")
         .order("paid_on", { ascending: false })
         .limit(100);
-      if (error) notify(error.message);
+      if (error) notify(error.message, "erro");
       else setReceipts(data || []);
     }
   }
@@ -277,7 +277,7 @@ export default function Notifications({
       setStep(0);
       await load();
     } catch (error) {
-      notify(error.message);
+      notify(error.message, "erro");
     } finally {
       setBusy(false);
     }
@@ -285,7 +285,7 @@ export default function Notifications({
   async function cancel(id) {
     if (!guard()) return;
     const { error } = await db.rpc("cancel_notification", { p_id: id });
-    if (error) notify(error.message);
+    if (error) notify(error.message, "erro");
     else {
       notify("Agendamento cancelado.");
       load();
@@ -316,7 +316,7 @@ export default function Notifications({
         { user_id: session.user.id, category: key, enabled: value },
         { onConflict: "user_id,category" },
       );
-    if (error) notify(error.message);
+    if (error) notify(error.message, "erro");
     else setPreferences({ ...preferences, [key]: value });
   }
   async function control(key, value) {
@@ -331,7 +331,7 @@ export default function Notifications({
       .from("notification_controls")
       .update({ enabled: value })
       .eq("category", key);
-    if (error) notify(error.message);
+    if (error) notify(error.message, "erro");
     else {
       setControls({ ...controls, [key]: value });
       notify(
@@ -851,7 +851,7 @@ export default function Notifications({
                   p_person_id: linkPerson,
                   p_user_id: linkAccount || null,
                 });
-                if (error) notify(error.message);
+                if (error) notify(error.message, "erro");
                 else {
                   notify("Vínculo atualizado.");
                   onPeopleReload?.();

@@ -9,7 +9,7 @@
   --bt-navy: #0f2958;
   --bt-royal: #1c4f9c;
   --bt-ink: #152038;
-  --bt-muted: #76819a;
+  --bt-muted: #5b6478; /* 19/12/2026: escurecido para leitura fácil (contraste acima de 5) */
   --bt-line: #e6eaf2;
   --bt-gold: #f3dc9d;
   --bt-gold-deep: #a07a30;
@@ -2593,7 +2593,7 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .give-key-text { font-size: clamp(15px, 4.6vw, 22px); overflow-wrap: anywhere; letter-spacing: 0; }
 .give-key > span { color: #c9d6ee; font-size: 0.875rem; }
 .give-copy { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; margin-top: 14px; border: 0; border-radius: 18px; background: var(--bt-gold); color: var(--bt-navy); font-weight: 800; font-size: 1.0625rem; box-shadow: 0 10px 24px #f3dc9d40; transition: background 0.25s, transform 0.15s, box-shadow 0.25s; }
-.give-copy.done { background: #22c55e; color: #fff; box-shadow: 0 10px 24px #22c55e55; }
+.give-copy.done { background: #15803d; color: #fff; box-shadow: 0 10px 24px #15803d44; }
 .give-copy:disabled { background: #e6eaf2; color: #9aa4b8; box-shadow: none; }
 .give-qr-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 4px; border: 0; background: none; color: #dbe6fa; font-weight: 650; }
 .give-qr-toggle svg:last-child { transition: transform 0.2s; }
@@ -2606,11 +2606,11 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .give-path li { position: relative; display: flex; gap: 14px; align-items: center; padding: 12px 0; }
 .give-path li + li::before { content: ""; position: absolute; left: 15px; top: -12px; height: 24px; border-left: 2px dashed #d4dbe8; }
 .give-path i { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--bt-blue-soft); color: var(--bt-navy); font-style: normal; font-weight: 800; transition: background 0.3s, color 0.3s; }
-.give-path li.ok i { background: #22c55e; color: #fff; }
+.give-path li.ok i { background: #15803d; color: #fff; }
 .give-path span { display: grid; }
 .give-path small { color: #5b6478; }
 .give-actions { display: grid; gap: 10px; }
-.give-wa { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border: 0; border-radius: 18px; background: #25d366; color: #fff; font-weight: 800; font-size: 1.0625rem; text-decoration: none; box-shadow: 0 12px 26px #25d36655; transition: transform 0.15s, box-shadow 0.25s; }
+.give-wa { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border: 0; border-radius: 18px; background: #15803d; color: #fff; font-weight: 800; font-size: 1.0625rem; text-decoration: none; box-shadow: 0 12px 26px #15803d44; transition: transform 0.15s, box-shadow 0.25s; }
 .give-wa.app { background: var(--bt-navy); box-shadow: 0 12px 26px #0f295840; }
 .give-ghost { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border: 1.5px solid var(--bt-line); border-radius: 16px; background: #fff; color: var(--bt-navy); font-weight: 700; box-shadow: var(--bt-shadow); }
 .give-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; background: none; color: var(--bt-royal); font-weight: 650; }
@@ -2907,7 +2907,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .k-contrib { --k: var(--bt-royal); --k-soft: var(--bt-blue-soft); }
 
 .app .segmented.mh-filter {
-  display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: wrap;
 }
 .mh-filter::-webkit-scrollbar { display: none; }
 .mh-filter button { flex: 1 0 auto; white-space: nowrap; padding-inline: 12px; }
@@ -2923,7 +2923,9 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   background: var(--k-soft); color: var(--k);
 }
 .mh-item-main { display: grid; gap: 2px; min-width: 0; }
-.mh-item-main b, .mh-item-main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Letra grande (A+) nunca corta data nem forma: quebra de linha entre elas. */
+.mh-item-main b { overflow-wrap: anywhere; }
+.mh-item-main small span { white-space: nowrap; }
 .mh-item-main b { color: var(--bt-navy); font-size: 0.9375rem; }
 .mh-item-main small { color: var(--bt-muted); font-size: 0.8125rem; }
 .mh-item-main .text-button { justify-self: start; padding: 0; font-size: 0.8125rem; }
@@ -2934,7 +2936,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
   padding: 2px 8px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700;
 }
 .mh-status.ok { background: #ecf8f0; color: #15803d; }
-.mh-status.wait { background: var(--bt-gold-soft); color: var(--bt-gold-deep); }
+.mh-status.wait { background: var(--bt-gold-soft); color: #7a5a12; }
 .mh-status.off { background: #f2f4f9; color: var(--bt-muted); }
 
 .mh-empty {
@@ -2981,7 +2983,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .mh-month-bar { height: 6px; border-radius: 999px; background: #e9edf4; overflow: hidden; }
 .mh-month-bar i { display: block; height: 100%; border-radius: inherit; background: var(--k); }
 .mh-month b { font-size: 0.875rem; color: var(--bt-navy); white-space: nowrap; min-width: 72px; text-align: right; }
-.mh-month.zero .mh-month-name, .mh-month.zero b { color: #b3bacb; font-weight: 500; }
+.mh-month.zero .mh-month-name, .mh-month.zero b { color: var(--bt-muted); font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) {
   .mh-month-bar i { animation: mh-grow 0.6s var(--ease-out, ease-out) both; transform-origin: left; }
 }
@@ -3319,7 +3321,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .cx { display: grid; gap: 16px; }
 .cx .tm-head { margin: 0; }
 .cx-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
-.cx-btn.in { background: #16a34a; color: #fff; }
+.cx-btn.in { background: #15803d; color: #fff; }
 .cx-btn.out { background: #fee2e2; color: #b91c1c; }
 .cx-kpis { margin: 0; }
 .cx-in { color: #15803d; }
@@ -3431,7 +3433,7 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 
 /* ---------- Celebrações: ícones por tipo + HOJE verde pulsando (06/12/2026) ---------- */
 .wk-card.event { background: linear-gradient(155deg, #2f8a78 0%, #14524a 80%); }
-.app .wk-card .wk-when.wk-today { background: #22c55e; color: #fff; }
+.app .wk-card .wk-when.wk-today { background: #15803d; color: #fff; }
 .app .wk-card .wk-when.wk-today i { background: #fff; }
 .wk-list-icon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px; background: var(--bt-blue-soft); color: var(--bt-navy); }
 .wk-list-icon.mass { background: #f8e6b0; color: #7a5a12; }
@@ -4039,3 +4041,55 @@ body:has(.quality-bar) .env-tag { display: none; }
 .nt-quick button { padding: 6px 12px; border-radius: 999px; border: 1px solid #dfe5f0; background: #fff; color: var(--bt-navy); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
 .nt-quick button.selected { background: var(--bt-navy); border-color: var(--bt-navy); color: #fff; }
 @media (max-width: 380px) { .nt-dates { grid-template-columns: 1fr; } }
+
+/* ---------- 19/12/2026: revisão para celular pequeno, letra grande e internet ruim ---------- */
+.app .h2-hero .h2-date { display: block; }
+.h2-hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 2px 0 12px; }
+.app .h2-hero .h2-hello h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.h2-hello .h2-card-btn { min-height: 40px; margin-left: 0; }
+@media (max-width: 700px) and (max-height: 740px) {
+  .h2-hero { padding: 14px 18px 14px; border-radius: 22px; }
+  .h2-hello { margin: 0 0 8px; }
+  .app .h2-hero .h2-hello h1 { font-size: 1.5rem; }
+  .h2-verse { padding-top: 8px; font-size: 0.875rem; line-height: 1.35; }
+  .h2-title { margin-bottom: 8px; }
+  .h2-remind { gap: 10px; margin-bottom: 10px; padding: 9px 12px; }
+  .h2-bell { width: 38px; height: 38px; border-radius: 12px; }
+  .h2-main button { gap: 2px; min-height: 0; padding: 12px 14px; }
+  .h2-main button i { width: 34px; height: 34px; margin-bottom: 4px; border-radius: 11px; }
+  .h2-ring { left: 14px; top: 12px; width: 34px; height: 34px; border-radius: 11px; }
+  /* Tela baixa: o botão de devolver vem antes do lembrete, para nunca ficar atrás do menu. */
+  .h2-sec { display: flex; flex-direction: column; }
+  .h2-sec > .h2-main { order: -1; }
+  .h2-sec > .h2-title { order: -2; }
+  .h2-sec > .h2-remind { margin: 10px 0 0; }
+}
+/* Dados guardados na tela enquanto a internet não volta. */
+.stale-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--bt-gold-soft); color: #6b4500; font-size: 0.9375rem; font-weight: 600; }
+.stale-bar svg { flex: none; }
+.stale-bar span { flex: 1; min-width: 0; }
+.stale-bar button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px; background: #fff; color: var(--bt-navy); font: inherit; font-weight: 800; cursor: pointer; }
+.opening .primary { margin-top: 8px; }
+/* Totais do histórico em linhas no celular: valor e nome inteiros, também com letra grande. */
+@media (max-width: 700px) {
+  .mh-totals { grid-template-columns: 1fr; }
+  .mh-total { grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; }
+  .mh-total small { font-size: 0.875rem; }
+  .mh-head { flex-wrap: wrap; }
+  .app .segmented.mh-filter { border-radius: 22px; }
+  .mh-item { grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; }
+  .mh-item-side { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--bt-line); }
+}
+/* Textos que herdavam cinzas claros das camadas antigas (medidos em 2,6 a 3,9; agora acima de 5). */
+.app :is(p.muted, .section-heading p, .page-heading p:not(.eyebrow), .month-weekday, .announcement p, .announcement small),
+.app .header-title > .header-section,
+.app .modal p.muted,
+.app .segmented button:not(.selected),
+.app .community-tabs button:not(.selected),
+.app .header-title small,
+.app .welcome > p,
+.app footer.app-footer .dev-sign,
+.aviso .aviso-x { color: var(--bt-muted); }
+.app .month-cell.outside { color: #66708a; font-weight: 400; }
+.app .tag { color: #41506d; }
+@media (max-width: 700px) { .app .header-title small { font-size: 0.625rem; letter-spacing: 0.06em; } }

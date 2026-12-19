@@ -40,7 +40,7 @@ function PhoneField({ person, db, guard, notify, reload }) {
       change.notes = [person.notes, `Telefone anterior: ${person.phone}`].filter(Boolean).join(" ").slice(0, 2000);
     const { data, error } = await db.from("parishioners").update(change).eq("id", person.id).select("id");
     setBusy(false);
-    if (error) return notify(error.message);
+    if (error) return notify(error.message, "erro");
     if (!data?.length) return notify("O cadastro não foi alterado. Confira sua permissão.");
     notify(`Celular de ${person.name.split(" ")[0]} salvo.`);
     reload();

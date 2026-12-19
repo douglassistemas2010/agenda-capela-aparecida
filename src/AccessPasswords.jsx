@@ -41,7 +41,7 @@ export default function AccessPasswords({ people, db, allowed, linkOf, notify, o
     if (made.length) setPrinted(false);
     setCards((old) => [...old, ...made]);
     load();
-    if (failed) notify(made.length ? `Geradas ${made.length} senhas; as outras falharam. Imprima estas e tente de novo.` : "Não foi possível gerar. Confira a internet e tente de novo.");
+    if (failed) notify(made.length ? `Geradas ${made.length} senhas; as outras falharam. Imprima estas e tente de novo.` : "Não foi possível gerar. Confira a internet e tente de novo.", "erro");
   }
   async function print() {
     if (await printCards(cards, linkOf)) setPrinted(true);

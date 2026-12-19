@@ -38,7 +38,7 @@ import {
   TriangleAlert,
   Info,
 } from "lucide-react";
-import { avisoTom, avisoTempo } from "./aviso";
+import { avisoTom, avisoTempo, avisoTexto, erroDeRede } from "./aviso";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
 import "./style.css";
 import "./identity.css";
@@ -48,6 +48,7 @@ import { watchNewVersion } from "./new-version";
 import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 import GoalReminder from "./GoalReminder";
+import Opening from "./Opening";
 import { goalMonth } from "./tithe-goal";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
@@ -248,7 +249,12 @@ function App() {
     [toast, setToast] = useState(""),
     [online, setOnline] = useState(navigator.onLine),
     [busy, setBusy] = useState(false),
-    [loading, setLoading] = useState(configured);
+    [loading, setLoading] = useState(configured),
+    // Abertura (19/12/2026): só pede senha ou diz "Falta só um passo" quando o banco confirmou.
+    [authReady, setAuthReady] = useState(!configured),
+    [openFail, setOpenFail] = useState(false), // internet caiu antes de saber quem é
+    [noProfile, setNoProfile] = useState(false), // conta sem perfil, confirmado pelo banco
+    [openTry, setOpenTry] = useState(0);
   // Um link só: o cargo sempre vem da conta real. Só a demonstração usa um perfil fictício.
   const previewRole = demoRole || "admin";
   // Filtro/mês escolhido no painel ao abrir Dizimistas ou Financeiro.
@@ -380,7 +386,10 @@ function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const mustChangePassword =
     !demo && !!session && !!profile?.approved && !!profile?.must_change_password && profile.role !== "dizimista";
-  const notify = (m) => setToast(m);
+  const notify = (m, tom) => {
+    const texto = avisoTexto(m);
+    setToast(texto ? { texto, tom: avisoTom(texto, tom) } : "");
+  };
   async function load(role = profile?.role) {
     if (!db) return;
     if (!canOrganize(role)) {
@@ -394,7 +403,8 @@ function App() {
       if (error) throw error;
       setEvents((data || []).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)));
     } catch (e) {
-      notify("Não foi possível atualizar a agenda. " + e.message);
+      // Sem internet: a faixa do topo já avisa e a agenda que estava na tela continua.
+      if (!erroDeRede(e)) notify("Não foi possível atualizar a agenda. " + e.message, "erro");
     } finally {
       setLoading(false);
     }
@@ -407,8 +417,11 @@ function App() {
     if (db) {
       db.auth
         .getSession()
-        .then(async ({ data }) => {
+        .then(async ({ data, error }) => {
           if (!alive) return;
+          // Acesso vencido e sem internet para renovar: a pessoa continua com o acesso, não pedir senha.
+          if (!data.session && erroDeRede(error)) return setOpenFail(true);
+          setOpenFail(false);
           // Links de perfil (Meus projetos): se o navegador já está logado com OUTRA pessoa,
           // sai dela primeiro (só neste navegador) para o link abrir o perfil pedido (08/12/2026).
           const current = String(data.session?.user?.email || "").toLowerCase();
@@ -420,6 +433,7 @@ function App() {
             setSession(null);
           } else setSession(data.session);
           if (otherStaff) setModal({ kind: "auth", mode: "login", user: linkUser, pass: linkPass });
+          setAuthReady(true);
         });
       // Renovação do token, foco da janela e a moldura "App" (outra cópia logada)
       // disparam eventos o tempo todo. Só limpa o perfil se a PESSOA mudar;
@@ -445,17 +459,21 @@ function App() {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", on);
     };
-  }, []);
+  }, [openTry]);
   useEffect(() => {
-    if (!session || !db) return;
+    if (!session || !db || profile?.id === session.user.id) return;
     let active = true;
+    setNoProfile(false);
     db.from("profiles")
       .select("*")
       .eq("id", session.user.id)
       .single()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) notify(error.message);
+        // PGRST116 = o banco respondeu que não existe perfil; qualquer outro erro é conexão.
+        if (error && error.code !== "PGRST116") return setOpenFail(true);
+        setOpenFail(false);
+        setNoProfile(!data);
         setProfile(data);
         if (data?.approved) load(data.role);
         else setLoading(false);
@@ -463,14 +481,20 @@ function App() {
     return () => {
       active = false;
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, openTry]);
+  const opening = configured && (!authReady || openFail || (!!session && !profile && !noProfile));
+  const retryOpen = () => { setOpenFail(false); setOpenTry((n) => n + 1); };
+  // A internet voltou enquanto a pessoa esperava: tenta de novo sozinho.
+  useEffect(() => {
+    if (online && openFail) retryOpen();
+  }, [online]);
   useEffect(() => {
     if (!db || !profile?.approved || !canOrganize(profile.role)) return;
     return subscribeLive(db, ["events"], () => load(profile.role));
   }, [profile?.role, profile?.approved, session?.user?.id]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), avisoTempo(toast));
+    const t = setTimeout(() => setToast(""), avisoTempo(toast.texto, toast.tom));
     return () => clearTimeout(t);
   }, [toast]);
   // Meta do dízimo do mês (migração 040): sem cadastro, avisa Adm/Pastoral a cada abertura do app.
@@ -676,7 +700,7 @@ function App() {
             if (!free) skipped++;
             return free;
           }).map((day) => ({ ...payload, date: day }));
-      } catch (error) { return notify(error.message); }
+      } catch (error) { return notify(error.message, "erro"); }
     }
     if (!batch.length) return notify("Nenhuma data livre nesse período.");
     setBusy(true);
@@ -689,6 +713,7 @@ function App() {
         result.error.code === "23P01"
           ? "Este horário acabou de ser reservado por outra pessoa."
           : result.error.message,
+        "erro",
       );
     setModal(null);
     notify(
@@ -914,7 +939,9 @@ function App() {
               </button>
             </div>
           )}
-          {!demo && !session ? (
+          {opening ? (
+            <Opening online={online} failed={openFail} onRetry={retryOpen} />
+          ) : !demo && !session ? (
             // Fiel: número + nascimento + PIN (sem e-mail). Equipe: link "Área da equipe" no rodapé.
             !modal && (
               <FielEntrada
@@ -964,7 +991,7 @@ function App() {
                     if (demo || previewing)
                       return notify("Prévia: a ativação acontece no celular do fiel.");
                     const r = await enablePush(db, session);
-                    notify(r.message);
+                    notify(r.message, r.ok ? "ok" : "atencao");
                     if (r.ok) setPush("on");
                   }}
                   onContribute={(kind = "Dízimo") => {
@@ -1626,7 +1653,7 @@ function App() {
                       );
                       const { error } = await db.auth.updateUser({ password });
                       setBusy(false);
-                      if (error) notify(error.message);
+                      if (error) notify(error.message, "erro");
                       else {
                         setModal(null);
                         notify("Senha atualizada.");
@@ -1675,12 +1702,12 @@ function App() {
         )}
       <UiHost notify={notify} />
       {toast && (() => {
-        const tom = avisoTom(toast);
+        const { texto, tom } = toast;
         const Icone = { ok: CircleCheck, erro: CircleAlert, atencao: TriangleAlert, info: Info }[tom];
         return (
-          <div key={toast} className={"aviso " + tom} role={tom === "erro" ? "alert" : "status"}>
+          <div key={texto} className={"aviso " + tom} role={tom === "erro" ? "alert" : "status"}>
             <Icone className="aviso-ic" size={20} aria-hidden="true" />
-            <p>{toast}</p>
+            <p>{texto}</p>
             <button type="button" className="aviso-x" aria-label="Fechar mensagem" onClick={() => setToast("")}>
               <X size={16} />
             </button>

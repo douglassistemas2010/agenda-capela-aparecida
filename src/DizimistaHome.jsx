@@ -78,8 +78,6 @@ export default function DizimistaHome({
 }) {
   const [cardOpen, setCardOpen] = useState(false);
   const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
-  const now = new Date();
-  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const [filter, setFilter] = useState("Tudo");
   const today = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -118,15 +116,15 @@ export default function DizimistaHome({
   return (
     <div className="faith-home bento-home home2">
       <section className="h2-hero">
-        <p className="h2-date">
-          <span>{today}</span>
+        <p className="h2-date"><span>{today}</span></p>
+        <div className="h2-hello">
+          <h1>Olá, {name.trim().split(" ")[0]}</h1>
           {number && (
             <button type="button" className="h2-num h2-card-btn" onClick={() => setCardOpen(true)} aria-label={`Minha carteirinha, número ${number}`}>
               <IdCard size={15} /> Carteirinha nº {number}
             </button>
           )}
-        </p>
-        <h1>Olá, {name.trim().split(" ")[0]}</h1>
+        </div>
         <p className="h2-verse">
           “{messageOfDay()[0]}”
           <small>{messageOfDay()[1]}</small>
@@ -141,8 +139,8 @@ export default function DizimistaHome({
           <button type="button" className="h2-remind open" onClick={() => onContribute("Dízimo")}>
             <span className="h2-bell"><BellRing size={22} /></span>
             <span className="h2-remind-text">
-              <b>Lembrete: devolução do dízimo de {month}</b>
-              <small>Ainda não recebemos a sua devolução deste mês.{left > 0 ? ` Faltam ${left} dia${left > 1 ? "s" : ""} para fechar ${month}.` : " Hoje é o último dia do mês."}</small>
+              <b>Dízimo de {month}</b>
+              <small>O mês está aberto para a sua devolução. Deus abençoe!</small>
             </span>
           </button>
         )}

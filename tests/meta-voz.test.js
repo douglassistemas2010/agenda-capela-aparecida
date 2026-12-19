@@ -24,6 +24,12 @@ test("meta do dízimo: o texto nunca cobra o fiel", () => {
   }
 });
 
+test("cartão da capela: sem meta, a barra só enche quando há valor", () => {
+  assert.equal(goalView({ total: 0, goal: null }).totalWidth, 0);
+  assert.equal(goalView({ total: 255, goal: null }).totalWidth, 100);
+  assert.equal(goalView({ total: 0, goal: 3000 }).totalWidth, 0);
+});
+
 test("meta do dízimo: 60% matriz e 40% capela, fechando sempre com o total", () => {
   const v = goalView({ total: 255, goal: null, percent: 60, competence: "2026-12" });
   assert.match(v.parishText, /153$/);

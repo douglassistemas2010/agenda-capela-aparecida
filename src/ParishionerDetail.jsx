@@ -121,7 +121,7 @@ export default function ParishionerDetail({
     if (!r.error && r.data?.length) await reload();
     setBusy(false);
     if (r.error)
-      return notify(/parishioners_external_code/.test(r.error.message) ? "Já existe um dizimista com este número." : r.error.message);
+      return notify(/parishioners_external_code/.test(r.error.message) ? "Já existe um dizimista com este número." : r.error.message, "erro");
     if (!r.data?.length) return notify("O cadastro não foi alterado. Confira sua permissão.");
     const now = { ...f, phone: row.phone ? formatPhone(row.phone) : "", secondary_phone: row.secondary_phone ? formatPhone(row.secondary_phone) : "" };
     setF(now);
@@ -152,7 +152,7 @@ export default function ParishionerDetail({
       await reload();
       setPick(false);
     } catch (e) {
-      notify(e.message || "Não foi possível ler a foto.");
+      notify(e.message || "Não foi possível ler a foto.", "erro");
     } finally {
       setBusy(false);
     }

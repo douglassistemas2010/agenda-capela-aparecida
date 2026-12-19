@@ -56,7 +56,7 @@ export default function OfferingsCash({ db, session, demo, readOnly, notify, adm
       fetchAll(db, "contributions", "id,kind,amount,status,method,paid_on,note,parishioner_id,user_id", "id", 1000, (q) => q.neq("kind", "Dízimo")),
       fetchAll(db, "cash_expenses"),
     ]);
-    if (e.error || x.error) return setData("erro");
+    if (e.error || x.error) return setData((old) => (old && old !== "erro" ? old : "erro")); // sem internet, mantém o que já estava na tela
     setData({ entries: e.data.filter((p) => p.kind !== "Dízimo"), expenses: x.data });
   }
   useEffect(() => {
@@ -103,11 +103,11 @@ export default function OfferingsCash({ db, session, demo, readOnly, notify, adm
           id: requestId.current, spent_on: form.date, amount, category: form.what, description: form.note.trim().slice(0, 160), method: form.method, created_by: uid,
         });
     setBusy(false);
-    if (res.error) return notify("Não foi possível lançar: " + res.error.message);
+    if (res.error) return notify("Não foi possível lançar: " + res.error.message, "erro");
     notify(`${modal === "in" ? "Entrada" : "Despesa"} de ${money(amount)} lançada.`);
     setModal(null);
     load();
-    } catch (e) { notify("Não foi possível confirmar o envio. Tente novamente nesta janela: " + e.message); }
+    } catch (e) { notify("Não foi possível confirmar o envio. Tente novamente nesta janela: " + e.message, "erro"); }
     finally { saving.current = false; setBusy(false); }
   }
 

@@ -50,6 +50,7 @@ import {
   Receipt,
   Info,
   ChevronLeft,
+  CloudOff,
 } from "lucide-react";
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
@@ -124,6 +125,9 @@ export default function Community({
     [linkTo, setLinkTo] = useState("");
   const detailPerson = detailId ? people.find((x) => x.id === detailId) : null;
   const [loadError, setLoadError] = useState(null);
+  // Sem internet: o que já estava na tela continua (19/12/2026). Tela de erro só se nada carregou ainda.
+  const [staleAt, setStaleAt] = useState(null); // hora dos dados mostrados quando a atualização falhou
+  const loadedAt = useRef(null);
   const loadVersion = useRef(0);
   const quickPerson = quickId ? people.find((x) => x.id === quickId) : null;
   // Vincular a conta do app ao cadastro (o banco também confere o perfil).
@@ -132,7 +136,7 @@ export default function Community({
     setLinkTo(p.linked_user_id || "");
     if (db && !demo && staff)
       db.rpc("dizimista_accounts").then(({ data, error }) =>
-        error ? notify(error.message) : setAccounts(data || []),
+        error ? notify(error.message, "erro") : setAccounts(data || []),
       );
     setForm("account");
   }
@@ -176,16 +180,23 @@ export default function Community({
       ),
     );
     if (version !== loadVersion.current) return;
-    const failure = results.find((r) => r.error);
-    if (failure) { setLoadError(failure.error.message); return notify("Não foi possível atualizar todos os dados. Tente novamente."); }
+    // A meta é um complemento: se só ela falhar, a tela segue sem a meta.
+    const failure = results.find((r, i) => r.error && tables[i] !== "tithe_goals");
+    if (failure) {
+      if (loadedAt.current) return setStaleAt(loadedAt.current);
+      setLoadError(failure.error.message);
+      return notify("Não foi possível atualizar todos os dados. Tente novamente.");
+    }
     setLoadError(null);
+    setStaleAt(null);
+    loadedAt.current = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     results.forEach((r, i) => {
       if (tables[i] === "announcements") setNotices(r.data);
       if (tables[i] === "community_settings") setSettings(r.data[0]);
       if (tables[i] === "parishioners") setPeople(r.data);
       if (tables[i] === "contributions") setPayments(r.data);
       if (tables[i] === "month_closings") setClosings(r.data);
-      if (tables[i] === "tithe_goals") setGoals(Object.fromEntries(r.data.map((g) => [g.competence, g.goal])));
+      if (tables[i] === "tithe_goals") setGoals((old) => (r.error ? (old && Object.keys(old).length ? old : null) : Object.fromEntries(r.data.map((g) => [g.competence, g.goal]))));
       if (tables[i] === "month_closing_items") setClosingItems(r.data);
     });
   }
@@ -253,6 +264,10 @@ export default function Community({
     if (demo || !db || !finance) return;
     return subscribeLive(db, ["contributions", "month_closings", "month_closing_items", "parishioners"], load);
   }, [db, demo, finance]);
+  // A internet voltou: atualiza sozinho o que tinha ficado para trás.
+  useEffect(() => {
+    if (online && !demo && (staleAt || loadError)) load();
+  }, [online]);
   // Vindo do Painel: "Finalizar registro" de um pedido "Quero ser dizimista".
   const requestEntry = typeof entry === "string" && entry.startsWith("pedido:") ? entry.slice(7) : null;
   useEffect(() => {
@@ -282,7 +297,7 @@ export default function Community({
   const [passwords, setPasswords] = useState(false);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
-    if (loadError) { notify("Atualize os dados antes de continuar."); return false; }
+    if (loadError || (staleAt && online && !offline)) { notify("Atualize os dados antes de continuar."); return false; }
     if (readOnly) {
       notify("Modo análise: somente visualização, nada foi gravado.");
       return false;
@@ -373,7 +388,7 @@ export default function Community({
       notify(linking ? "Conta do app atualizada." : "Registro salvo online.");
       load();
     } catch (err) {
-      notify(err.message);
+      notify(err.message, "erro");
     } finally {
       setBusy(false);
     }
@@ -386,7 +401,7 @@ export default function Community({
       .from("contributions")
       .update({ status: p.status === "Confirmado" ? "Pendente" : "Confirmado" })
       .eq("id", p.id);
-    if (error) notify(error.message);
+    if (error) notify(error.message, "erro");
     else {
       load();
       notify("Conferência atualizada.");
@@ -397,7 +412,7 @@ export default function Community({
     const { data, error } = await db.storage
       .from("receipts")
       .createSignedUrl(p.proof_path, 60);
-    if (error) notify(error.message);
+    if (error) notify(error.message, "erro");
     else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
   async function enablePush() {
@@ -433,7 +448,7 @@ export default function Community({
       if (error) throw error;
       notify("Notificações ativadas neste dispositivo.");
     } catch (err) {
-      notify(err.message);
+      notify(err.message, "erro");
     }
   }
   const cutoff = new Date();
@@ -514,6 +529,13 @@ export default function Community({
   return (
     <React.Suspense fallback={<p className="muted">Carregando…</p>}>
     <>
+      {staleAt && (
+        <div className="stale-bar" role="status">
+          <CloudOff size={18} aria-hidden="true" />
+          <span>Sem conexão com o banco. Mostrando os dados das {staleAt}.</span>
+          <button type="button" onClick={load}>Atualizar</button>
+        </div>
+      )}
       {peopleOnly ? (
         <section className="page-heading" hidden={!!detailId}>
           <div>
@@ -1329,10 +1351,9 @@ function HistoryItem({ p, proof }) {
         <I size={18} />
       </span>
       <div className="mh-item-main">
-        <b>{p.kind === "Dízimo" ? "Devolução do dízimo" : p.kind}</b>
+        <b>{p.kind}</b>
         <small>
-          {shortDate(p.paid_on)} · {method}
-          {ref}
+          <span>{shortDate(p.paid_on)}</span> · <span>{method}{ref}</span>
         </small>
         {p.proof_path && (
           <button className="text-button" onClick={() => proof(p)}>

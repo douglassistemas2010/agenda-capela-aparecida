@@ -75,7 +75,7 @@ export default function TitheMonth({
   // Ofertas e contribuições não entram na divisão: ficam 100% na capela.
   const extras = summary(all.filter((p) => p.kind !== "Dízimo" && p.paid_on.slice(0, 7) === comp), people).total;
   const closing = closings.find((c) => c.competence === comp);
-  const goal = Number(goals[comp]) || 0; // meta do mês que está na tela (migração 040)
+  const goal = Number(goals?.[comp]) || 0; // meta do mês que está na tela (migração 040); goals null = não carregou
   const rows = useMemo(() => monthRows(all, closings, items, comp), [all, closings, items, comp]);
   const pct = closing ? Number(closing.parish_percent) : percent;
   const live = useMemo(() => summary(rows, people, pct), [rows, people, pct]);
@@ -147,7 +147,7 @@ export default function TitheMonth({
       const keep = new Set(queued(uid).map((x) => x.id));
       setLocal((l) => l.filter((x) => !x._queued || keep.has(x.id)));
     }
-    } catch (error) { notify(error.message); }
+    } catch (error) { notify(error.message, "erro"); }
   }
   useEffect(() => {
     if (readOnly || !db || !session?.user?.id) return;
@@ -156,7 +156,7 @@ export default function TitheMonth({
       kept = queued(session.user.id);
       setRefused(rejected(session.user.id));
       setQueue(kept.length);
-    } catch (error) { notify(error.message); return; }
+    } catch (error) { notify(error.message, "erro"); return; }
     if (kept.length) setLocal((l) => [...kept.filter((r) => !l.some((x) => x.id === r.id)).map((r) => ({ ...r, _queued: true })), ...l]);
     sync();
     window.addEventListener("online", sync);
@@ -197,7 +197,7 @@ export default function TitheMonth({
     }));
     const r = simulate ? (simulate.add(rows), "ok") : await insertManyOrQueue(db, rows);
     setSaving(null);
-    if (r !== "ok" && r !== "fila") return notify(r);
+    if (r !== "ok" && r !== "fila") return notify(r, "erro");
     if (!simulate) {
       setLocal((l) => [...rows.map((row) => ({ ...row, _queued: r === "fila" })), ...l]);
       setQueue(queued(session.user.id).length);
@@ -237,7 +237,7 @@ export default function TitheMonth({
     };
     const r = await insertOrQueue(db, row);
     setBusy(false);
-    if (r !== "ok" && r !== "fila") return notify(r);
+    if (r !== "ok" && r !== "fila") return notify(r, "erro");
     setLocal((l) => [{ ...row, _queued: r === "fila" }, ...l]);
     setQueue(queued(session.user.id).length);
     setCollect((c) => ({ ...c, value: "" }));
@@ -257,7 +257,7 @@ export default function TitheMonth({
     const { data, error } = await db.from("contributions").delete().in("id", ids).select("id");
     setBusy(false);
     setModal(null);
-    if (error) return notify(error.message);
+    if (error) return notify(error.message, "erro");
     if (!data?.length) return notify("Este lançamento só pode ser excluído por quem lançou ou pelo Administrador.");
     setGone((g) => [...g, ...data.map((x) => x.id)]);
     notify(data.length < ids.length ? `${data.length} de ${ids.length} excluídos. Os outros só o Administrador exclui.` : ids.length > 1 ? `${ids.length} lançamentos excluídos. Ficou registrado no histórico.` : "Lançamento excluído. A exclusão ficou registrada no histórico.");
@@ -266,7 +266,7 @@ export default function TitheMonth({
   async function confirm(p) {
     if (!guard()) return;
     const { error } = await db.from("contributions").update({ status: "Confirmado" }).eq("id", p.id);
-    if (error) return notify(error.message);
+    if (error) return notify(error.message, "erro");
     notify("Recebimento confirmado.");
     reload();
   }
@@ -276,7 +276,7 @@ export default function TitheMonth({
     const { error } = await db.rpc("close_month", { p_competence: comp, p_total: live.total });
     await reload();
     setBusy(false);
-    if (error) return notify(error.message);
+    if (error) return notify(error.message, "erro");
     setModal(null);
     notify(`${monthLabel(comp)} fechado.`);
   }
@@ -287,7 +287,8 @@ export default function TitheMonth({
     await reload();
     setBusy(false);
     setModal(null);
-    notify(error ? error.message : `${monthLabel(comp)} reaberto.`);
+    if (error) notify(error.message, "erro");
+    else notify(`${monthLabel(comp)} reaberto.`);
   }
 
   const [onlyNames, setOnlyNames] = useState(false);
@@ -427,7 +428,7 @@ export default function TitheMonth({
             <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
             <span><small>Capela {100 - pct}%{extras > 0 ? " + ofertas" : ""}</small><b>{money(Number(total.chapel) + extras)}</b></span>
           </div>
-          {(goal > 0 || !closing) && (
+          {goals && (goal > 0 || !closing) && (
             <button type="button" className="tm-goal" disabled={!!closing} onClick={() => { setGoalValue(goal ? money(goal) : ""); setModal({ type: "goal" }); }}>
               {goal > 0
                 ? <>{Number(total.total) >= goal && <span className="tm-won"><Trophy size={15} /> Meta batida!</span>}Meta do mês {money(goal)} · <b>{Math.floor((Number(total.total) / goal) * 100)}%</b>{!closing && <> <u>Alterar</u></>}</>
@@ -469,7 +470,7 @@ export default function TitheMonth({
           <span>
             Não gravado, lance de novo: {refused.map((r) => `${byId[r.parishioner_id]?.name || "Coleta"} ${money(r.amount)} (${br(r.paid_on)})`).join("; ")}
           </span>
-          <button className="text-button" onClick={() => { try { clearRejected(session?.user?.id); setRefused([]); } catch (e) { notify(e.message); } }}>Já anotei</button>
+          <button className="text-button" onClick={() => { try { clearRejected(session?.user?.id); setRefused([]); } catch (e) { notify(e.message, "erro"); } }}>Já anotei</button>
         </div>
       )}
       {waiting.length > 0 && (

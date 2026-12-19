@@ -81,7 +81,7 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
     ]).then(([c, p, m, i, s]) => {
       if (!alive) return;
       // Com falha em qualquer parte, não mostra números pela metade.
-      if ([c, p, m, i, s].some((r) => r.error)) return setData("erro");
+      if ([c, p, m, i, s].some((r) => r.error)) return setData((old) => (old && old !== "erro" ? old : "erro")); // sem internet, mantém o que já estava na tela
       setData({ payments: c.data, people: p.data, closings: m.data, items: i.data, percent: Number(s.data?.parish_percent ?? 60) });
     });
     load();

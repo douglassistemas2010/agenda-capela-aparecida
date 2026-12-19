@@ -43,7 +43,7 @@ export default function TitheGoal({ db }) {
       {v.reached && <p className="tg-won"><Trophy size={20} aria-hidden="true" /> Meta batida!</p>}
       <div className="tg-bars" aria-hidden="true">
         {v.goal > 0 && <Row kind="goal" label="Meta" value={v.goalText} width={v.goalWidth} />}
-        <Row kind="total" label="Recebido" value={v.totalText} width={v.goal > 0 ? v.totalWidth : 100} />
+        <Row kind="total" label="Recebido" value={v.totalText} width={v.totalWidth} />
       </div>
       {v.total > 0 && (
         <div className="tg-split">

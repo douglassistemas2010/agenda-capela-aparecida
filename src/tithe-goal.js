@@ -15,7 +15,7 @@ export function goalView({ total = 0, goal = null, competence = "", percent = 60
   // As duas barras usam a mesma escala (a maior das duas = 100%), para comparar de olho.
   const top = Math.max(t, g) || 1;
   const goalWidth = g > 0 ? Math.round((g / top) * 100) : 0;
-  const totalWidth = t > 0 ? Math.max(3, Math.round((t / top) * 100)) : 0;
+  const totalWidth = t > 0 && !g ? 100 : t > 0 ? Math.max(3, Math.round((t / top) * 100)) : 0;
   // Divisão com a matriz: mesma conta do fechamento do mês (summary em tithe-month.js).
   const parishPct = Number(percent ?? 60);
   const parish = Math.round((cents(t) * parishPct) / 100 + 1e-9) / 100;

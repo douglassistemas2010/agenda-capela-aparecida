@@ -359,3 +359,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Cartão "Dízimo da capela" (dizimista): Meta x Recebido, "Vai para a matriz" 60% e "Fica na capela" 40% (mesma conta do fechamento) e faixa "Meta batida!".
 - Equipe (Adm e Pastoral, web e app): sem meta no mês, aviso "Atenção" a cada abertura do app, com o campo para cadastrar ali mesmo (`src/GoalReminder.jsx`); fechado o aviso, a tarefa continua no Painel. Tesouraria e dizimista não veem.
 - Lançamento de dízimos: a meta é a do mês aberto na tela; mês fechado não muda.
+
+## 19/12/2026 — Correções da revisão do app (só telas, sem migração)
+
+- **Internet ruim:** Lançamento, Dizimistas, Painel e Caixa mantêm o que já estava na tela (faixa "Mostrando os dados das hh:mm") e atualizam sozinhos quando a conexão volta. Lançar continua possível (fila do aparelho). Se só a meta não carregar, a tela segue sem ela.
+- **Abertura** (`src/Opening.jsx`): enquanto não se sabe quem é, "Abrindo…"; sem rede, "Tentar de novo". Senha e "Falta só um passo" só quando o banco confirma.
+- **Avisos** (`src/aviso.js`): `notify(texto, "erro")` para falha; `avisoTexto` troca erro técnico em inglês por frase simples. Um teste impede `notify(error.message)` sem "erro".
+- **Dizimista:** data em uma linha; em tela baixa o botão de devolver vem antes do lembrete; lembrete sem tom de cobrança; histórico não corta com letra grande.
+- **Contraste:** `--bt-muted` agora é `#5b6478`; verdes com texto branco usam `#15803d`.

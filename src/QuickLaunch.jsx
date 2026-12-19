@@ -128,7 +128,7 @@ export default function QuickLaunch({
       onSaved();
       done();
     } catch (e) {
-      notify(e.message);
+      notify(e.message, "erro");
     } finally {
       setBusy(false);
     }
