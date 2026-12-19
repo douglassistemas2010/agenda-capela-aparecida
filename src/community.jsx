@@ -49,6 +49,7 @@ import {
   MessageCircle,
   Receipt,
   Info,
+  ChevronLeft,
 } from "lucide-react";
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
@@ -510,15 +511,15 @@ export default function Community({
       <>
       <section className="page-heading">
         <div>
-          <p className="eyebrow">
+          {profile?.role === "dizimista" ? null : <p className="eyebrow">
             {area === "Financeiro"
               ? "GESTÃO FINANCEIRA"
               : area === "Comunicação"
                 ? "FALAR COM A COMUNIDADE"
                 : "FÉ QUE SE TRANSFORMA EM CUIDADO"}
-          </p>
+          </p>}
           <h1>
-            {(area === "Financeiro" ? "Lançamento de dízimos" : area) || (profile?.role === "dizimista" ? "Meu dízimo" : "Nossa comunidade")}
+            {(area === "Financeiro" ? "Lançamento de dízimos" : area) || (profile?.role === "dizimista" ? (section === "Meu histórico" ? "Meu histórico" : "Meu dízimo") : "Nossa comunidade")}
             <span className="greeting-dot">.</span>
           </h1>
           <p>
@@ -527,12 +528,14 @@ export default function Community({
               : area === "Comunicação"
                 ? "Mural da página inicial do fiel e notificações no celular."
                 : profile?.role === "dizimista"
-                  ? "Devolva o dízimo por Pix e acompanhe seu histórico."
+                  ? section === "Meu histórico" ? "Tudo o que você devolveu e ofertou." : "Devolva o dízimo por Pix em 3 passos."
                   : "Generosidade, encontros e vida em comunhão."}
           </p>
         </div>
       </section>
-      <div className="community-tabs">
+      {/* 18/12/2026 (revisão de UX): o fiel não tem abas aqui (eram dois andares de menu);
+          "Ver meu histórico" fica no fim do Pix e "Devolver ou ofertar" no topo do histórico. */}
+      {profile?.role === "dizimista" ? null : <div className="community-tabs">
         {(only ||
         (profile?.role === "dizimista"
           ? ["Contribuir", "Meu histórico"]
@@ -553,7 +556,7 @@ export default function Community({
             {SECTION_LABELS[s] || s}
           </button>
         ))}
-      </div>
+      </div>}
       </>
       )}
       {section === "Visão geral" && (
@@ -746,9 +749,16 @@ export default function Community({
           capelaWa={capelaWa}
           name={profile?.name}
           notify={notify}
+          onHistory={profile?.role === "dizimista" ? () => { setSection("Meu histórico"); window.scrollTo({ top: 0 }); } : undefined}
         />
       )}
       {section === "Meu histórico" && (
+        <>
+        {profile?.role === "dizimista" && (
+          <button type="button" className="mh-back" onClick={() => { setSection("Contribuir"); window.scrollTo({ top: 0 }); }}>
+            <ChevronLeft size={18} /> Devolver ou ofertar
+          </button>
+        )}
         <section className="white-card my-history">
           <div className="mh-head">
             <div>
@@ -829,6 +839,7 @@ export default function Community({
               />
             )}
         </section>
+        </>
       )}
       {quickPerson && finance && (
         <QuickLaunch

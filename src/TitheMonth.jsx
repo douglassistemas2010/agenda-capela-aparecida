@@ -388,7 +388,7 @@ export default function TitheMonth({
           {closing ? (
             <button className="secondary" onClick={() => setModal({ type: "reopen" })}><LockOpen size={17} /> Reabrir mês</button>
           ) : (
-            <button className="primary" disabled={!(live.total > 0)} onClick={() => setModal({ type: "close" })}><Lock size={17} /> Fechar mês</button>
+            <button className="secondary" disabled={!(live.total > 0)} onClick={() => setModal({ type: "close" })}><Lock size={17} /> Fechar mês</button>
           )}
           <div className="tm-menu">
             <button className="icon-btn" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
@@ -474,8 +474,8 @@ export default function TitheMonth({
             <input
               ref={searchRef}
               value={query}
-              placeholder="Nº do envelope ou nome"
-              aria-label="Nº do envelope ou nome"
+              placeholder="Nº do dizimista ou nome"
+              aria-label="Nº do dizimista ou nome"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || !list.length) return;

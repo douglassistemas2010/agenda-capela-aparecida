@@ -124,26 +124,8 @@ export default function DizimistaHome({
         </p>
       </section>
 
-
-      {onProfile && (
-        <button type="button" className="h2-profile" onClick={onProfile}>
-          <UserRound size={18} /> Meu perfil
-        </button>
-      )}
-
-      {fresh.length > 0 && (
-        <button type="button" className="h2-news" onClick={toFeed}>
-          <span className="h2-news-icon"><Megaphone size={22} /><i aria-hidden="true" /></span>
-          <span className="h2-news-text">
-            <b>{fresh.length === 1 ? "Novo no mural da capela" : `${fresh.length} novidades no mural da capela`}</b>
-            <small>{fresh[0].title}</small>
-          </span>
-          <ChevronDown size={20} />
-        </button>
-      )}
-
-      <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
-
+      {/* 18/12/2026 (revisão de UX): devolver o dízimo logo abaixo da saudação, visível sem rolar
+          a tela (idoso não costuma rolar); as celebrações do fim de semana vêm logo depois. */}
       <section className="h2-sec" aria-label="Meu dízimo">
         <h2 className="h2-title">Meu dízimo</h2>
         {titheStatus === "aberto" && (
@@ -182,6 +164,25 @@ export default function DizimistaHome({
           <button onClick={onHistory}><Receipt size={18} /> Meu histórico</button>
         </div>
       </section>
+
+      {onProfile && (
+        <button type="button" className="h2-profile" onClick={onProfile}>
+          <UserRound size={18} /> Meu perfil
+        </button>
+      )}
+
+      {fresh.length > 0 && (
+        <button type="button" className="h2-news" onClick={toFeed}>
+          <span className="h2-news-icon"><Megaphone size={22} /><i aria-hidden="true" /></span>
+          <span className="h2-news-text">
+            <b>{fresh.length === 1 ? "Novo no mural da capela" : `${fresh.length} novidades no mural da capela`}</b>
+            <small>{fresh[0].title}</small>
+          </span>
+          <ChevronDown size={20} />
+        </button>
+      )}
+
+      <WeekendCelebrations celebrations={celebrations} loading={celebrationsLoading} />
 
       {push === "unsupported" && (
         <section className="push-card">

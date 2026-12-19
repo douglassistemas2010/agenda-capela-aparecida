@@ -295,6 +295,9 @@ function App() {
     Comunidade: "Meu dízimo",
     Pessoas: "Usuários",
   };
+  // 18/12/2026 (revisão de UX): no celular a equipe vê o nome embaixo de TODOS os ícones
+  // (antes só a aba aberta tinha nome); nomes curtos para caber 6 botões na barra.
+  const shortLabels = { Financeiro: "Dízimos", Caixa: "Caixa", Comunicação: "Avisos" };
   // Fiel (público de idade mais alta): letras maiores em todo o app.
   useEffect(() => {
     document.documentElement.classList.toggle(
@@ -721,7 +724,7 @@ function App() {
           }}
         >
           <I size={21} />
-          <span>{t === "Financeiro" && !web ? "Dízimos" : tabLabels[t] || t}</span>
+          <span>{(!web && shortLabels[t]) || tabLabels[t] || t}</span>
           {newRequests > 0 && effectiveRole !== "dizimista" && (t === "Dizimistas" || (!web && t === "Início")) && (
             <em className="nav-badge" aria-label={`${newRequests} novo(s) dizimista(s)`}>{newRequests}</em>
           )}

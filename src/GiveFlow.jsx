@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Copy, HandCoins, HandHeart, Heart, Landmark, Share2, UserPlus } from "lucide-react";
+import { Check, Copy, HandCoins, HandHeart, Heart, Landmark, Receipt, Share2, UserPlus } from "lucide-react";
 import { monthLabel, waLink } from "./whatsapp";
 import { dateKey } from "./domain";
 import { saveContact, CONTACT_NAME } from "./contact";
@@ -22,7 +22,7 @@ export function WhatsAppIcon({ size = 22 }) {
   );
 }
 
-export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, capelaWa, name, notify }) {
+export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, capelaWa, name, notify, onHistory }) {
   const [kind, setKind] = useState(initialKind);
   const [copied, setCopied] = useState(false);
   const [paid, setPaid] = useState(false); // depois de copiar, o WhatsApp vira o próximo passo
@@ -84,6 +84,9 @@ export default function GiveFlow({ initialKind = "Dízimo", pixKey, pixName, cap
         )}
       </section>
       <p className="give-foot">A equipe confere e o valor aparece em Meu histórico.</p>
+      {onHistory && (
+        <button type="button" className="give-history" onClick={onHistory}><Receipt size={18} /> Ver meu histórico</button>
+      )}
     </div>
   );
 }
