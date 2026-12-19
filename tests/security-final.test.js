@@ -270,7 +270,7 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       const view = (await as("fiel", () => db.query("select tithe_progress() p"))).rows[0].p;
       assert.equal(Number(view.goal), 3000);
       assert.ok("total" in view && "competence" in view);
-      assert.deepEqual(Object.keys(view).sort(), ["competence", "goal", "total"]);
+      assert.deepEqual(Object.keys(view).sort(), ["chapel", "competence", "goal", "parish", "percent", "total"]);
       await as("admin", () => db.query("select set_tithe_goal(0)"));
       assert.equal((await as("fiel", () => db.query("select tithe_progress() p"))).rows[0].p.goal, null);
       await assert.rejects(as("fiel", () => db.query("select queue_celebration_reminder()")), /permission denied/);
@@ -278,6 +278,34 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       const acc = (await db.query("select id, privacy_accepted_at is not null ok from profiles where id = any($1)", [[ids.fiel, ids.outro]])).rows;
       assert.equal(acc.find((r) => r.id === ids.fiel).ok, true);
       assert.equal(acc.find((r) => r.id === ids.outro).ok, false);
+    });
+    await t.test("040: meta é por mês; gravação só pela função; divisão 60/40 igual à do fechamento", async () => {
+      const progress = async () => (await as("fiel", () => db.query("select tithe_progress() p"))).rows[0].p;
+      const before = await progress(), comp = before.competence;
+      const other = comp.slice(5) === "01" ? comp.slice(0, 4) + "-02" : comp.slice(0, 4) + "-01";
+      const set = (who, g, c) => as(who, () => db.query("select set_tithe_goal($1::numeric,$2::text)", [g, c]));
+      await assert.rejects(set("fiel", 5000, comp), /permissão/);
+      await assert.rejects(set("tesouraria", 5000, comp), /permissão/);
+      await assert.rejects(set("pastoral", 5000, "2026-13"), /Mês inválido/);
+      await assert.rejects(set("pastoral", -1, comp), /Meta inválida/);
+      await set("pastoral", 900, other);
+      assert.equal((await progress()).goal, null); // meta de outro mês não vale para este
+      await set("admin", 3000, comp);
+      await set("pastoral", 3200, comp);
+      assert.equal(Number((await progress()).goal), 3200);
+      assert.equal((await as("pastoral", () => db.query("select * from tithe_goals"))).rows.length, 2);
+      for (const who of ["fiel", "tesouraria"]) assert.equal((await as(who, () => db.query("select * from tithe_goals"))).rows.length, 0);
+      await assert.rejects(as("admin", () => db.query("update tithe_goals set goal=1")), /permission denied/);
+      await assert.rejects(as("admin", () => db.query("insert into tithe_goals(competence,goal) values('2030-01',1)")), /permission denied/);
+      await assert.rejects(as("fiel", () => db.query("select set_tithe_goal(1,'2030-01')"), "anon"), /permission denied/);
+      const paid = (await db.query("insert into contributions(kind,amount,paid_on,competence,parishioner_id,user_id,method,status) values('Dízimo',255.55,(now() at time zone 'America/Sao_Paulo')::date,$1,$2,$3,'Dinheiro','Confirmado') returning id", [comp, person, ids.admin])).rows[0].id;
+      const now = await progress();
+      assert.equal(Number(now.percent), 60);
+      assert.equal(Math.round((Number(now.parish) + Number(now.chapel)) * 100), Math.round(Number(now.total) * 100));
+      assert.equal(Number(now.parish), Math.round(Number(now.total) * 60) / 100);
+      await db.query("delete from contributions where id=$1", [paid]);
+      await set("admin", null, comp); await set("admin", 0, other);
+      assert.equal((await progress()).goal, null);
     });
     await t.test("039: comunicado fora do período some do dizimista; só equipe ajusta o período", async () => {
       await as("admin", () => db.query(`insert into announcements(title,body,starts_on,ends_on,created_by) values

@@ -85,12 +85,14 @@ export default function Community({
   peopleOnly = false,
   readOnly = false,
   entry = null,
+  onGoal = () => {},
 }) {
   const [section, setSection] = useState(initialSection),
     [people, setPeople] = useState([]),
     [allPayments, setPayments] = useState([]),
     [notices, setNotices] = useState([]),
     [settings, setSettings] = useState(null),
+    [goals, setGoals] = useState({}), // meta do dízimo por mês: { "2026-12": 3000 }
     [closings, setClosings] = useState([]),
     [closingItems, setClosingItems] = useState([]),
     [form, setForm] = useState(null),
@@ -165,12 +167,12 @@ export default function Community({
     const tables = [
       "announcements",
       ...(financialArea ? ["community_settings"] : []),
-      ...(finance && financialArea ? ["parishioners", "month_closings", "month_closing_items"] : []),
+      ...(finance && financialArea ? ["parishioners", "month_closings", "month_closing_items", "tithe_goals"] : []),
       ...(financialArea ? ["contributions"] : []),
     ];
     const results = await Promise.all(
       tables.map((t) =>
-        fetchAll(db, t, "*", t === "month_closing_items" ? "contribution_id" : "id"),
+        fetchAll(db, t, "*", t === "month_closing_items" ? "contribution_id" : t === "tithe_goals" ? "competence" : "id"),
       ),
     );
     if (version !== loadVersion.current) return;
@@ -183,6 +185,7 @@ export default function Community({
       if (tables[i] === "parishioners") setPeople(r.data);
       if (tables[i] === "contributions") setPayments(r.data);
       if (tables[i] === "month_closings") setClosings(r.data);
+      if (tables[i] === "tithe_goals") setGoals(Object.fromEntries(r.data.map((g) => [g.competence, g.goal])));
       if (tables[i] === "month_closing_items") setClosingItems(r.data);
     });
   }
@@ -985,8 +988,8 @@ export default function Community({
           items={closingItems}
           initialMonth={entry}
           percent={Number(settings?.parish_percent ?? 60)}
-          goal={settings?.tithe_goal ?? null}
-          onGoalSaved={(g) => setSettings((s) => ({ ...(s || {}), tithe_goal: g }))}
+          goals={goals}
+          onGoalSaved={(comp, g) => { setGoals((s) => ({ ...s, [comp]: g })); onGoal(comp, g); }}
           admin={admin}
           offers={offers}
           canConfirm={confirmPayments}

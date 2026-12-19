@@ -47,6 +47,8 @@ import "./responsive.css";
 import { watchNewVersion } from "./new-version";
 import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
+import GoalReminder from "./GoalReminder";
+import { goalMonth } from "./tithe-goal";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
 import { roleLabel, canOrganize } from "./roles";
@@ -471,6 +473,35 @@ function App() {
     const t = setTimeout(() => setToast(""), avisoTempo(toast));
     return () => clearTimeout(t);
   }, [toast]);
+  // Meta do dízimo do mês (migração 040): sem cadastro, avisa Adm/Pastoral a cada abertura do app.
+  const [goalMissing, setGoalMissing] = useState(null); // competência sem meta, ex.: "2026-12"
+  const [goalAsk, setGoalAsk] = useState(false);
+  const goalStaff = canOrganize(effectiveRole) && (demo || (!!session && !!profile?.approved && !mustChangePassword));
+  const todayMonth = dateKey(now).slice(0, 7);
+  useEffect(() => {
+    setGoalMissing(null);
+    setGoalAsk(false);
+    if (!goalStaff) return;
+    if (demo) { setGoalMissing(todayMonth); setGoalAsk(true); return; }
+    let alive = true;
+    // Sem internet ou com erro não avisa: só quando o banco confirma que falta a meta.
+    db.rpc("tithe_progress").then(({ data, error }) => {
+      if (!alive || error || !data?.competence || Number(data.goal) > 0) return;
+      setGoalMissing(data.competence);
+      setGoalAsk(true);
+    });
+    return () => { alive = false; };
+  }, [goalStaff, session?.user?.id, todayMonth]);
+  const goalSaved = (comp, g) => { if (comp === goalMissing && g > 0) { setGoalMissing(null); setGoalAsk(false); } };
+  async function saveMissingGoal(g) {
+    if (!demo) {
+      const { error } = await db.rpc("set_tithe_goal", { p_goal: g, p_competence: goalMissing });
+      if (error) { notify("Não foi possível salvar a meta. Tente de novo."); return false; }
+    }
+    notify(demo ? "Exemplo: a meta não é gravada." : `Meta de ${goalMonth(goalMissing)} salva. Já aparece no app do dizimista.`);
+    goalSaved(goalMissing, g);
+    return true;
+  }
   // Selo no menu: pedidos "Quero ser dizimista" esperando a equipe (Adm/Pastoral).
   const [newRequests, setNewRequests] = useState(0);
   const staffView = !!session && !!profile?.approved && canOrganize(effectiveRole);
@@ -963,6 +994,8 @@ function App() {
                     name={whoName}
                     notify={notify}
                     events={demo ? demoEvents : events}
+                    goalMissing={goalMissing}
+                    onGoal={() => setGoalAsk(true)}
                     onNavigate={(to, filter = null) => {
                       setEntryFilter(filter);
                       setTab(to);
@@ -1153,6 +1186,7 @@ function App() {
                 <Community
                   db={db}
                   key={tab + effectiveRole}
+                  onGoal={goalSaved}
                   entry={entryFilter}
                   area={tab}
                   initialSection={
@@ -1220,6 +1254,9 @@ function App() {
         <MeusDados db={db} notify={notify} first={profileOpen === "first"} preview={previewing} onLogout={() => db.auth.signOut()} onClose={() => setProfileOpen(null)} />
       )}
       {privacyOpen && <PrivacySheet onClose={() => setPrivacyOpen(false)} />}
+      {goalAsk && goalMissing && goalStaff && (demo || profile?.privacy_accepted_at) && (
+        <GoalReminder key={goalMissing} competence={goalMissing} onSave={saveMissingGoal} onClose={() => setGoalAsk(false)} />
+      )}
       {/* LGPD (18/12/2026, migração 038): aceite registrado no banco antes de usar o app. */}
       {session && !demo && profile?.approved && !mustChangePassword && !profile?.privacy_accepted_at && (
         <PrivacyConsent

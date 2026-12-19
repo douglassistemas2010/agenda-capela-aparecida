@@ -3964,11 +3964,35 @@ body:has(.quality-bar) .env-tag { display: none; }
 .tg-card.reached .tg-row.total .tg-track i { background: linear-gradient(90deg, #f3dc9d, #d4a72c); }
 .tg-value { min-width: 64px; text-align: right; color: var(--bt-navy); font-size: 0.8125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tg-row.total .tg-value { color: #15803d; }
+.tg-won { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; padding: 9px 12px; border-radius: 13px; background: linear-gradient(135deg, #f8e6b0, #e9c45c); color: #5a3f00; font-weight: 800; font-size: 1.0625rem; }
+.tg-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 9px; }
+.tg-split > div { min-width: 0; padding: 8px 10px; border-radius: 13px; background: #f3f6fb; color: var(--bt-navy); }
+.tg-split .stay { background: #e9f7ef; color: #15803d; }
+.tg-split small { display: flex; align-items: center; gap: 5px; color: #5b6478; font-size: 0.75rem; line-height: 1.25; }
+.tg-split svg { flex: none; }
+.tg-split p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 7px; margin: 3px 0 0; }
+.tg-split b { font-size: 0.9375rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tg-split em { color: #5b6478; font-size: 0.75rem; font-style: normal; font-weight: 700; }
 .tg-note { display: block; color: var(--bt-muted); font-size: 0.6875rem; line-height: 1.35; }
 @media (prefers-reduced-motion: no-preference) { .tg-track i { animation: tg-grow 0.9s var(--ease-out, ease) both; } .tg-row.total .tg-track i { animation-delay: 0.15s; } }
 @keyframes tg-grow { from { width: 0; } }
+@media (prefers-reduced-motion: no-preference) { .tg-won { animation: tg-pop 0.5s var(--ease-out, ease) 0.5s both; } }
+@keyframes tg-pop { from { opacity: 0; transform: scale(0.7); } 60% { transform: scale(1.08); } }
+/* Aviso "falta a meta do mês" ao abrir o app (Adm e Pastoral do Dízimo). */
+.gr-host { display: contents; }
+.gr { display: grid; gap: 14px; outline: none; }
+.gr-head { display: flex; align-items: center; gap: 14px; }
+.gr-head i { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--bt-gold-soft); color: #9a6700; }
+.gr-head span { color: #9a6700; font-size: 0.875rem; font-weight: 800; }
+.modal-backdrop .modal.gr h2 { margin: 2px 0 0; font-size: 1.25rem; line-height: 1.25; }
+.gr p { margin: 0; color: #5b6478; line-height: 1.5; }
+.gr label { display: grid; gap: 6px; color: #5b6478; font-size: 0.875rem; font-weight: 600; }
+.gr input { width: 100%; min-height: 52px; font-size: 1.125rem; }
+.gr-later { min-height: 44px; border: 0; background: none; color: var(--bt-navy); font: inherit; font-weight: 700; cursor: pointer; }
 /* Pastoral: meta dentro do cartão "Saldo do mês". */
 .tm-goal { display: block; width: 100%; margin-top: 12px; padding: 9px 12px; border: 0; border-radius: 12px; background: #ffffff14; color: #e7eefb; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.tm-goal:disabled { cursor: default; opacity: 1; }
+.tm-won { display: flex; width: max-content; align-items: center; gap: 5px; margin-bottom: 7px; padding: 2px 9px; border-radius: 999px; background: var(--bt-gold); color: #4a3400; font-weight: 800; }
 .tm-goal b { color: var(--bt-gold); }
 .tm-goal u { color: var(--bt-gold); text-underline-offset: 3px; font-weight: 700; }
 /* Ouvir o Evangelho. */

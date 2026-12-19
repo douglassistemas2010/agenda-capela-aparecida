@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Landmark, Lock, MessageCircle, Smartphone, UserPlus, X } from "lucide-react";
+import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Landmark, Lock, MessageCircle, Smartphone, Target, UserPlus, X } from "lucide-react";
 import { CARE_MESSAGES, careMessage, firstName } from "./care-messages";
 import { Disclosure } from "./ui";
 import { fetchAll } from "./fetch-all";
@@ -11,6 +11,7 @@ import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
 import { saudacao } from "./aviso";
 import { canOfferings, visiblePayments } from "./roles";
+import { goalMonth } from "./tithe-goal";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -45,7 +46,7 @@ function demoData() {
   return { people, payments, closings, items, percent: 60 };
 }
 
-export default function StaffDashboard({ db, demo, role, name, notify, events = [], onNavigate, web }) {
+export default function StaffDashboard({ db, demo, role, name, notify, events = [], onNavigate, web, goalMissing = null, onGoal }) {
   const offers = canOfferings(role);
   const [data, setData] = useState(null);
   const [hover, setHover] = useState(null);
@@ -109,6 +110,7 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   const upcoming = events.filter((e) => e.date >= today && e.status !== "Cancelado").sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)).slice(0, 4);
   const noCel = people.total - people.cel;
   const tasks = [
+    ...(goalMissing ? [{ key: "g", icon: Target, text: `Cadastrar a meta de ${goalMonth(goalMissing)}`, sub: "aparece no app do dizimista", run: onGoal }] : []),
     ...d.openMonths.map((m) => ({ key: m.comp, icon: Lock, text: `Fechar ${monthLabel(m.comp)}`, sub: `${money(m.total)} a dividir com a matriz`, to: ["Financeiro", m.comp] })),
     ...(d.waiting.count ? [{ key: "w", icon: FileCheck, text: `${d.waiting.count} a conferir`, sub: money(d.waiting.total), to: ["Financeiro"] }] : []),
     ...(noCel ? [{ key: "c", icon: Smartphone, text: `${plural(noCel, "dizimista", "dizimistas")} sem celular`, sub: "completar o cadastro", to: web ? ["Dizimistas", "semcel"] : null }] : []),
@@ -176,9 +178,9 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
 
       {tasks.length > 0 && (
         <nav className="dh-tasks" aria-label="Para fazer">
-          {tasks.map(({ key, icon: I, text, sub, to }) =>
-            to ? (
-              <button key={key} onClick={() => onNavigate(...to)}><I size={20} /><span><b>{text}</b><small>{sub}</small></span><ChevronRight size={17} /></button>
+          {tasks.map(({ key, icon: I, text, sub, to, run }) =>
+            to || run ? (
+              <button key={key} onClick={() => (run ? run() : onNavigate(...to))}><I size={20} /><span><b>{text}</b><small>{sub}</small></span><ChevronRight size={17} /></button>
             ) : (
               <div key={key}><I size={20} /><span><b>{text}</b><small>{sub} no computador</small></span></div>
             ),

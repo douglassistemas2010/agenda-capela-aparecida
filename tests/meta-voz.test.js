@@ -24,6 +24,26 @@ test("meta do dízimo: o texto nunca cobra o fiel", () => {
   }
 });
 
+test("meta do dízimo: 60% matriz e 40% capela, fechando sempre com o total", () => {
+  const v = goalView({ total: 255, goal: null, percent: 60, competence: "2026-12" });
+  assert.match(v.parishText, /153$/);
+  assert.match(v.chapelText, /102$/);
+  assert.equal(v.parishPct, 60);
+  assert.equal(v.chapelPct, 40);
+  const quebrado = goalView({ total: 255.55, percent: 60 });
+  assert.match(quebrado.totalText, /255,55$/);
+  assert.match(quebrado.parishText, /153,33$/);
+  assert.match(quebrado.chapelText, /102,22$/);
+});
+
+test("meta do dízimo: só é batida com o valor inteiro, e a nota conta o que já foi alcançado", () => {
+  assert.equal(goalView({ total: 2999.6, goal: 3000 }).reached, false);
+  assert.equal(goalView({ total: 2999.6, goal: 3000 }).pct, 99);
+  assert.equal(goalView({ total: 3000, goal: 3000 }).reached, true);
+  assert.match(goalView({ total: 1360, goal: 3000 }).note, /Já alcançamos 45% da meta/);
+  assert.equal(goalView({ total: 0, goal: 3000 }).pct, 0);
+});
+
 test("leitura em voz: texto longo vira trechos curtos sem perder palavras", () => {
   const texto = "Naquele tempo, disse Jesus aos discípulos: Vinde a mim. " .repeat(12);
   const partes = speechChunks(texto);
