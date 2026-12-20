@@ -1,6 +1,6 @@
 # Perfis e acessos atuais
 
-Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha provisória só daquela pessoa e troca obrigatória no 1º acesso, exigida também pelo banco). Os cargos são conferidos pelo banco; a URL não concede cargo.
+Atualizado em 20/12/2026. Link único. Dizimista entra pelo número do carnê + senha de 4 números; a equipe pela "Área da equipe" com `nome.sobrenome` (criado pelo Administrador em Pessoas e acessos, senha provisória só daquela pessoa e troca obrigatória no 1º acesso, exigida também pelo banco). Os cargos são conferidos pelo banco; a URL não concede cargo.
 
 | Perfil | Gestão permitida | Restrições |
 |---|---|---|
@@ -8,6 +8,8 @@ Atualizado em 12/12/2026. Link único. Dizimista entra pelo número do carnê + 
 | Pastoral do Dízimo | Painel, Lançamento de dízimos, cadastro/importação de dizimistas na web, Comunicação e Agenda | **Só dízimo:** não vê, não lança e não recebe nada de ofertas e contribuições (nem caixa, relatórios, comprovantes ou histórico delas). Sem Usuários; só exclui seus lançamentos de dízimo permitidos |
 | Tesouraria de ofertas | Caixa de ofertas e contribuições, despesas, relatórios do caixa | Sem dízimos e cadastro; exclui somente despesas/coletas próprias permitidas |
 | Dizimista | Início, Meu dízimo, histórico e perfil próprios | Sem gestão ou dados de terceiros |
+
+**Mais de um perfil por pessoa (20/12/2026, migração 045):** em Usuários, o Administrador marca um ou mais perfis e os acessos se somam. Combinação possível: Pastoral do Dízimo + Tesouraria de ofertas (Painel, Lançamento, Caixa de ofertas, Dizimistas, Comunicação e Agenda, vendo dízimo e ofertas). O Administrador já tem tudo e fica sozinho; dizimista nunca se mistura com a equipe. Oferta no nome de um dizimista continua só do Administrador. No banco: `profiles.role` é o principal e `extra_roles` guarda o outro; `has_role` considera os dois e só `set_member_access` altera.
 
 Tudo que a equipe lança como dinheiro ou Pix conferido entra Confirmado. A Pastoral fecha e reabre mês; o ADM tem as mesmas ações. Dízimo segue recebimento/fechamento e divisão matriz/capela; ofertas e contribuições ficam integralmente na capela e aparecem só para Tesouraria e Administrador (`canOfferings` em `src/roles.js` + migração 036).
 

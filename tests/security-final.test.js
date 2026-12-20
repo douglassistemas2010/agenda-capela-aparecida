@@ -265,6 +265,49 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal((await db.query("select role from profiles where id=$1", [ids.outro])).rows[0].role, "agente_pastoral");
       await as("admin", () => db.query("select manage_member($1,'dizimista',true)", [ids.outro]));
     });
+    await t.test("045: mais de um perfil por pessoa; os acessos se somam e só o ADM muda", async () => {
+      const set = (who, alvo, perfis, ativo = true) => as(who, () => db.query("select set_member_access($1,$2,$3)", [ids[alvo], perfis, ativo]));
+      const perfil = async (who) => (await db.query("select role,extra_roles,approved from profiles where id=$1", [ids[who]])).rows[0];
+      const pode = async (who, lista) => (await as(who, () => db.query("select has_role($1) r", [lista]))).rows[0].r;
+      const despesa = (who) => as(who, () => db.query("insert into cash_expenses(category,description,amount,spent_on,created_by) values('Liturgia','Velas fictícias',10,current_date,$1)", [ids[who]]));
+      // Antes: a Pastoral não mexe no caixa.
+      assert.equal(await pode("pastoral", ["tesouraria"]), false);
+      await assert.rejects(despesa("pastoral"), /row-level security/);
+      // Ninguém além do ADM concede; nem para si mesmo, nem direto na tabela.
+      for (const who of ["pastoral", "tesouraria", "fiel"]) await assert.rejects(set(who, "outro", ["tesouraria"]), /Acesso negado/);
+      await as("pastoral", () => db.query("update profiles set extra_roles=array['tesouraria'] where id=$1", [ids.pastoral])).catch(() => {});
+      assert.deepEqual((await perfil("pastoral")).extra_roles, []);
+      await assert.rejects(set("admin", "admin", ["admin"]), /próprio acesso/);
+      await assert.rejects(as("admin", () => db.query("select set_member_access($1,array['admin'],true)", [ids.outro]), "anon"), /permission denied/);
+      // Combinações sem sentido são recusadas.
+      for (const ruim of [[], ["dizimista"], ["agente_pastoral", "dizimista"], ["inventado"], [null]]) await assert.rejects(set("admin", "pastoral", ruim), /Perfil inválido/);
+      await assert.rejects(set("admin", "pastoral", ["admin", "tesouraria"]), /todos os acessos/);
+      await assert.rejects(set("admin", "fiel", ["agente_pastoral"]), /não é da equipe/);
+      await assert.rejects(db.query("update profiles set extra_roles=array['admin'] where id=$1", [ids.pastoral]), /profiles_extra_roles_check/);
+      await assert.rejects(db.query("update profiles set extra_roles=array['tesouraria'] where id=$1", [ids.fiel]), /profiles_extra_roles_check/);
+      // Pastoral + Tesouraria: principal é a Pastoral, em qualquer ordem, e os dois acessos valem.
+      await set("admin", "pastoral", ["tesouraria", "agente_pastoral"]);
+      assert.deepEqual(await perfil("pastoral"), { role: "agente_pastoral", extra_roles: ["tesouraria"], approved: true });
+      assert.deepEqual([await pode("pastoral", ["tesouraria"]), await pode("pastoral", ["agente_pastoral"]), await pode("pastoral", ["admin"])], [true, true, false]);
+      await despesa("pastoral");
+      const oferta = (await as("pastoral", () => db.query("insert into contributions(user_id,kind,amount,paid_on,competence,method,status,confirmed_by,confirmed_at,note) values($1,'Oferta',33,current_date,to_char(current_date,'YYYY-MM'),'Dinheiro','Confirmado',$1,now(),'Coleta fictícia') returning id", [ids.pastoral]))).rows[0].id;
+      assert.equal((await as("pastoral", () => db.query("select id from contributions where id=$1", [oferta]))).rows.length, 1);
+      assert.ok((await as("pastoral", () => db.query("select id from parishioners"))).rows.length > 0);
+      assert.match((await db.query("select summary from audit_log where entity='usuarios' and row_id=$1 order by id desc limit 1", [ids.pastoral])).rows[0].summary, /Pastoral do Dízimo \+ Tesouraria de ofertas/);
+      // Desativar tira tudo; o site anterior reativa sem perder os dois perfis.
+      await set("admin", "pastoral", ["agente_pastoral", "tesouraria"], false);
+      assert.deepEqual([await pode("pastoral", ["tesouraria"]), await pode("pastoral", ["agente_pastoral"])], [false, false]);
+      await as("admin", () => db.query("select manage_member($1,'agente_pastoral',true)", [ids.pastoral]));
+      assert.deepEqual((await perfil("pastoral")).extra_roles, ["tesouraria"]);
+      // Trocar por um perfil só, pelo site anterior, zera o extra; e voltar ao normal bloqueia o caixa.
+      await as("admin", () => db.query("select manage_member($1,'tesouraria',true)", [ids.pastoral]));
+      assert.deepEqual(await perfil("pastoral"), { role: "tesouraria", extra_roles: [], approved: true });
+      await set("admin", "pastoral", ["agente_pastoral"]);
+      assert.equal(await pode("pastoral", ["tesouraria"]), false);
+      await assert.rejects(despesa("pastoral"), /row-level security/);
+      assert.equal((await as("pastoral", () => db.query("select id from contributions where id=$1", [oferta]))).rows.length, 0);
+      await db.query("delete from contributions where id=$1", [oferta]); await db.query("delete from cash_expenses");
+    });
     await t.test("035: senha provisória da equipe é individual e o banco exige a troca", async () => {
       assert.equal((await db.query("select count(*)::int n from pg_proc where proname like 'staff_default_password%'")).rows[0].n, 0);
       const hash = (h) => db.query("update auth.users set encrypted_password=$1 where id=$2", [h, ids.tesouraria]);

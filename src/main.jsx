@@ -1,5 +1,5 @@
 import ResponsiveForm from "./ResponsiveForm";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -55,7 +55,7 @@ import { useFormGuard } from "./form-guard";
 import { goalMonth } from "./tithe-goal";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
-import { roleLabel, canOrganize } from "./roles";
+import { rolesOf, rolesLabel, canOrganize, canCash } from "./roles";
 const OfferingsCash = React.lazy(() => import("./OfferingsCash"));
 import { owner, loginEmail } from "./owner";
 import { isStaffEmail } from "../supabase/functions/_shared/staff-login.js";
@@ -286,6 +286,9 @@ function App() {
   const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const effectiveRole = !configured ? previewRole : profile?.role;
+  // Todos os perfis da pessoa (migração 045). A lista só muda quando os perfis mudam.
+  const rolesKey = (!configured ? [previewRole] : rolesOf(profile)).join();
+  const myRoles = useMemo(() => rolesKey.split(",").filter(Boolean), [rolesKey]);
   const previewing = false;
   useEffect(() => {
     try { localStorage.removeItem("capela-ver"); } catch {}
@@ -307,10 +310,10 @@ function App() {
         ? ["Início"]
       : effectiveRole === "admin"
         ? ["Início", "Financeiro", "Caixa", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
-        : ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda"];
+        : ["Início", "Financeiro", ...(canCash(myRoles) ? ["Caixa"] : []), "Dizimistas", "Comunicação", "Agenda"];
   useEffect(() => {
     if (effectiveRole && !allowedTabs.includes(tab)) setTab("Início");
-  }, [effectiveRole, tab]);
+  }, [rolesKey, tab]);
   const tabLabels = {
     Início: effectiveRole === "dizimista" ? "Início" : effectiveRole === "tesouraria" ? "Caixa" : "Painel",
     Financeiro: "Lançamento de dízimos",
@@ -387,8 +390,8 @@ function App() {
     };
   }, [effectiveRole, session?.user?.id, previewing]);
   const effectiveProfile = !configured
-    ? { role: previewRole, approved: true }
-    : profile && { ...profile, role: effectiveRole };
+    ? { role: previewRole, roles: myRoles, approved: true }
+    : profile && { ...profile, role: effectiveRole, roles: myRoles };
   const demo = !configured,
     canWrite =
       !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
@@ -586,7 +589,7 @@ function App() {
         "bem-vindo"
       ).split(" ")[0];
   const whoName = demo ? owner.name : profile?.name || session?.user?.user_metadata?.full_name || "Visitante";
-  const whoRole = effectiveRole ? roleLabel(effectiveRole) : "";
+  const whoRole = rolesLabel(myRoles);
   const reflection =
     reflections[
       Math.floor(
@@ -792,7 +795,7 @@ function App() {
         : [
             ["Início", LayoutDashboard],
             ["Financeiro", Wallet],
-            ...(effectiveRole === "admin" ? [["Caixa", PiggyBank]] : []),
+            ...(canCash(myRoles) ? [["Caixa", PiggyBank]] : []),
             ...(web ? [["Dizimistas", Contact]] : []),
             ["Comunicação", Megaphone],
             ["Agenda", CalendarDays],
@@ -1036,7 +1039,7 @@ function App() {
                   db={demo ? null : db}
                 />
               )}
-              {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && effectiveRole === "admin")) && (
+              {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && canOrganize(myRoles) && canCash(myRoles))) && (
                 <React.Suspense fallback={<p className="muted">Carregando caixa…</p>}>
                   <OfferingsCash db={db} session={session} demo={demo} readOnly={previewing} notify={notify} admin={effectiveRole === "admin"} />
                 </React.Suspense>
@@ -1046,7 +1049,7 @@ function App() {
                   <StaffDashboard
                     db={db}
                     demo={demo}
-                    role={effectiveRole}
+                    role={myRoles}
                     name={whoName}
                     notify={notify}
                     events={demo ? demoEvents : events}

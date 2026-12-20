@@ -16,7 +16,7 @@ import { namesPdf, tithePdf } from "./tithe-pdf";
 
 // Financeiro em uma tela só (Adm e Pastoral; web e app): saldo do mês, 60/40,
 // fins de semana, lista de lançamento e fechamento. Fechar e reabrir: Adm e Pastoral (06/12/2026).
-// Ofertas e contribuições (coleta, soma na capela): só o Administrador vê aqui; a Pastoral do Dízimo, não.
+// Ofertas e contribuições (coleta, soma na capela): quem tem Tesouraria ou Administrador vê; só Pastoral do Dízimo, não.
 // Relatório do mês por dizimista (PDF e Excel, só dízimo) sempre disponível: com valores ou só nomes.
 const money = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const br = (d) => d.split("-").reverse().join("/");
@@ -553,7 +553,7 @@ export default function TitheMonth({
               <div className={"tm-row" + (mine.length ? " done" : "") + (openWhen === p.id ? " opened" : "")} key={p.id}>
                 <span className="tm-code">{p.external_code || "—"}</span>
                 <div className="tm-who">
-                  <button className="tm-name" onClick={() => onPerson(p)} data-tip={offers ? "Vários meses, oferta ou comprovante" : "Vários meses ou comprovante"}>{p.name}</button>
+                  <button className="tm-name" onClick={() => onPerson(p)} data-tip={admin ? "Vários meses, oferta ou comprovante" : "Vários meses ou comprovante"}>{p.name}</button>
                   {!mine.length && ahead[p.id] && <span className="tm-ahead" data-tip={`Recebido em ${br(ahead[p.id].paid_on)}`}><Check size={14} /> {monthsText([comp]).split(" ")[0]} já devolvido</span>}
                 </div>
                 {open ? (

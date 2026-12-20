@@ -1,18 +1,29 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Copy, KeyRound, MoreHorizontal, Plus, UserPlus, X } from "lucide-react";
+import { Check, Copy, KeyRound, MoreHorizontal, Plus, UserPlus, X } from "lucide-react";
 import { askConfirm } from "./ui";
-import { roleLabel } from "./roles";
+import { roleLabel, rolesOf } from "./roles";
 import { staffLogin, uniqueLogin } from "../supabase/functions/_shared/staff-login.js";
+import { STAFF_ROLES, toggleRole } from "../supabase/functions/_shared/staff-roles.js";
 import { portalUrl } from "./environment";
 
 // "Pessoas e acessos" (fase 1): só o Administrador. Usuários da equipe entram com
 // nome.sobrenome + senha provisória só dela e criam a própria no 1º acesso (migração 035).
 // O Administrador dá acesso à equipe; o dizimista recebe acesso da Pastoral (Senhas do app).
-const PERFIS = [
-  ["agente_pastoral", "Pastoral do Dízimo"],
-  ["tesouraria", "Tesouraria de ofertas"],
-  ["admin", "Administrador"],
-];
+// Uma pessoa pode ter mais de um perfil (migração 045); o Administrador já tem tudo e fica sozinho.
+const NOVO = { nome: "", sobrenome: "", perfis: ["agente_pastoral"] };
+function Perfis({ value, onChange }) {
+  return (
+    <>
+      <div className="su-chips" role="group" aria-label="Perfis">
+        {STAFF_ROLES.map(([v, t]) => {
+          const on = value.includes(v);
+          return <button type="button" key={v} className={on ? "on" : ""} aria-pressed={on} onClick={() => onChange(toggleRole(value, v))}>{on && <Check size={16} aria-hidden="true" />}{t}</button>;
+        })}
+      </div>
+      <p className="su-hint">{!value.length ? "Escolha pelo menos um perfil." : value.includes("admin") ? "O Administrador já tem todos os acessos." : "Pode marcar mais de um: os acessos se somam."}</p>
+    </>
+  );
+}
 
 // Motivo devolvido pela função -> texto claro para a tela.
 const MOTIVOS = {
@@ -59,12 +70,12 @@ export default function StaffUsers({ db, demo, session, notify }) {
   const [menu, setMenu] = useState(null);
   const [pop, setPop] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ nome: "", sobrenome: "", perfil: "agente_pastoral" });
+  const [form, setForm] = useState(NOVO);
   const me = session?.user?.id;
 
   async function load() {
     if (demo || !db) return setList([]);
-    const { data, error } = await db.from("profiles").select("id,name,email,login,role,approved,must_change_password").neq("role", "dizimista").order("name");
+    const { data, error } = await db.from("profiles").select("id,name,email,login,role,extra_roles,approved,must_change_password").neq("role", "dizimista").order("name");
     setList(error ? "erro" : data || []);
   }
   useEffect(() => { load(); }, [db, demo]);
@@ -81,14 +92,15 @@ export default function StaffUsers({ db, demo, session, notify }) {
   async function criar(e) {
     e.preventDefault();
     if (!preview) return notify("Informe nome e sobrenome.");
+    if (!form.perfis.length) return notify("Escolha pelo menos um perfil.");
     setBusy(true);
     const { data, error } = await db.functions.invoke("equipe-usuarios", {
-      body: { action: "criar", nome: form.nome, sobrenome: form.sobrenome, perfil: form.perfil },
+      body: { action: "criar", nome: form.nome, sobrenome: form.sobrenome, perfis: form.perfis },
     });
     setBusy(false);
     if (error || data?.status !== "ok") return notify(await motivoErro(error, data));
     setPop({ acesso: { login: data.login, senha: data.senha, nome: form.nome.trim() } });
-    setForm({ nome: "", sobrenome: "", perfil: "agente_pastoral" });
+    setForm(NOVO);
     load();
   }
 
@@ -105,21 +117,22 @@ export default function StaffUsers({ db, demo, session, notify }) {
     load();
   }
 
-  // Troca só o perfil: quem está desativado continua desativado.
-  async function trocarPerfil(p, role) {
-    if (role === p.role) return setPop(null);
-    const { error } = await db.rpc("manage_member", { member_id: p.id, new_role: role, new_approved: p.approved });
-    if (error) return notify("Não foi possível alterar.");
+  // Troca só os perfis: quem está desativado continua desativado.
+  async function trocarPerfis(p, perfis) {
+    setBusy(true);
+    const { error } = await db.rpc("set_member_access", { p_member: p.id, p_roles: perfis, p_approved: p.approved });
+    setBusy(false);
+    if (error) return notify("Não foi possível alterar os perfis. Confira a internet e tente de novo.");
     setPop(null);
-    notify("Perfil alterado.");
+    notify("Perfis alterados.");
     load();
   }
 
-  async function mudar(p, role, approved) {
+  async function mudar(p, approved) {
     setMenu(null);
     if (!approved && !(await askConfirm({ title: "Desativar acesso?", text: `${p.name || p.login} não consegue mais entrar no portal.`, ok: "Desativar", danger: true }))) return;
-    const { error } = await db.rpc("manage_member", { member_id: p.id, new_role: role, new_approved: approved });
-    if (error) return notify("Não foi possível alterar.");
+    const { error } = await db.rpc("set_member_access", { p_member: p.id, p_roles: rolesOf(p), p_approved: approved });
+    if (error) return notify("Não foi possível alterar o acesso. Confira a internet e tente de novo.");
     setPop(null);
     notify(approved ? "Acesso atualizado." : "Acesso desativado.");
     load();
@@ -148,7 +161,7 @@ export default function StaffUsers({ db, demo, session, notify }) {
               <small>{p.login || p.email}</small>
             </span>
             <span className="su-tags">
-              <span className="tag">{roleLabel(p.role)}</span>
+              {rolesOf(p).map((r) => <span className="tag" key={r}>{roleLabel(r)}</span>)}
               {!p.approved && <span className="tag su-off">Desativado</span>}
               {p.approved && p.must_change_password && <span className="tag su-wait">1º acesso pendente</span>}
             </span>
@@ -158,8 +171,8 @@ export default function StaffUsers({ db, demo, session, notify }) {
                 {menu === p.id && (
                   <span className="su-menu" role="menu">
                     {p.login && p.approved && <button type="button" onClick={() => novaSenha(p)}>Gerar nova senha</button>}
-                    <button type="button" onClick={() => { setMenu(null); setPop({ perfil: p }); }}>Trocar perfil</button>
-                    <button type="button" onClick={() => mudar(p, p.role, !p.approved)}>{p.approved ? "Desativar" : "Reativar"}</button>
+                    <button type="button" onClick={() => { setMenu(null); setPop({ pessoa: p, perfis: rolesOf(p) }); }}>Alterar perfis</button>
+                    <button type="button" onClick={() => mudar(p, !p.approved)}>{p.approved ? "Desativar" : "Reativar"}</button>
                   </span>
                 )}
               </span>
@@ -174,13 +187,9 @@ export default function StaffUsers({ db, demo, session, notify }) {
             <label>Nome<input value={form.nome} onChange={set("nome")} autoComplete="off" required /></label>
             <label>Sobrenome<input value={form.sobrenome} onChange={set("sobrenome")} autoComplete="off" required /></label>
             <p className="su-login">Usuário: <b>{preview || "nome.sobrenome"}</b></p>
-            <p className="su-label">Perfil</p>
-            <div className="su-chips">
-              {PERFIS.map(([v, t]) => (
-                <button type="button" key={v} className={form.perfil === v ? "on" : ""} aria-pressed={form.perfil === v} onClick={() => setForm((f) => ({ ...f, perfil: v }))}>{t}</button>
-              ))}
-            </div>
-            <button className="primary full" disabled={busy || !preview}><Plus size={18} /> {busy ? "Criando…" : "Criar usuário"}</button>
+            <p className="su-label">Perfis</p>
+            <Perfis value={form.perfis} onChange={(perfis) => setForm((f) => ({ ...f, perfis }))} />
+            <button className="primary full" disabled={busy || !preview || !form.perfis.length}><Plus size={18} /> {busy ? "Criando…" : "Criar usuário"}</button>
           </form>
         </Popup>
       )}
@@ -193,14 +202,11 @@ export default function StaffUsers({ db, demo, session, notify }) {
         </Popup>
       )}
 
-      {pop?.perfil && (
-        <Popup heading="Trocar perfil" icon={<KeyRound />} onClose={close}>
-          <p className="muted">{pop.perfil.name || pop.perfil.login}{pop.perfil.approved ? "" : " · continua desativado"}</p>
-          <div className="su-chips">
-            {PERFIS.map(([v, t]) => (
-              <button type="button" key={v} className={pop.perfil.role === v ? "on" : ""} aria-pressed={pop.perfil.role === v} onClick={() => trocarPerfil(pop.perfil, v)}>{t}</button>
-            ))}
-          </div>
+      {pop?.pessoa && (
+        <Popup heading="Perfis de acesso" icon={<KeyRound />} onClose={close}>
+          <p className="muted">{pop.pessoa.name || pop.pessoa.login}{pop.pessoa.approved ? "" : " · continua desativado"}</p>
+          <Perfis value={pop.perfis} onChange={(perfis) => setPop((s) => ({ ...s, perfis }))} />
+          <button className="primary full" disabled={busy || !pop.perfis.length || pop.perfis.join() === rolesOf(pop.pessoa).join()} onClick={() => trocarPerfis(pop.pessoa, pop.perfis)}><Check size={18} /> {busy ? "Salvando…" : "Salvar perfis"}</button>
         </Popup>
       )}
 

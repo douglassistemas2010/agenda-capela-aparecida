@@ -407,3 +407,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Conferido: estrutura igual à produção, exceto a **037** (na produção ainda não foi aplicada) e os agendamentos (`cron`), que não existem na qualidade. Sem chaves de notificação: push não funciona lá.
 - **042** aplicada na produção: devolve à service_role UPDATE em `profiles` e INSERT em `audit_log` (criar usuário da equipe falhava com "permission denied").
 - Cópia de `frota` e `sp_*` anterior à instalação: schema `backup_20261220` do banco-principal. Apagar depois de validado.
+
+## 20/12/2026 — Mais de um perfil por pessoa (migração 045, só na QUALIDADE)
+
+- **045** (`045_mais_de_um_perfil.sql`, só acrescenta): `profiles.extra_roles`, `has_role` soma os perfis, `set_member_access(pessoa, perfis, ativo)`; `manage_member` continua para o site anterior.
+- Para a produção (só com "pode subir"), nesta ordem: 045, função `equipe-usuarios`, site.
+- `scripts/qualidade-volume.sql`: deixa a qualidade com as mesmas quantidades da produção (173 dizimistas, 214 celebrações), tudo fictício.

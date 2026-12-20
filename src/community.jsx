@@ -167,8 +167,9 @@ export default function Community({
     setSection("Notificações");
   }
   // Pastoral do Dízimo: ofertas e contribuições não aparecem em nenhuma tela dela.
-  const offers = canOfferings(profile?.role);
-  const payments = useMemo(() => visiblePayments(profile?.role, allPayments), [profile?.role, allPayments]);
+  const roles = profile?.roles || profile?.role; // um ou mais perfis (migração 045)
+  const offers = canOfferings(roles);
+  const payments = useMemo(() => visiblePayments(roles, allPayments), [roles, allPayments]);
   const finance = canManageContributions(profile?.role),
     staff = canOrganize(profile?.role),
     confirmPayments = canConfirm(profile?.role),
@@ -895,7 +896,7 @@ export default function Community({
       {quickPerson && finance && (
         <QuickLaunch
           key={quickPerson.id}
-          offers={offers}
+          offers={admin} /* oferta no nome de um dizimista: só o Administrador lança (o banco confere) */
           simulate={simulate}
           person={quickPerson}
           payments={payments}
@@ -918,7 +919,7 @@ export default function Community({
       {section === "Dizimistas" && finance && (detailPerson || detailId === "novo") && (
         <ParishionerDetail
           key={detailId}
-          role={profile?.role}
+          role={roles}
           person={detailPerson}
           payments={payments}
           photos={photos}
@@ -1009,7 +1010,7 @@ export default function Community({
           <button className="text-button" onClick={() => setSection("Dízimos")}>
             <ArrowLeft size={18} /> Voltar aos lançamentos
           </button>
-          <Reports role={profile?.role} db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
+          <Reports role={roles} db={db} demo={demo} payments={payments} people={people} closings={closings} items={closingItems} notify={notify} />
         </>
       )}
       {section === "Dízimos" && finance && (
