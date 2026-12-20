@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { officialPath } from "../src/environment.js";
+import { authKey, officialPath, teamLink } from "../src/environment.js";
 import { checkSite, PROJECT_REF } from "../scripts/site-check.mjs";
 const site = (html, js, run) => {
   const dir = mkdtempSync(join(tmpdir(), "capela-site-"));
@@ -31,4 +31,15 @@ test("mensagens enviadas da Qualidade levam o link oficial", () => {
   assert.equal(officialPath("/agenda-capela-aparecida/qualidade/"), "/agenda-capela-aparecida/");
   assert.equal(officialPath("/agenda-capela-aparecida/qualidade/index.html"), "/agenda-capela-aparecida/");
   assert.equal(officialPath("/agenda-capela-aparecida/"), "/agenda-capela-aparecida/");
+  // Mensagens e cartões feitos no portal da equipe (index.html?equipe) também levam o link do dizimista.
+  assert.equal(officialPath("/agenda-capela-aparecida/index.html"), "/agenda-capela-aparecida/");
+});
+test("portal da equipe: só com ?equipe, e cada ícone guarda o seu login", () => {
+  assert.equal(teamLink("?equipe"), true);
+  for (const s of ["", "?numero=9999", "?instalar", "?visao=equipe", undefined]) assert.equal(teamLink(s), false);
+  const keys = [[false, false], [false, true], [true, false], [true, true]].map(([q, t]) => authKey(q, t));
+  assert.equal(new Set(keys).size, 4);
+  // Quem já está logado hoje não pode ser desconectado pela atualização.
+  assert.equal(keys[0], undefined);
+  assert.equal(keys[2], "capela-qualidade-auth");
 });

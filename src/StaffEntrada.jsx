@@ -49,7 +49,7 @@ export default function StaffEntrada({ mode, setMode, user, pass, busy, disabled
           <button type="button" className="fe-link" onClick={() => setMode(reset ? "login" : "reset")}>{reset ? "Voltar para entrar" : "Esqueci minha senha"}</button>
           {!reset && <p className="fe-hint">Primeira vez? Use a senha que o Administrador passou: o portal pede para você criar a sua.</p>}
         </form>
-        <button type="button" className="fe-staff-link" onClick={onBack}><ArrowLeft size={15} /> Sou dizimista</button>
+        {onBack && <button type="button" className="fe-staff-link" onClick={onBack}><ArrowLeft size={15} /> Sou dizimista</button>}
       </div>
     </div>
   );

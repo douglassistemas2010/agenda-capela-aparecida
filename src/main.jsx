@@ -72,7 +72,7 @@ import { entryRole, cleanEntryParams } from "./profile-entry";
 import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { qualityDb } from "./quality-access";
-import { isQuality, isSample as quality, portalUrl } from "./environment";
+import { authKey, isQuality, isSample as quality, isTeamPortal, portalUrl } from "./environment";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
@@ -98,10 +98,14 @@ const db = configured
   ? createClient(
       import.meta.env.VITE_SUPABASE_URL,
       import.meta.env.VITE_SUPABASE_ANON_KEY,
-      // Login da Qualidade separado do da Produção: dá para usar um perfil em cada uma.
-      isQuality ? { auth: { storageKey: "capela-qualidade-auth" } } : undefined,
+      // Logins separados: Qualidade x Produção e portal da equipe x app. Dá para usar um perfil em cada um.
+      authKey(isQuality, isTeamPortal) ? { auth: { storageKey: authKey(isQuality, isTeamPortal) } } : undefined,
     )
   : null;
+if (isTeamPortal) {
+  document.title = document.title.replace("Portal do Dizimista", "Portal da Equipe");
+  document.querySelector('link[rel="icon"]')?.setAttribute("href", "./icon-equipe.svg");
+}
 const appAddress = portalUrl;
 const now = new Date();
 const fmt = (d, opts) => d.toLocaleDateString("pt-BR", opts);
@@ -487,6 +491,9 @@ function App() {
     };
   }, [session?.user?.id, openTry]);
   const opening = configured && (!authReady || openFail || (!!session && !profile && !noProfile));
+  // Portal da equipe: sem ninguém logado, a tela é sempre a entrada da equipe.
+  const teamEntry = isTeamPortal && !opening && !demo && !session;
+  const authModal = modal?.kind === "auth" ? modal : teamEntry && !modal ? { kind: "auth", mode: "login" } : null;
   const retryOpen = () => { setOpenFail(false); setOpenTry((n) => n + 1); };
   // A internet voltou enquanto a pessoa esperava: tenta de novo sozinho.
   useEffect(() => {
@@ -738,23 +745,23 @@ function App() {
     const f = new FormData(e.currentTarget);
     const email = loginEmail(f.get("email"));
     if (!email) return notify("Digite o seu usuário.");
-    if (modal.mode === "reset" && isStaffEmail(email))
+    if (authModal.mode === "reset" && isStaffEmail(email))
       return notify("Peça uma nova senha ao Administrador.");
     setBusy(true);
     const result =
-      modal.mode === "reset"
+      authModal.mode === "reset"
         ? await db.auth.resetPasswordForEmail(email, { redirectTo: appAddress() })
         : await db.auth.signInWithPassword({ email, password: f.get("password") });
     setBusy(false);
     if (result.error)
       return notify(
-        modal.mode === "reset"
+        authModal.mode === "reset"
           ? "Não foi possível enviar agora. Tente de novo mais tarde."
           : "Usuário ou senha não conferem.",
       );
     setModal(null);
     // 08/12/2026 (Douglas): sem aviso "Bem-vindo!" ao entrar; quem cumprimenta é o Painel.
-    if (modal.mode === "reset") notify("Confira seu e-mail para recuperar o acesso.");
+    if (authModal.mode === "reset") notify("Confira seu e-mail para recuperar o acesso.");
   }
   const Nav = ({ web = false }) => (
     <>
@@ -947,7 +954,7 @@ function App() {
             <Opening online={online} failed={openFail} onRetry={retryOpen} />
           ) : !demo && !session ? (
             // Fiel: número + nascimento + PIN (sem e-mail). Equipe: link "Área da equipe" no rodapé.
-            !modal && (
+            !modal && !teamEntry && (
               <FielEntrada
                 db={db}
                 onStaff={() => setModal({ kind: "auth", mode: "login" })}
@@ -1368,16 +1375,16 @@ function App() {
           </section>
         </div>
       )}
-      {modal?.kind === "auth" && (
+      {authModal && (
         <StaffEntrada
-          mode={modal.mode}
+          mode={authModal.mode}
           setMode={(mode) => setModal({ kind: "auth", mode })}
-          user={modal.user}
-          pass={modal.pass}
+          user={authModal.user}
+          pass={authModal.pass}
           busy={busy}
           disabled={demo}
           onSubmit={auth}
-          onBack={() => setModal(null)}
+          onBack={isTeamPortal ? null : () => setModal(null)}
         />
       )}
       {modal && modal.kind !== "auth" &&
