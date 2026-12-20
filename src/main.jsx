@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
   Church,
-  MessageCircle as DevChat,
   CalendarDays,
   House,
   Users,
@@ -48,6 +47,7 @@ import { watchNewVersion } from "./new-version";
 import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 import GoalReminder from "./GoalReminder";
+import { DevLogo, WhatsAppIcon } from "./brand-icons";
 import Opening from "./Opening";
 import ErrorBoundary from "./ErrorBoundary";
 import { loadMyProfile } from "./my-profile";
@@ -1272,23 +1272,25 @@ function App() {
           )}
           <footer className="app-footer">
             <div className="foot-chapel">
-              <Church size={20} aria-hidden="true" />
+              <Church size={24} aria-hidden="true" />
               <div>
                 <b>Capela Nossa Senhora Aparecida</b>
                 <span>Bairro União · Palotina · <button type="button" className="pv-link" aria-label="Política de privacidade" onClick={() => setPrivacyOpen(true)}>Privacidade</button></span>
               </div>
             </div>
-            {/* Assinatura do desenvolvedor: cartão com destaque (pedido do Douglas, 19/12/2026), abre o WhatsApp dele. */}
+            {/* Assinatura do desenvolvedor: discreta e profissional, no mesmo desenho da linha da capela (pedido do Douglas, 19/12/2026). */}
             <a
               className="dev-sign"
-              aria-label="Douglas Gomes. Fiz este app. Quer um assim? Abrir conversa no WhatsApp"
+              aria-label="Desenvolvido por Douglas Gomes. Me chame no WhatsApp, (44) 99918-6911"
               href={"https://wa.me/5544999186911?text=" + encodeURIComponent("Olá, Douglas! Vi o app da Capela Nossa Senhora Aparecida e quero conversar sobre um app.")}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span className="dev-mark" aria-hidden="true">DG</span>
-              <span className="dev-by"><b>Douglas Gomes</b> <small>Fiz este app. Quer um assim?</small></span>
-              <span className="dev-cta"><DevChat size={20} aria-hidden="true" /><span className="dev-tel">(44) 99918-6911</span></span>
+              <DevLogo size={24} />
+              <span className="dev-by">
+                <span>Desenvolvido por <b>Douglas Gomes</b></span>
+                <span className="dev-cta"><WhatsAppIcon size={14} /> Me chame no WhatsApp<span className="dev-tel"> · (44) 99918-6911</span></span>
+              </span>
             </a>
           </footer>
         </main>
