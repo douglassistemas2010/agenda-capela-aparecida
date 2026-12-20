@@ -12,4 +12,4 @@ const file = join(dist, "manifest.webmanifest");
 const manifest = JSON.parse(readFileSync(file, "utf8"));
 writeFileSync(file, JSON.stringify({ ...manifest, id: manifest.id + "qualidade/", name: "QUALIDADE · " + manifest.name, short_name: "Qualidade Capela", theme_color: "#b45309" }, null, 2));
 checkSite(dist, "qualidade");
-console.log("Qualidade pronta em dist-qualidade (login e mesmo banco da produção).");
+console.log("Qualidade pronta em dist-qualidade (login, banco próprio e dados fictícios).");

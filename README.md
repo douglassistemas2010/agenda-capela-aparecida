@@ -10,12 +10,15 @@ App e portais de gestão da Capela Nossa Senhora Aparecida, Bairro União, Palot
 |---|---|---|
 | Ramo do Git | `qualidade` | `main` |
 | Link | https://douglassistemas2010.github.io/agenda-capela-aparecida/qualidade/ | https://douglassistemas2010.github.io/agenda-capela-aparecida/ |
-| Dados | Reais, com login; o MESMO banco da produção | Reais, com login (Supabase dedicado, único banco) |
+| Dados | **Fictícios**, com login | Reais, com login |
+| Banco (Supabase) | Próprio, dentro do projeto `banco-principal` (`chnebivdbwabitgvmkat`) | Dedicado (`eaxmgxoprvyfxnbbyize`) |
 | Publicar | `npm run publicar:qualidade` | `npm run publicar:producao` |
 
 Fluxo: mudança no ramo `qualidade` → publicar na qualidade → conferência do Douglas → com o "pode subir" dele, juntar em `main` → publicar na produção. O script de publicação recusa ramo errado, mudanças sem commit, pacote sem banco, pacote com dados de pessoas dentro dos arquivos e qualquer alteração nos arquivos do outro ambiente.
 
-O que é lançado na qualidade grava no banco e aparece na produção. O login dela é separado (`capela-qualidade-auth`) e as mensagens às pessoas levam sempre o link oficial (`portalUrl` em `src/environment.js`). Migrações e Edge Functions valem para os dois ambientes ao mesmo tempo: só com autorização e backup.
+Bancos separados desde 20/12/2026: nada lançado na qualidade aparece na produção, e nenhum dado real entra na qualidade. O script de publicação recusa pacote ligado ao banco do outro ambiente. Contas, links e mensagens são de cada ambiente.
+
+Migração e Edge Function vão **primeiro para a qualidade**; na produção, só com o "pode subir" e backup. O projeto da qualidade também guarda a Frota (`frota`) e o Studio Print (`public.sp_*`): migração da Capela nunca mexe neles nem usa comando para "todas as tabelas" do `public`. Instalação do zero: `node scripts/preparar-qualidade.mjs` (gera SQL e acessos de teste em `dados-privados/qualidade/`). Lembretes automáticos e notificações no celular ficam desligados na qualidade.
 
 Nos dois ambientes o cargo vem da conta. Para testar telas sem tocar no banco existe o exemplo fictício, só local e nunca publicado: `npm run ficticio` e `?visao=adm|pastoral|tesouraria|dizimista|entrada|equipe`. [Matriz de permissões](docs/perfis-acesso.md) e [roteiro de testes](docs/testes-finais.md).
 
