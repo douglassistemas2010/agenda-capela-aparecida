@@ -48,6 +48,12 @@ const rpcs = {
   fiel_temp_pin: ({ p_parishioner }) => generate(p_parishioner),
   fiel_temp_pins: ({ p_ids }) => p_ids.map(generate).filter(Boolean),
   fiel_access_list: () => people.map((p) => ({ parishioner_id: p.id, status: statusOf(read()[p.external_code]) })),
+  // Exemplo fictício da adesão ao app (migração 043): situações variadas, só para ver a tela.
+  app_adesao: () => people.map((p, i) => {
+    const dias = [1, 3, 12, 25, 48, 120, null, null, null][i % 9], nunca = i % 9 === 6, sem = i % 9 > 6;
+    const stamp = dias == null ? null : new Date(Date.now() - dias * 86400000).toISOString();
+    return { parishioner_id: p.id, tem_conta: dias != null, senha: sem ? "sem_senha" : nunca ? "provisoria" : "com_pin", first_seen: stamp && new Date(Date.now() - (dias + 40) * 86400000).toISOString(), last_seen: stamp, opens: dias == null ? 0 : 3 + (i % 17), installed: i % 2 === 0 && dias != null, platform: dias == null ? null : ["ios", "android", "computador"][i % 3] };
+  }),
   fiel_temp_history: ({ p_parishioner }) => read()[people.find((p) => p.id === p_parishioner)?.external_code]?.log || [],
   fiel_access_status: ({ p_parishioner }) => {
     const s = statusOf(read()[people.find((p) => p.id === p_parishioner)?.external_code]);

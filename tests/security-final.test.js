@@ -16,8 +16,8 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
   try {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
       create schema auth;create schema storage;create schema extensions;create extension pgcrypto;
-      create table auth.users(id uuid primary key,encrypted_password text,email text,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz);
-      create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid);
+      create table auth.users(id uuid primary key,encrypted_password text,email text,raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz,last_sign_in_at timestamptz);
+      create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid,created_at timestamptz default now(),updated_at timestamptz default now(),refreshed_at timestamptz);
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
       create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets,name text);
@@ -353,6 +353,33 @@ test("Revisão final: todas as migrações e permissões dos quatro perfis", asy
       assert.equal((await db.query("select ends_on - current_date d from announcements where title='antigo'")).rows[0].d, 1);
       await assert.rejects(as("pastoral", () => db.query("update announcements set created_by=$1 where title='antigo'", [ids.pastoral])), /permission denied/);
       await assert.rejects(as("admin", () => db.query("update announcements set ends_on=starts_on-1 where title='antigo'")), /check/);
+    });
+    await t.test("043: adesão ao app — só Adm e Pastoral veem; o dizimista registra só o próprio uso", async () => {
+      const lista = async (who) => (await as(who, () => db.query("select * from app_adesao() where parishioner_id=$1", [person]))).rows;
+      // Ligado à conta do fiel, mas ainda sem nenhum acesso registrado.
+      let r = (await lista("pastoral"))[0];
+      assert.equal(r.tem_conta, true); assert.equal(r.last_seen, null); assert.equal(r.opens, 0);
+      assert.deepEqual([(await lista("fiel")).length, (await lista("tesouraria")).length], [0, 0]);
+      // Último login e sessão que o Supabase Auth já tinha aparecem sem o app ter registrado nada.
+      await db.query("update auth.users set last_sign_in_at=now()-interval '40 days' where id=$1", [ids.fiel]);
+      await db.query("insert into auth.sessions(user_id,created_at,refreshed_at) values($1,now()-interval '50 days',now()-interval '2 days')", [ids.fiel]);
+      r = (await lista("admin"))[0];
+      assert.ok(Math.abs(Date.now() - new Date(r.last_seen)) > 1.5 * 86400000 && Math.abs(Date.now() - new Date(r.last_seen)) < 2.5 * 86400000);
+      // O app avisa que abriu: conta uma abertura, guarda só o tipo de aparelho e ignora valor estranho.
+      await as("fiel", () => db.query("select app_uso_registrar(true,'android')"));
+      await as("fiel", () => db.query("select app_uso_registrar(false,'<script>')"));
+      r = (await lista("pastoral"))[0];
+      assert.equal(r.opens, 1); assert.equal(r.installed, true); assert.equal(r.platform, "android");
+      assert.ok(Date.now() - new Date(r.last_seen) < 60000);
+      // Passou de 30 minutos: nova abertura. Quem não é dizimista ligado a cadastro não grava nada.
+      await db.query("update capela_private.app_uso set last_seen=now()-interval '2 hours'");
+      await as("fiel", () => db.query("select app_uso_registrar(false,'ios')"));
+      assert.equal((await lista("admin"))[0].opens, 2);
+      await as("outro", () => db.query("select app_uso_registrar(true,'ios')"));
+      await as("tesouraria", () => db.query("select app_uso_registrar(true,'ios')"));
+      assert.equal((await db.query("select count(*)::int n from capela_private.app_uso")).rows[0].n, 1);
+      await assert.rejects(as("fiel", () => db.query("select * from capela_private.app_uso")), /permission denied/);
+      await assert.rejects(as("fiel", () => db.query("select app_adesao()"), "anon"), /permission denied/);
     });
   } finally { await db.close(); }
 });

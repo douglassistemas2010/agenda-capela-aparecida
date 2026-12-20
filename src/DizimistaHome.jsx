@@ -121,12 +121,12 @@ export default function DizimistaHome({
           <h1>Olá, {name.trim().split(" ")[0]}</h1>
           {number && (
             <button type="button" className="h2-num h2-card-btn" onClick={() => setCardOpen(true)} aria-label={`Minha carteirinha, número ${number}`}>
-              <IdCard size={15} /> Carteirinha nº {number}
+              <IdCard size={18} /> <span>Carteirinha<b>nº {number}</b></span>
             </button>
           )}
         </div>
         <p className="h2-verse">
-          “{messageOfDay()[0]}”
+          “{messageOfDay()[0]}”{" "}
           <small>{messageOfDay()[1]}</small>
         </p>
       </section>

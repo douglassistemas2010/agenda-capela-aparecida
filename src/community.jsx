@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import ResponsiveForm from "./ResponsiveForm";
+import { NoticeAssistBar, useNoticeAssist } from "./NoticeAssist";
 // Telas da equipe carregadas sob demanda (o app do fiel fica mais leve).
 const Notifications = React.lazy(() => import("./Notifications"));
 const ParishionerImport = React.lazy(() => import("./ParishionerImport"));
@@ -141,9 +142,11 @@ export default function Community({
       );
     setForm("account");
   }
+  const noticeAssist = useNoticeAssist();
   function openNotice(n = null) {
     const today = dateKey(new Date());
     setEditing(n);
+    noticeAssist.reset(n?.title || "", n?.body || "");
     setNoticeCategory(n?.category || "Comunicado");
     setNoticeStart(n?.starts_on || today);
     setNoticeEnd(n?.ends_on || addDays(n?.starts_on > today ? n.starts_on : today, 6));
@@ -296,6 +299,19 @@ export default function Community({
   const simulate = quality && { add: (rows) => setPayments((l) => [...rows, ...l]), remove: (ids) => setPayments((l) => l.filter((p) => !ids.includes(p.id))) };
   const accessDb = quality ? qualityDb : db;
   const accessAllowed = () => quality || guard();
+  // Adesão ao app (migração 043): quem tem acesso, quem entrou e quando abriu pela última vez. Só Adm e Pastoral.
+  // "erro" = migração ainda não aplicada ou sem permissão: as telas simplesmente não mostram a coluna.
+  const [adoptionRows, setAdoptionRows] = useState(null);
+  const seeAdoption = canOrganize(profile?.role) && !readOnly;
+  useEffect(() => {
+    if (!seeAdoption || !accessDb) return;
+    const loadAdoption = () => accessDb.rpc("app_adesao").then(({ data, error }) =>
+      setAdoptionRows(error ? "erro" : Object.fromEntries((data || []).map((r) => [r.parishioner_id, r]))));
+    loadAdoption();
+    window.addEventListener("focus", loadAdoption);
+    return () => window.removeEventListener("focus", loadAdoption);
+  }, [seeAdoption, accessDb, detailId, requestsVersion, people.length]);
+  const adoptionOf = adoptionRows && adoptionRows !== "erro" ? adoptionRows : null;
   const [passwords, setPasswords] = useState(false);
   // offline: lançamentos que sabem esperar a internet (fila no aparelho).
   function guard({ offline = false } = {}) {
@@ -920,6 +936,7 @@ export default function Community({
           reload={load}
           draft={detailId === "novo" ? draft : null}
           accessDb={accessDb}
+          adoption={adoptionOf?.[detailPerson?.id]}
           accessAllowed={accessAllowed}
           accessLink={accessLink}
           cardLink={cardLink}
@@ -976,6 +993,7 @@ export default function Community({
             people={people}
             payments={payments}
             photos={photos}
+            adoption={adoptionOf}
             db={db}
             guard={guard}
             notify={notify}
@@ -1171,7 +1189,7 @@ export default function Community({
                 <>
                   <label>
                     Título
-                    <input name="title" required maxLength={150} defaultValue={editing?.title || ""} />
+                    <input name="title" required maxLength={150} value={noticeAssist.title} onChange={(e) => noticeAssist.onTitle(e.target.value)} onBlur={noticeAssist.blurTitle} autoComplete="off" />
                   </label>
                   <div className="field-label">
                     Categoria
@@ -1189,10 +1207,13 @@ export default function Community({
                     </div>
                     <input type="hidden" name="category" value={noticeCategory} />
                   </div>
-                  <label>
-                    Mensagem
-                    <textarea name="body" required rows={5} maxLength={5000} defaultValue={editing?.body || ""} />
-                  </label>
+                  <div className="na-field">
+                    <label>
+                      Mensagem
+                      <textarea name="body" required rows={5} maxLength={5000} value={noticeAssist.body} onChange={(e) => noticeAssist.onBody(e.target.value)} onBlur={noticeAssist.blurBody} />
+                    </label>
+                    <NoticeAssistBar a={noticeAssist} />
+                  </div>
                   <div className="field-label nt-form">
                     Tempo no app
                     <div className="nt-dates">

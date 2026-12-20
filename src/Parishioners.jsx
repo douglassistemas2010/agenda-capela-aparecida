@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownAZ, Check, Hash, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
 import { dateKey } from "./domain";
 import { waLink, waNumber } from "./whatsapp";
+import { ADOPTION, ADOPTION_ORDER, adoption as adoptionOf, sinceText } from "./app-adoption";
 import { ACTIVITY, activity, formatPhone, indexPayments, lastTithe, mobile, phoneHint } from "./parishioner-life";
 
 // Cadastro dos dizimistas (Adm e Pastoral; só web). Aqui só se cuida do cadastro:
@@ -16,6 +17,11 @@ export function Avatar({ person, photos, size = 40 }) {
       {url ? <img src={url} alt="" /> : person?.avatar_emoji || (person?.name || "?").trim().slice(0, 1).toUpperCase()}
     </span>
   );
+}
+
+// Situação no app do dizimista (migração 043): separada da devolução do dízimo acima.
+export function AppTag({ kind }) {
+  return <span className={"app-tag " + kind} data-tip={ADOPTION[kind].hint}><Smartphone size={13} /> {ADOPTION[kind].short}</span>;
 }
 
 export function ActivityTag({ kind }) {
@@ -55,11 +61,13 @@ function PhoneField({ person, db, guard, notify, reload }) {
   );
 }
 
-export default function Parishioners({ people, payments, photos, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport, onPasswords }) {
+export default function Parishioners({ people, payments, photos, adoption, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport, onPasswords }) {
   const today = dateKey(new Date());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(initialFilter || "todos");
   const [order, setOrder] = useState("nome");
+  const [appFilter, setAppFilter] = useState(""); // "" = todos; senão uma situação no app
+  const appKind = (p) => adoptionOf(adoption?.[p.id], today);
   const rows = useMemo(
     () => {
       const indexed = indexPayments(payments);
@@ -81,6 +89,7 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
   ];
   const q = plain(query.trim());
   const list = (filter === "arquivados" ? archived : inUse.filter(tests[filter]))
+    .filter(({ p }) => !appFilter || appKind(p) === appFilter)
     .filter(({ p }) =>
       !q ||
       (/^\d{1,5}$/.test(q) ? String(p.external_code || "").startsWith(q) : plain([p.name, p.phone, p.secondary_phone, p.address, p.city].join(" ")).includes(q)))
@@ -109,6 +118,16 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
             <b>{inUse.filter(tests[k]).length}</b> {l}
           </button>
         ))}
+        {adoption && (
+          <span className="pl-chips-sep" role="group" aria-label="Situação no app">
+            <i><Smartphone size={15} /> No app</i>
+            {ADOPTION_ORDER.map((k) => (
+              <button key={k} className={"app-" + k + (appFilter === k ? " selected" : "")} aria-pressed={appFilter === k} aria-label={`${ADOPTION[k].label}: ${inUse.filter((r) => appKind(r.p) === k).length}`} onClick={() => setAppFilter(appFilter === k ? "" : k)} data-tip={ADOPTION[k].hint}>
+                <b>{inUse.filter((r) => appKind(r.p) === k).length}</b> {ADOPTION[k].chip}
+              </button>
+            ))}
+          </span>
+        )}
         {archived.length > 0 && (
           <button className={filter === "arquivados" ? "selected" : ""} aria-pressed={filter === "arquivados"} onClick={() => setFilter("arquivados")}><b>{archived.length}</b> Arquivados</button>
         )}
@@ -127,6 +146,12 @@ export default function Parishioners({ people, payments, photos, db, guard, noti
               <PhoneField person={p} db={db} guard={guard} notify={notify} reload={reload} />
             )}
             <div className="pl-state"><ActivityTag kind={act} /><small>{last ? br(last) : "sem registro"}</small></div>
+            {adoption && (() => {
+              const k = appKind(p), a = adoption[p.id];
+              return (
+                <div className="pl-app"><AppTag kind={k} /><small>{k === "ativo" || k === "parado" ? "Abriu " + sinceText(a.last_seen, today) : k === "nao_entrou" ? "Senha ainda sem uso" : "Sem senha"}{a?.installed ? " · instalado" : ""}</small></div>
+              );
+            })()}
           </div>
         ))}
         {!list.length && <p className="muted">Nenhum dizimista nesta lista.</p>}

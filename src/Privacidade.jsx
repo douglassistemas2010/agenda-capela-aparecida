@@ -5,7 +5,7 @@ import { Check, ShieldCheck, X } from "lucide-react";
 // Política de privacidade (LGPD, Lei 13.709/2018) — 18/12/2026. Linguagem simples para o público
 // do app. Ser dizimista revela a fé da pessoa (dado sensível, art. 5º, II): por isso o aceite é
 // específico e em destaque, guardado com data e hora (profiles.privacy_accepted_at, migração 038).
-export const PRIVACY_UPDATED = "19/12/2026";
+export const PRIVACY_UPDATED = "20/12/2026";
 
 export function PrivacyText() {
   return (
@@ -13,7 +13,7 @@ export function PrivacyText() {
       <h3>1. Quem cuida dos seus dados</h3>
       <p>A Capela Nossa Senhora Aparecida (Bairro União, Palotina – PR), por meio da Pastoral do Dízimo. Dúvidas e pedidos: fale com a Pastoral do Dízimo na capela ou pelo WhatsApp da capela.</p>
       <h3>2. Quais dados guardamos</h3>
-      <p>Nome, número de dizimista, data de nascimento, telefone, endereço, CPF (só se você informar), foto ou emoji (se cadastrados), as devoluções do dízimo e ofertas lançadas (valor, data e forma) e o registro de quando você entrou ou alterou seus dados. Para proteger as contas, registramos as tentativas de entrada com senha errada (nunca a senha digitada).</p>
+      <p>Nome, número de dizimista, data de nascimento, telefone, endereço, CPF (só se você informar), foto ou emoji (se cadastrados), as devoluções do dízimo e ofertas lançadas (valor, data e forma) e o registro de quando você entrou ou alterou seus dados. Também guardamos quando você abriu o app pela última vez, quantas vezes abriu, o tipo de aparelho (iPhone, Android ou computador) e se o app está instalado, para a Pastoral saber quem precisa de ajuda para usar; nunca a sua localização. Para proteger as contas, registramos as tentativas de entrada com senha errada (nunca a senha digitada).</p>
       <h3>3. Para que usamos</h3>
       <p>Para registrar suas devoluções e mostrar seu histórico; prestar contas à paróquia; enviar avisos da capela (celebrações, lembretes e aniversário); e para a Pastoral entrar em contato e cuidar da comunidade. Ser dizimista mostra a sua fé católica: esse dado é usado só para essas finalidades da comunidade.</p>
       <h3>4. Quem vê</h3>

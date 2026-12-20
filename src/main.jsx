@@ -72,12 +72,14 @@ import { entryRole, cleanEntryParams } from "./profile-entry";
 import { linkUser, linkPass, linkPin } from "./link-access";
 import { fetchAll } from "./fetch-all";
 import { qualityDb } from "./quality-access";
+import { registerAppUse } from "./app-adoption";
 import { authKey, isQuality, isSample as quality, isTeamPortal, portalUrl } from "./environment";
 import { recurringDates } from "./recurrence";
 const StaffDashboard = React.lazy(() => import("./StaffDashboard"));
 import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
+import "./portal.css";
 // "quality" = exemplo fictício (npm run ficticio), só para teste de tela neste computador.
 const localPreview =
   quality ||
@@ -390,6 +392,18 @@ function App() {
     canWrite =
       !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
     admin = ownerAdmin && !previewing;
+  // Adesão ao app (migração 043): o dizimista que abre o app deixa a data da última vez, no máximo a cada 30 min.
+  const fielId = !demo && profile?.approved && profile.role === "dizimista" ? session?.user?.id : null;
+  useEffect(() => {
+    if (!fielId) return;
+    const ping = () => document.visibilityState === "visible" && registerAppUse(db, {
+      ua: navigator.userAgent, touch: navigator.maxTouchPoints,
+      installed: window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true,
+    });
+    ping();
+    document.addEventListener("visibilitychange", ping);
+    return () => document.removeEventListener("visibilitychange", ping);
+  }, [fielId]);
   // Equipe com senha provisória: precisa criar a própria antes de usar o portal (migração 032).
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const mustChangePassword =

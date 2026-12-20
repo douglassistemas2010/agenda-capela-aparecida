@@ -386,3 +386,11 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Painel:** de 3 meses sem fechar em diante, um cartão só, que abre o mais antigo (`closingTasks`).
 - **Topo no celular:** só o nome da capela. Telas de até 350 px com menu e botões sem corte.
 - **Textos:** "Dezembro de 2026"; no Pix, "Faça o Pix no app do seu banco".
+
+## 20/12/2026 — Adesão ao app (migração 043, APLICADA em 20/12/2026), português automático e visual do portal
+
+- **043** (`043_adesao_ao_app.sql`, só acrescenta): `capela_private.app_uso`, `app_uso_registrar()` (o app do dizimista avisa que abriu, no máximo a cada 30 min) e `app_adesao()` (Adm e Pastoral). Aplicada com backup do dia. Não depende da 037, que continua NÃO aplicada.
+- **Situações** (`src/app-adoption.js`): ativo = abriu em até 30 dias; parado = mais de 30; não entrou = tem senha sem uso; sem acesso = sem senha. Sem a 043, as telas escondem a coluna.
+- **Comunicados:** português ajustado no aparelho ao sair do campo (`src/portuguese-fix.js`), com "Desfazer". Sem IA por decisão do Douglas (custo).
+- **Portal no computador** (`src/portal.css`, só acima de 700 px): escala única 11/12/13/14/16/20/24, menu em uma linha com realce discreto. Tamanho novo sai dessa escala. App, entrada do dizimista e portal no celular não mudam.
+- **Saudação do dizimista:** cartão mais baixo, com a carteirinha ao lado do nome.

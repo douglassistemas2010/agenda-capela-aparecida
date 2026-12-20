@@ -3,7 +3,8 @@ import { Archive, ArrowLeft, Camera, Info, KeyRound, MessageCircle, Printer, Sav
 import { isWaTest, monthLabel, waLink, waNumber, thanksMessage } from "./whatsapp";
 import { dateKey } from "./domain";
 import { activity, formatPhone, life, mobile, phoneHint } from "./parishioner-life";
-import { ActivityTag, Avatar } from "./Parishioners";
+import { ActivityTag, AppTag, Avatar } from "./Parishioners";
+import { ADOPTION, PLATFORMS, adoption as adoptionKind, sinceText } from "./app-adoption";
 import { askConfirm, DateInput, Disclosure, FileButton } from "./ui";
 import { cpfDigits, cpfValid, maskCpf } from "./cpf";
 import { methodLabel } from "./payment-source";
@@ -37,7 +38,7 @@ async function squarePhoto(file) {
 }
 
 export default function ParishionerDetail({
-  role, person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, accessAllowed, accessLink, cardLink,
+  role, person, payments, photos, hasAvatar, db, session, guard, notify, reload, onBack, onCreated, onAccount, onProof, draft, accessDb, adoption, accessAllowed, accessLink, cardLink,
 }) {
   const today = dateKey(new Date());
   const offers = canOfferings(role); // ofertas e contribuições: a Pastoral do Dízimo não vê
@@ -195,7 +196,7 @@ export default function ParishionerDetail({
             <ActivityTag kind={activity(person, payments, today)} />
             <span>Nº {person.external_code || "—"}</span>
             <span>{l.last ? `Última devolução ${br(l.last)}` : "Sem devolução registrada"}</span>
-            {person.linked_user_id && <span>Usa o app</span>}
+            {adoption ? <AppTag kind={adoptionKind(adoption, today)} /> : person.linked_user_id && <span>Tem conta no app</span>}
           </div>
         )}
         {pick && (
@@ -260,6 +261,19 @@ export default function ParishionerDetail({
       {person && access && (
         <section className="white-card pf-access">
           <h2 className="rep-h2"><KeyRound size={18} /> Acesso ao app</h2>
+          {adoption && (() => {
+            const k = adoptionKind(adoption, today);
+            return (
+              <dl className={"pf-adesao " + k}>
+                <div><dt>Situação</dt><dd><AppTag kind={k} /> <small>{ADOPTION[k].hint}</small></dd></div>
+                <div><dt>Conta no app</dt><dd>{adoption.tem_conta ? "Criada" : "Ainda não criada"}</dd></div>
+                <div><dt>Último acesso</dt><dd>{adoption.last_seen ? `${sinceText(adoption.last_seen, today)} · ${when(adoption.last_seen)}` : "Nunca abriu"}</dd></div>
+                {adoption.first_seen && <div><dt>Primeiro acesso</dt><dd>{when(adoption.first_seen).split(" ")[0]}</dd></div>}
+                {adoption.opens > 0 && <div><dt>Aberturas registradas</dt><dd>{adoption.opens}</dd></div>}
+                {adoption.last_seen && <div><dt>Aparelho</dt><dd>{PLATFORMS[adoption.platform] || "Ainda não informado"}{adoption.installed ? " · app instalado na tela inicial" : adoption.platform && adoption.platform !== "computador" ? " · abre pelo navegador" : ""}</dd></div>}
+              </dl>
+            );
+          })()}
           <p className="muted">
             {{
               sem_acesso: "Ainda não tem senha. Gere e entregue à pessoa: ela entra com o número do carnê e cria a própria.",
