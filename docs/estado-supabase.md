@@ -394,3 +394,10 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - **Comunicados:** português ajustado no aparelho ao sair do campo (`src/portuguese-fix.js`), com "Desfazer". Sem IA por decisão do Douglas (custo).
 - **Portal no computador** (`src/portal.css`, só acima de 700 px): escala única 11/12/13/14/16/20/24, menu em uma linha com realce discreto. Tamanho novo sai dessa escala. App, entrada do dizimista e portal no celular não mudam.
 - **Saudação do dizimista:** cartão mais baixo, com a carteirinha ao lado do nome.
+
+## 20/12/2026 — Qualidade com banco próprio (decisão do Douglas)
+
+- Qualidade saiu do banco real: agora usa `chnebivdbwabitgvmkat` (projeto banco-principal, ao lado de Frota e Studio Print), migrações 001 a 043, funções equipe-usuarios, fiel-acesso, pedido-dizimista e send-push, e só dados fictícios (20 pessoas, 3 contas `.teste`). Acessos em `dados-privados/qualidade/ACESSOS-QUALIDADE.txt`.
+- Conferido: estrutura igual à produção, exceto a **037** (na produção ainda não foi aplicada) e os agendamentos (`cron`), que não existem na qualidade. Sem chaves de notificação: push não funciona lá.
+- **042** aplicada na produção: devolve à service_role UPDATE em `profiles` e INSERT em `audit_log` (criar usuário da equipe falhava com "permission denied").
+- Cópia de `frota` e `sp_*` anterior à instalação: schema `backup_20261220` do banco-principal. Apagar depois de validado.
