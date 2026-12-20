@@ -14,7 +14,31 @@ const PERFIS = [
   ["admin", "Administrador"],
 ];
 
-const staffMessage = ({ nome, login, senha }) =>
+// Motivo devolvido pela função -> texto claro para a tela.
+const MOTIVOS = {
+  negado: "Só o Administrador pode fazer isso. Entre de novo com a conta de Administrador.",
+  perfil_invalido: "Escolha um perfil válido.",
+  nome_invalido: "Informe nome e sobrenome com letras.",
+  proprio: "Você não pode gerar senha para a sua própria conta.",
+  login_existe: "Já existe uma conta com esse usuário. Mude o nome ou o sobrenome.",
+  permissao_banco: "O banco recusou a gravação (falta de permissão). Avise o suporte.",
+  verificar_login: "Falhou ao conferir se o usuário já existe. Tente de novo em instantes.",
+  criar_conta: "Falhou ao criar a conta de login. Tente de novo em instantes.",
+  gravar_perfil: "A conta foi criada, mas o perfil não pôde ser gravado. Nada ficou salvo; tente de novo.",
+  auditoria: "O usuário foi criado, mas o registro de auditoria falhou. Confira na lista antes de repetir.",
+  trocar_senha: "Falhou ao trocar a senha. Tente de novo em instantes.",
+  permissao: "Não foi possível confirmar que você é Administrador. Saia e entre de novo.",
+};
+async function motivoErro(error, data) {
+  let body = data;
+  try { if (!body?.status && error?.context?.json) body = await error.context.json(); } catch { /* sem corpo */ }
+  const m = MOTIVOS[body?.motivo] || MOTIVOS[body?.status];
+  if (m) return m;
+  if (error && !error.context) return "Sem conexão com o servidor. Confira a internet e tente de novo.";
+  return "Erro inesperado no servidor. Se repetir, avise o suporte.";
+}
+
+const staffMessage =({ nome, login, senha }) =>
   `Olá, ${nome}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:\nUsuário: ${login}\nSenha: ${senha}\n\nAbra ${portalUrl()} e toque em "Área da equipe", no rodapé. No primeiro acesso, você cria a sua própria senha.`;
 
 function Popup({ heading, icon, onClose, children }) {
@@ -62,7 +86,7 @@ export default function StaffUsers({ db, demo, session, notify }) {
       body: { action: "criar", nome: form.nome, sobrenome: form.sobrenome, perfil: form.perfil },
     });
     setBusy(false);
-    if (error || data?.status !== "ok") return notify("Não foi possível criar. Tente de novo.");
+    if (error || data?.status !== "ok") return notify(await motivoErro(error, data));
     setPop({ acesso: { login: data.login, senha: data.senha, nome: form.nome.trim() } });
     setForm({ nome: "", sobrenome: "", perfil: "agente_pastoral" });
     load();
@@ -76,7 +100,7 @@ export default function StaffUsers({ db, demo, session, notify }) {
       ok: "Gerar senha",
     }))) return;
     const { data, error } = await db.functions.invoke("equipe-usuarios", { body: { action: "nova_senha", user_id: p.id } });
-    if (error || data?.status !== "ok") return notify("Não foi possível. Tente de novo.");
+    if (error || data?.status !== "ok") return notify(await motivoErro(error, data));
     setPop({ acesso: { login: data.login, senha: data.senha, nome: (p.name || p.login).split(" ")[0] } });
     load();
   }
