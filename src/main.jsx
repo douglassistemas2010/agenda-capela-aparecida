@@ -1264,19 +1264,24 @@ function App() {
             </>
           )}
           <footer className="app-footer">
-            <Church size={18} />
-            <b>Capela Nossa Senhora Aparecida</b>
-            <span>Bairro União · Palotina</span>
-            <button type="button" className="pv-link" onClick={() => setPrivacyOpen(true)}>Política de privacidade</button>
-            {/* Assinatura do desenvolvedor (pedido do Douglas, 06/12/2026): discreta, abre o WhatsApp dele. */}
+            <div className="foot-chapel">
+              <Church size={20} aria-hidden="true" />
+              <div>
+                <b>Capela Nossa Senhora Aparecida</b>
+                <span>Bairro União · Palotina · <button type="button" className="pv-link" aria-label="Política de privacidade" onClick={() => setPrivacyOpen(true)}>Privacidade</button></span>
+              </div>
+            </div>
+            {/* Assinatura do desenvolvedor: cartão com destaque (pedido do Douglas, 19/12/2026), abre o WhatsApp dele. */}
             <a
               className="dev-sign"
+              aria-label="Douglas Gomes. Fiz este app. Quer um assim? Abrir conversa no WhatsApp"
               href={"https://wa.me/5544999186911?text=" + encodeURIComponent("Olá, Douglas! Vi o app da Capela Nossa Senhora Aparecida e quero conversar sobre um app.")}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span className="dev-by">feito por <b>Douglas Gomes</b></span>
-              <span className="dev-cta"><DevChat size={13} /> Quer um app assim? (44) 99918-6911</span>
+              <span className="dev-mark" aria-hidden="true">DG</span>
+              <span className="dev-by"><b>Douglas Gomes</b> <small>Fiz este app. Quer um assim?</small></span>
+              <span className="dev-cta"><DevChat size={20} aria-hidden="true" /><span className="dev-tel">(44) 99918-6911</span></span>
             </a>
           </footer>
         </main>
