@@ -1,5 +1,5 @@
 import { dateKey, parseDay } from "./domain.js";
-import { cashMonth, monthRows, shiftMonth, summary, weekends } from "./tithe-month.js";
+import { cashMonth, monthRows, shiftMonth, summary, weekMissed, weekends } from "./tithe-month.js";
 import { activity, coveredUntil, indexPayments, lastTithe, mobile, monthsAgo } from "./parishioner-life.js";
 
 // Meses a fechar no "Para fazer" (19/12/2026): até 2, um cartão para cada; de 3 em diante, um só,
@@ -56,8 +56,7 @@ export function dashboard({ payments, people, closings, items, percent, today })
     // missed = o fim de semana já passou e ninguém lançou nada. O de hoje (sábado ou domingo) ainda não conta.
     weeks: weekends(current).map((w) => {
       const total = summary(rows.filter((p) => p.paid_on >= w.from && p.paid_on <= w.to), people).total;
-      const waiting = payments.some((p) => p.kind === "Dízimo" && p.status === "Pendente" && p.paid_on >= w.from && p.paid_on <= w.to);
-      return { ...w, total, missed: total === 0 && !waiting && w.days[w.days.length - 1] < today };
+      return { ...w, total, missed: weekMissed(w, rows, payments, today) };
     }),
     openMonths: Object.entries(open).sort().map(([comp, c]) => ({ comp, total: c / 100 })),
     waiting: { count: waiting.length, total: waiting.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100 },

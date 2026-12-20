@@ -242,7 +242,7 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
         <section className="white-card dh-weeks">
           <h2>Por fim de semana</h2>
           {d.weeks.map((w) => (
-            <div key={w.key} className={w.from > today ? "later" : w.missed ? "missed" : ""}>
+            <div key={w.key} className={w.from > today ? "later" : w.missed ? "missed pulse-red" : ""}>
               <span>{w.label}</span>
               {w.missed
                 ? <strong><AlertTriangle size={15} aria-hidden="true" /> Sem lançamento</strong>

@@ -558,17 +558,7 @@ export default function Community({
           <button type="button" onClick={load}>Atualizar</button>
         </div>
       )}
-      {peopleOnly ? (
-        <section className="page-heading" hidden={!!detailId}>
-          <div>
-            <p className="eyebrow">CADASTRO DA COMUNIDADE</p>
-            <h1>
-              Dizimistas<span className="greeting-dot">.</span>
-            </h1>
-            <p>Cadastro da nossa comunidade, com os dados do relatório da matriz.</p>
-          </div>
-        </section>
-      ) : ["Dízimos", "Relatórios"].includes(section) ? null : (
+      {peopleOnly || ["Dízimos", "Relatórios"].includes(section) ? null : (
       <>
       <section className="page-heading">
         <div>
@@ -971,28 +961,6 @@ export default function Community({
       )}
       {section === "Dizimistas" && finance && (
         <div hidden={!!detailPerson || detailId === "novo"}>
-          {showImport && (
-            <ParishionerImport
-              db={db}
-              demo={demo || readOnly}
-              online={online}
-              notify={notify}
-              onImported={load}
-            />
-          )}
-          {!demo && (
-            <MembershipRequests
-              db={db}
-              guard={guard}
-              notify={notify}
-              version={requestsVersion}
-              onRegister={(r) => {
-                setDraft(r);
-                setDetailId("novo");
-              }}
-              onOpenPerson={(id) => setDetailId(id)}
-            />
-          )}
           <Parishioners
             people={people}
             payments={payments}
@@ -1007,7 +975,30 @@ export default function Community({
             onNew={() => setDetailId("novo")}
             onImport={() => setShowImport((v) => !v)}
             onPasswords={() => setPasswords(true)}
-          />
+          >
+            {showImport && (
+              <ParishionerImport
+                db={db}
+                demo={demo || readOnly}
+                online={online}
+                notify={notify}
+                onImported={load}
+              />
+            )}
+            {!demo && (
+              <MembershipRequests
+                db={db}
+                guard={guard}
+                notify={notify}
+                version={requestsVersion}
+                onRegister={(r) => {
+                  setDraft(r);
+                  setDetailId("novo");
+                }}
+                onOpenPerson={(id) => setDetailId(id)}
+              />
+            )}
+          </Parishioners>
           {passwords && (
             <AccessPasswords people={people} db={accessDb} allowed={accessAllowed} linkOf={cardLink} notify={notify} onClose={() => setPasswords(false)} />
           )}

@@ -10,7 +10,7 @@ import MonthSplit from "./MonthSplit";
 import { insertManyOrQueue, insertOrQueue, flush, queued, rejected, clearRejected } from "./offline-queue";
 import { DateInput, Disclosure, MoneyInput } from "./ui";
 import { moneyNumber } from "./masks";
-import { giverOf, groupLaunches, launchDate, monthRows, monthsText, parseValue, shiftMonth, splitMonths, summary, weekendOf, weekends } from "./tithe-month";
+import { giverOf, groupLaunches, launchDate, monthRows, monthsText, parseValue, shiftMonth, splitMonths, summary, weekMissed, weekendOf, weekends } from "./tithe-month";
 import { titheReport, titheReportCsv } from "./tithe-report";
 import { namesPdf, tithePdf } from "./tithe-pdf";
 
@@ -391,6 +391,9 @@ export default function TitheMonth({
   const toTell = weekGroups.filter(({ g, person }) => !wasTold(g) && tellOf(person, g));
   const nameOf = (p) => byId[giverOf(p, people)]?.name || p.note || "Sem cadastro vinculado";
 
+  // Parte do mês recebida no balcão; o resto é Pix. Sem nada lançado, não mostra.
+  const cashShare = Number(total.total) > 0 ? Math.round((Number(total.cash) / Number(total.total)) * 100) : null;
+
   return (
     <div className={"tm tm-launch" + (summaryOpen ? " open" : "")}>
       <div className="tm-head">
@@ -431,13 +434,17 @@ export default function TitheMonth({
       </button>
       <section className="tm-kpis" id="tm-resumo" aria-label="Resumo do mês">
         <div className="tm-main">
-          <small>{closing ? <><Lock size={13} /> Mês fechado em {new Date(closing.closed_at).toLocaleDateString("pt-BR")}</> : "Saldo do mês"}</small>
-          <b>{money(total.total)}</b>
-          {extras > 0 && <p className="tm-extra">+ {money(extras)} em ofertas e contribuições, 100% da capela</p>}
-          <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
-          <div className="tm-shares">
-            <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
-            <span><small>Capela {100 - pct}%{extras > 0 ? " + ofertas" : ""}</small><b>{money(Number(total.chapel) + extras)}</b></span>
+          <div className="tm-saldo">
+            <small>{closing ? <><Lock size={13} /> Mês fechado em {new Date(closing.closed_at).toLocaleDateString("pt-BR")}</> : "Saldo do mês"}</small>
+            <b>{money(total.total)}</b>
+            {extras > 0 && <p className="tm-extra">+ {money(extras)} em ofertas da capela</p>}
+          </div>
+          <div className="tm-part">
+            <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
+            <div className="tm-shares">
+              <span><small>Matriz {pct}%</small><b>{money(total.parish)}</b></span>
+              <span><small>Capela {100 - pct}%{extras > 0 ? " + ofertas" : ""}</small><b>{money(Number(total.chapel) + extras)}</b></span>
+            </div>
           </div>
           {goals && (goal > 0 || !closing) && (
             <button type="button" className="tm-goal" disabled={!!closing} onClick={() => { setGoalValue(goal ? money(goal) : ""); setModal({ type: "goal" }); }}>
@@ -448,16 +455,18 @@ export default function TitheMonth({
           )}
         </div>
         <div className="tm-kpi"><small>Devolveram</small><b>{total.givers}</b><span>de {active.length} dizimistas</span></div>
-        <div className="tm-kpi"><small><Banknote size={15} /> Balcão dízimo</small><b>{money(total.cash)}</b></div>
-        <div className="tm-kpi"><small><Landmark size={15} /> Pix bancário</small><b>{money(total.pix)}</b></div>
+        <div className="tm-kpi"><small><Banknote size={15} /> Balcão dízimo</small><b>{money(total.cash)}</b>{cashShare != null && <span>{cashShare}% do mês</span>}</div>
+        <div className="tm-kpi"><small><Landmark size={15} /> Pix bancário</small><b>{money(total.pix)}</b>{cashShare != null && <span>{100 - cashShare}% do mês</span>}</div>
       </section>
 
       <nav className="tm-weeks" aria-label="Fins de semana">
         {weeks.map((w) => {
           const s = summary(rows.filter((p) => p.paid_on >= w.from && p.paid_on <= w.to), people, pct);
+          // Mês em aberto com semana que passou sem nenhum lançamento: vermelho, como no Painel.
+          const missed = !closing && (comp === current || rows.length > 0) && weekMissed(w, rows, all, today);
           return (
-            <button key={w.key} className={w.key === week.key ? "selected" : ""} disabled={!launchDate(w, today)} onClick={() => pickWeek(w)}>
-              <small>{w.label}</small><b>{money(s.total).replace(/^R\$\s*/, "")}</b>
+            <button key={w.key} className={(w.key === week.key ? "selected" : "") + (missed ? " missed pulse-red" : "")} aria-pressed={w.key === week.key} disabled={!launchDate(w, today)} onClick={() => pickWeek(w)}>
+              <small>{missed && <TriangleAlert size={13} aria-hidden="true" />}{w.label}</small>{missed ? <b><span className="tm-missed-long">Sem lançamento</span><span className="tm-missed-short">Falta</span></b> : <b>{money(s.total).replace(/^R\$\s*/, "")}</b>}
             </button>
           );
         })}

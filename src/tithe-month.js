@@ -35,6 +35,14 @@ export function weekends(comp) {
 
 export const weekendOf = (list, day) => list.find((w) => day >= w.from && day <= w.to);
 
+// Fim de semana que já passou sem nada lançado (nem a conferir). O de hoje ainda não conta.
+export function weekMissed(w, rows, payments, today) {
+  const inside = (p) => p.paid_on >= w.from && p.paid_on <= w.to;
+  return w.days[w.days.length - 1] < today
+    && !rows.some((p) => p.status === "Confirmado" && inside(p))
+    && !payments.some((p) => p.kind === "Dízimo" && p.status === "Pendente" && inside(p));
+}
+
 // Data sugerida: o último dia de celebração que já passou; antes dela, hoje.
 // null = fim de semana que ainda não começou.
 export function launchDate(w, today) {

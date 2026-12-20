@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ArrowDownAZ, Check, Hash, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
 import { dateKey } from "./domain";
 import { waLink, waNumber } from "./whatsapp";
 import { ADOPTION, ADOPTION_ORDER, adoption as adoptionOf, sinceText } from "./app-adoption";
+import "./dizimistas-lista.css";
 import { ACTIVITY, activity, formatPhone, indexPayments, lastTithe, mobile, phoneHint } from "./parishioner-life";
 
 // Cadastro dos dizimistas (Adm e Pastoral; só web). Aqui só se cuida do cadastro:
@@ -52,110 +53,166 @@ function PhoneField({ person, db, guard, notify, reload }) {
     reload();
   }
   return (
-    <form className="pl-phone" onSubmit={save}>
-      <Smartphone size={17} />
+    <form className="dz-phone" onSubmit={save}>
+      <Plus size={14} />
       <input inputMode="tel" value={value} aria-label={`Celular de ${person.name}`} onChange={(e) => setValue(e.target.value.replace(/[^\d() +-]/g, "").slice(0, 20))}
-        placeholder={hint ? `DDD + ${hint}` : person.phone ? `${formatPhone(person.phone)}?` : "Celular com DDD"} />
-      {value && <button disabled={busy} aria-label="Salvar celular"><Check size={18} /></button>}
+        placeholder={hint ? `DDD + ${hint}` : person.phone ? `${formatPhone(person.phone)}?` : "Adicionar celular"} />
+      {value && <button disabled={busy} aria-label="Salvar celular"><Check size={15} /></button>}
     </form>
   );
 }
 
-export default function Parishioners({ people, payments, photos, adoption, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport, onPasswords }) {
+// Colunas que ordenam; desc: no 1º clique, o mais recente primeiro. Sem valor fica sempre no fim.
+const COLUMNS = {
+  nome: { label: "Dizimista" },
+  numero: { label: "Nº", value: (r) => Number(r.p.external_code) || null },
+  devolucao: { label: "Última devolução", value: (r) => r.last || null, desc: true },
+  app: { label: "App", value: (r) => r.seen || null, desc: true },
+};
+export function sortRows(rows, { key, desc }) {
+  const value = COLUMNS[key]?.value, byName = (a, b) => a.p.name.localeCompare(b.p.name, "pt-BR");
+  if (!value) return [...rows].sort((a, b) => (desc ? -byName(a, b) : byName(a, b)));
+  return [...rows].sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (x == null || y == null) return (x == null) - (y == null) || byName(a, b);
+    return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1) || byName(a, b);
+  });
+}
+
+export default function Parishioners({ people, payments, photos, adoption, db, guard, notify, reload, initialFilter, onOpen, onNew, onImport, onPasswords, children }) {
   const today = dateKey(new Date());
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState(initialFilter || "todos");
-  const [order, setOrder] = useState("nome");
-  const [appFilter, setAppFilter] = useState(""); // "" = todos; senão uma situação no app
-  const appKind = (p) => adoptionOf(adoption?.[p.id], today);
+  // Filtros que se somam: situação da devolução, situação no app e cadastro (sem celular ou arquivados).
+  const [giving, setGiving] = useState(ACTIVITY[initialFilter] ? initialFilter : "");
+  const [appFilter, setAppFilter] = useState("");
+  const [record, setRecord] = useState(initialFilter === "semcel" ? "semcel" : "");
+  const [order, setOrder] = useState({ key: "nome", desc: false });
   const rows = useMemo(
     () => {
       const indexed = indexPayments(payments);
-      return people.map((p) => ({ p, act: activity(p, indexed, today), last: lastTithe(p, indexed), cel: mobile(p) }));
+      return people.map((p) => ({
+        p, act: activity(p, indexed, today), last: lastTithe(p, indexed), cel: mobile(p),
+        app: adoptionOf(adoption?.[p.id], today), seen: adoption?.[p.id]?.last_seen || "",
+      }));
     },
-    [people, payments, today],
+    [people, payments, adoption, today],
   );
   const inUse = rows.filter((r) => r.p.active !== false);
   const archived = rows.filter((r) => r.p.active === false);
-  const tests = {
-    todos: () => true,
-    ativo: (r) => r.act === "ativo",
-    anual: (r) => r.act === "anual",
-    parado: (r) => r.act === "parado",
-    semcel: (r) => !r.cel,
-  };
-  const chips = [
-    ["todos", "Todos"], ["ativo", "Ativos"], ["anual", "Anuais"], ["parado", "Sem devolver"], ["semcel", "Sem celular"],
-  ];
+  const base = record === "arquivados" ? archived : inUse;
+  // A cidade só aparece quando é diferente da maioria (quase todos são da mesma).
+  const mainCity = useMemo(() => {
+    const n = {};
+    for (const p of people) if (p.city) n[plain(p.city)] = (n[plain(p.city)] || 0) + 1;
+    return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  }, [people]);
   const q = plain(query.trim());
-  const list = (filter === "arquivados" ? archived : inUse.filter(tests[filter]))
-    .filter(({ p }) => !appFilter || appKind(p) === appFilter)
-    .filter(({ p }) =>
-      !q ||
-      (/^\d{1,5}$/.test(q) ? String(p.external_code || "").startsWith(q) : plain([p.name, p.phone, p.secondary_phone, p.address, p.city].join(" ")).includes(q)))
-    .sort((a, b) =>
-      (order === "numero" ? (Number(a.p.external_code) || 1e9) - (Number(b.p.external_code) || 1e9) : 0) ||
-      a.p.name.localeCompare(b.p.name, "pt-BR"));
+  const list = sortRows(base.filter((r) =>
+    (!giving || r.act === giving) && (!appFilter || r.app === appFilter) && (record !== "semcel" || !r.cel) &&
+    (!q ||
+      (/^\d{1,5}$/.test(q) ? String(r.p.external_code || "").startsWith(q) : plain([r.p.name, r.p.phone, r.p.secondary_phone, r.p.address, r.p.city].join(" ")).includes(q)))), order);
+  const filtered = !!(q || giving || appFilter || record);
+  const clear = () => { setQuery(""); setGiving(""); setAppFilter(""); setRecord(""); };
+  const chip = (value, set, key, label, total, hint) => (
+    <button type="button" key={key} className={value === key ? "selected" : ""} aria-pressed={value === key} data-tip={hint} onClick={() => set(value === key ? "" : key)}>
+      {label} <i>{total}</i>
+    </button>
+  );
+  const sortable = (key, className) => {
+    const on = order.key === key, desc = on ? order.desc : !!COLUMNS[key].desc;
+    return (
+      <th scope="col" className={className} aria-sort={on ? (desc ? "descending" : "ascending") : undefined}>
+        <button type="button" onClick={() => setOrder({ key, desc: on ? !order.desc : !!COLUMNS[key].desc })}>
+          {COLUMNS[key].label} {desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
+        </button>
+      </th>
+    );
+  };
   return (
-    <div className="pl">
-      <div className="pl-tools">
-        <label className="search">
-          <Search size={18} />
-          <input value={query} placeholder="Nome, nº, telefone ou endereço" aria-label="Buscar dizimista" onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <div className="tm-method" role="radiogroup" aria-label="Ordem">
-          {[["nome", "Nome", ArrowDownAZ], ["numero", "Número", Hash]].map(([k, l, I]) => (
-            <button key={k} role="radio" aria-checked={order === k} className={order === k ? "selected" : ""} onClick={() => setOrder(k)}><I size={17} /> {l}</button>
-          ))}
+    <div className="dz">
+      <div className="dz-head">
+        <h1>Dizimistas <small>{inUse.length} {inUse.length === 1 ? "cadastro" : "cadastros"}</small></h1>
+        <div className="dz-actions">
+          <button className="secondary" onClick={onPasswords}><KeyRound size={16} /> Senhas do app</button>
+          <button className="secondary" onClick={onImport}><Upload size={16} /> Importar PDF</button>
+          <button className="primary" onClick={onNew}><Plus size={16} /> Cadastrar</button>
         </div>
-        <button className="secondary" onClick={onPasswords}><KeyRound size={17} /> Senhas do app</button>
-        <button className="secondary" onClick={onImport}><Upload size={17} /> Importar PDF</button>
-        <button className="primary" onClick={onNew}><Plus size={17} /> Cadastrar</button>
       </div>
-      <div className="pl-chips">
-        {chips.map(([k, l]) => (
-          <button key={k} className={k + (filter === k ? " selected" : "")} aria-pressed={filter === k} onClick={() => setFilter(k)} data-tip={ACTIVITY[k]?.hint}>
-            <b>{inUse.filter(tests[k]).length}</b> {l}
-          </button>
-        ))}
-        {adoption && (
-          <span className="pl-chips-sep" role="group" aria-label="Situação no app">
-            <i><Smartphone size={15} /> No app</i>
-            {ADOPTION_ORDER.map((k) => (
-              <button key={k} className={"app-" + k + (appFilter === k ? " selected" : "")} aria-pressed={appFilter === k} aria-label={`${ADOPTION[k].label}: ${inUse.filter((r) => appKind(r.p) === k).length}`} onClick={() => setAppFilter(appFilter === k ? "" : k)} data-tip={ADOPTION[k].hint}>
-                <b>{inUse.filter((r) => appKind(r.p) === k).length}</b> {ADOPTION[k].chip}
-              </button>
-            ))}
-          </span>
-        )}
-        {archived.length > 0 && (
-          <button className={filter === "arquivados" ? "selected" : ""} aria-pressed={filter === "arquivados"} onClick={() => setFilter("arquivados")}><b>{archived.length}</b> Arquivados</button>
-        )}
-      </div>
-      <div className="pl-list">
-        {list.map(({ p, act, last, cel }) => (
-          <div className="pl-row" key={p.id}>
-            <Avatar person={p} photos={photos} />
-            <button className="pl-who" onClick={() => onOpen(p)}>
-              <b>{p.name}</b>
-              <small>Nº {p.external_code || "—"}{p.city ? " · " + p.city : ""}</small>
-            </button>
-            {cel ? (
-              <a className="pl-cel" href={waLink(cel, "")} target="_blank" rel="noopener noreferrer" data-tip="Abrir no WhatsApp"><MessageCircle size={16} /> {formatPhone(cel)}</a>
-            ) : (
-              <PhoneField person={p} db={db} guard={guard} notify={notify} reload={reload} />
-            )}
-            <div className="pl-state"><ActivityTag kind={act} /><small>{last ? br(last) : "sem registro"}</small></div>
-            {adoption && (() => {
-              const k = appKind(p), a = adoption[p.id];
-              return (
-                <div className="pl-app"><AppTag kind={k} /><small>{k === "ativo" || k === "parado" ? "Abriu " + sinceText(a.last_seen, today) : k === "nao_entrou" ? "Senha ainda sem uso" : "Sem senha"}{a?.installed ? " · instalado" : ""}</small></div>
-              );
-            })()}
+      {children}
+      <section className="dz-card" aria-label="Lista de dizimistas">
+        <div className="dz-filters">
+          <label className="search">
+            <Search size={17} />
+            <input value={query} placeholder="Buscar por nome, número, telefone ou endereço" aria-label="Buscar dizimista" onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <div className="dz-group" role="group" aria-label="Devolução do dízimo">
+            <span>Devolução</span>
+            {Object.entries(ACTIVITY).map(([k, a]) => chip(giving, setGiving, k, a.plural, base.filter((r) => r.act === k).length, a.hint))}
           </div>
-        ))}
-        {!list.length && <p className="muted">Nenhum dizimista nesta lista.</p>}
-      </div>
+          {adoption && (
+            <div className="dz-group" role="group" aria-label="Situação no app">
+              <span>App</span>
+              {ADOPTION_ORDER.map((k) => chip(appFilter, setAppFilter, k, ADOPTION[k].chip, base.filter((r) => r.app === k).length, ADOPTION[k].hint))}
+            </div>
+          )}
+          <div className="dz-group" role="group" aria-label="Cadastro">
+            <span>Cadastro</span>
+            {chip(record, setRecord, "semcel", "Sem celular", inUse.filter((r) => !r.cel).length)}
+            {archived.length > 0 && chip(record, setRecord, "arquivados", "Arquivados", archived.length)}
+          </div>
+        </div>
+        {filtered && (
+          <div className="dz-found">
+            <span role="status">{list.length} de {base.length} {base.length === 1 ? "cadastro" : "cadastros"}</span>
+            <button type="button" onClick={clear}>Limpar filtros</button>
+          </div>
+        )}
+        {list.length > 0 ? (
+          <table className="dz-table">
+            <thead>
+              <tr>
+                {sortable("nome", "dz-name")}
+                {sortable("numero")}
+                <th scope="col">Celular</th>
+                {sortable("devolucao")}
+                {adoption && sortable("app")}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map(({ p, act, last, cel, app, seen }) => (
+                // Clicar em qualquer ponto livre da linha abre a ficha; no teclado, o nome é o botão.
+                <tr key={p.id} onClick={(e) => !e.target.closest("a, button, form") && onOpen(p)}>
+                  <td className="dz-name">
+                    <div>
+                      <Avatar person={p} photos={photos} size={30} />
+                      <span>
+                        <button type="button" onClick={() => onOpen(p)}>{p.name}</button>
+                        {p.city && plain(p.city) !== mainCity && <small> · {p.city}</small>}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="dz-num">{p.external_code || "—"}</td>
+                  <td>
+                    {cel ? (
+                      <a className="dz-cel" href={waLink(cel, "")} target="_blank" rel="noopener noreferrer" data-tip="Abrir no WhatsApp"><MessageCircle size={15} /> {formatPhone(cel)}</a>
+                    ) : (
+                      <PhoneField person={p} db={db} guard={guard} notify={notify} reload={reload} />
+                    )}
+                  </td>
+                  <td className="dz-last"><span className={"dz-state " + act}><b>{ACTIVITY[act].label}</b> <small>{last ? br(last) : "sem registro"}</small></span></td>
+                  {adoption && (
+                    <td className="dz-app">
+                      <span className={"dz-state " + (app === "parado" ? "app-parado" : app)}><b>{{ ativo: "Ativo", parado: "Parado" }[app] || ADOPTION[app].short}</b> {seen && <small>{sinceText(seen, today)}</small>}</span>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="dz-empty">{filtered ? "Ninguém com esses filtros. Limpe os filtros para ver todos." : "Nenhum dizimista cadastrado ainda. Use Cadastrar ou Importar PDF."}</p>
+        )}
+      </section>
     </div>
   );
 }

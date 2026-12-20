@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { closingTasks, dashboard, goalStatus } from "../src/dashboard-data.js";
+import { weekMissed, weekends } from "../src/tithe-month.js";
 
 const pay = (id, over) => ({ id, kind: "Dízimo", amount: 100, status: "Confirmado", method: "Dinheiro", paid_on: "2026-11-08", competence: "2026-11", parishioner_id: "1", ...over });
 const people = [
@@ -45,6 +46,13 @@ test("fim de semana que já passou sem lançamento vira alerta; o de hoje e os p
   assert.deepEqual(at("2026-12-20", [p]), [false, true, false, false]); // domingo, 20: 19–20 ainda em andamento
   assert.deepEqual(at("2026-12-21", [p]), [false, true, true, false]);
   assert.deepEqual(at("2026-12-20", [p, pay("w", { paid_on: "2026-12-13", competence: "2026-12", status: "Pendente" })]), [false, false, false, false]); // falta só conferir
+});
+test("fim de semana sem lançamento: vale a partir do dia seguinte e oferta a conferir não conta", () => {
+  const w = weekends("2026-12")[1];
+  assert.equal(weekMissed(w, [], [], "2026-12-13"), false); // ainda é o próprio domingo
+  assert.equal(weekMissed(w, [], [], "2026-12-14"), true);
+  assert.equal(weekMissed(w, [], [pay("o", { kind: "Oferta", paid_on: "2026-12-13", status: "Pendente" })], "2026-12-14"), true);
+  assert.equal(weekMissed(w, [pay("d", { paid_on: "2026-12-12" })], [], "2026-12-14"), false);
 });
 test("meta x devolvido: porcentagem para baixo, quanto falta e meta batida", () => {
   assert.equal(goalStatus(100, 0), null);

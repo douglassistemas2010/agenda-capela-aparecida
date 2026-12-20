@@ -1,0 +1,72 @@
+/* Lista de dizimistas no portal (20/12/2026): tabela com cabeçalho fixo, filtros por assunto e
+   uma linha por pessoa. Letras na escala de src/portal.css. Cor só para situação. */
+.dz { display: grid; gap: 14px; }
+.dz > * { min-width: 0; }
+.dz-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.dz-head h1 { margin: 0; color: var(--bt-navy); font-size: 1.25rem; font-weight: 650; line-height: 1.25; }
+.dz-head h1 small { margin-left: 8px; color: var(--bt-muted); font-size: 0.8125rem; font-weight: 500; }
+.dz-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.dz-card { background: #fff; border: 1px solid var(--bt-line); border-radius: 18px; }
+.dz-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 16px; }
+.dz-filters .search { flex: 1 0 100%; }
+.dz-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dz-group > span { margin-right: 2px; color: var(--bt-muted); font-size: 0.75rem; font-weight: 600; }
+.dz-group button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #f5f7fb; color: #3d4a66; font: inherit; font-size: 0.8125rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
+.dz-group button i { color: var(--bt-muted); font-size: 0.75rem; font-style: normal; font-variant-numeric: tabular-nums; }
+.dz-group button:hover { background: #e9eef7; }
+.dz-group button.selected { background: var(--bt-blue-soft); color: var(--bt-navy); font-weight: 600; }
+.dz-group button.selected i { color: var(--bt-royal); }
+.dz-found { display: flex; align-items: center; gap: 12px; padding: 0 16px 10px; color: var(--bt-muted); font-size: 0.8125rem; }
+.dz-found button { padding: 4px 0; border: 0; background: none; color: var(--bt-royal); font: inherit; font-weight: 600; cursor: pointer; }
+
+.dz-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; }
+.dz-table th { position: sticky; top: 0; z-index: 2; height: 38px; padding: 0 12px; background: #f6f8fc; border-block: 1px solid var(--bt-line); color: var(--bt-muted); font-size: 0.75rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.dz-table th button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.dz-table th button svg { opacity: 0; transition: opacity 0.15s; }
+.dz-table th button:is(:hover, :focus-visible) svg { opacity: 0.5; }
+.dz-table th[aria-sort] button { color: var(--bt-navy); }
+.dz-table th[aria-sort] button svg { opacity: 1; }
+.dz-table td { height: 48px; padding: 0 12px; border-bottom: 1px solid #f0f2f7; color: #3d4a66; white-space: nowrap; }
+.dz-table tr > :first-child { padding-left: 16px; }
+.dz-table tr > :last-child { padding-right: 16px; }
+.dz-table tbody tr { cursor: pointer; }
+.dz-table tbody tr:hover td { background: #f8fafe; }
+.dz-table tbody tr:last-child td { border-bottom: 0; }
+.dz-table tbody tr:last-child td:first-child { border-bottom-left-radius: 17px; }
+.dz-table tbody tr:last-child td:last-child { border-bottom-right-radius: 17px; }
+.dz-name { width: 99%; white-space: normal !important; }
+.dz-name > div { display: flex; align-items: center; gap: 10px; }
+.dz-name .avatar-pic { font-size: 0.75rem !important; font-weight: 650; }
+.dz-name button { padding: 6px 0; border: 0; background: none; color: var(--bt-navy); font: inherit; font-size: 0.875rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.dz-name button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dz-name small { color: var(--bt-muted); font-size: 0.75rem; }
+.dz-num { font-variant-numeric: tabular-nums; }
+.dz-cel { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: #166534; font-weight: 500; font-variant-numeric: tabular-nums; text-decoration: none; }
+.dz-cel:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dz-phone { display: flex; align-items: center; gap: 6px; width: 170px; height: 36px; margin-left: -9px; padding: 0 4px 0 8px; border: 1px solid transparent; border-radius: 9px; color: var(--bt-muted); }
+.dz-phone svg { flex: none; }
+.dz-table tr:hover .dz-phone { border-color: var(--bt-line); background: #fff; }
+.dz-table .dz-phone:focus-within { border-color: var(--bt-royal); background: #fff; color: var(--bt-navy); }
+.app .dz-phone input { flex: 1; width: 100%; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: var(--bt-ink); font-size: 0.8125rem !important; }
+.dz-phone input::placeholder { color: var(--bt-muted); opacity: 1; }
+.dz-phone button { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: #15803d; color: #fff; cursor: pointer; }
+.dz-state { display: inline-flex; align-items: center; gap: 7px; }
+.dz-state::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #a9b2c3; }
+.dz-state.ativo::before { background: #16a34a; }
+.dz-state.anual::before, .dz-state.nao_entrou::before { background: #3b78cf; }
+.dz-state.app-parado::before { background: #d98a1f; }
+.dz-state.sem_acesso { color: var(--bt-muted); }
+.dz-state.sem_acesso::before { box-shadow: inset 0 0 0 1.5px #a9b2c3; background: none; }
+.dz-state b { min-width: 88px; font-weight: 500; }
+.dz-state small { color: var(--bt-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+/* Quem usa o app: selo verde com pulso. */
+.dz-app .dz-state.ativo b { min-width: 0; padding: 2px 10px; border-radius: 99px; background: #dcfce7; color: #166534; font-weight: 600; animation: app-live 2.2s ease-out infinite; }
+.dz-app .dz-state.ativo::before { display: none; }
+@media (min-width: 1121px) { .dz-app .dz-state.ativo { display: grid; grid-template-columns: 102px auto; justify-items: start; } }
+@media (prefers-reduced-motion: reduce) { .dz-app .dz-state.ativo b { animation: none; } }
+.dz-empty { padding: 36px 16px; text-align: center; color: var(--bt-muted); }
+.dz :is(button, a):focus-visible { outline: 2px solid var(--bt-royal); outline-offset: 2px; }
+@media (max-width: 1120px) { .dz-app small, .dz-name .avatar-pic { display: none; } .dz-state b { min-width: 0; } .dz-table :is(th, td) { padding-inline: 8px; } }
+@media (max-width: 900px) { .dz-table :is(th, td):nth-child(2), .dz-last small { display: none; } .dz-phone { width: 148px; } .dz-name button { overflow-wrap: normal; } }
+@media (max-width: 820px) { .dz-table :is(th, td):nth-child(3) { display: none; } }

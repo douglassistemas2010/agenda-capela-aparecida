@@ -2186,7 +2186,7 @@ html.large-text.xlarge-text { font-size: 125%; }
 .tm-kpis small { display: flex; align-items: center; gap: 5px; font-size: 0.8125rem; }
 .tm-main { background: var(--bt-navy); color: #fff; border-radius: var(--bt-radius); padding: 18px 20px; }
 .tm-main small { color: #c9d6ee; }
-.tm-main > b { display: block; font-size: 2rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.tm-main > b, .tm-saldo > b { display: block; font-size: 2rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .tm-split { height: 8px; margin: 10px 0; border-radius: 99px; background: var(--bt-gold); overflow: hidden; }
 .tm-split i { display: block; height: 100%; background: #7ea6e6; border-right: 2px solid var(--bt-navy); }
 .tm-shares { display: flex; justify-content: space-between; gap: 12px; }
@@ -2204,6 +2204,19 @@ html.large-text.xlarge-text { font-size: 125%; }
 .tm-weeks button small { color: #5b6478; }
 .tm-weeks button.selected { border-color: var(--bt-royal); background: var(--bt-blue-soft); }
 .tm-weeks button:disabled { opacity: 0.45; }
+.tm-weeks button.missed { border-color: #f0b8b3; background: #fdecea; }
+.tm-weeks button.missed.selected { border-color: #b3261e; }
+.app .tm-weeks button.missed :is(small, b) { color: #b3261e; }
+.tm-weeks button small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.tm-missed-short { display: none; }
+@media (max-width: 700px) { .tm-missed-long { display: none; } .tm-missed-short { display: inline; } }
+/* Pulso de alerta (20/12/2026): semana que passou sem lançamento, aqui e no Painel. */
+.pulse-red { animation: pulse-red 2.2s ease-out infinite; }
+@keyframes pulse-red {
+  0% { box-shadow: 0 0 0 0 rgba(179, 38, 30, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 8px rgba(179, 38, 30, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .pulse-red { animation: none; } }
 .tm-week-line { margin: -4px 2px 0; color: #5b6478; font-size: 0.875rem; }
 .tm-wait { background: var(--bt-gold-soft); border-radius: 14px; padding: 0 14px; color: #6b4500; }
 .tm-wait summary { cursor: pointer; font-weight: 650; padding: 12px 0; }
@@ -2256,7 +2269,7 @@ html.large-text.xlarge-text { font-size: 125%; }
   .tm-actions { gap: 0; }
   .tm-actions .primary { padding: 0 12px; font-size: 0.8125rem; white-space: nowrap; }
   .tm-main { padding: 12px 16px; border-radius: 18px; }
-  .tm-main > b { font-size: 1.6rem; }
+  .tm-main > b, .tm-saldo > b { font-size: 1.6rem; }
   .tm-split { margin: 6px 0; }
   .tm-week-line { font-size: 0.8125rem; margin: 0 2px; }
 }
@@ -2264,8 +2277,8 @@ html.large-text.xlarge-text { font-size: 125%; }
 .tm-extra { margin: 0; font-size: 0.8125rem; color: #c9d6ee; }
 
 /* Dizimistas: lista e ficha */
-.pl, .pf { display: grid; gap: 14px; }
-.pl > *, .pf > * { min-width: 0; }
+.pf { display: grid; gap: 14px; }
+.pf > * { min-width: 0; }
 .avatar-pic { display: grid; place-items: center; flex-shrink: 0; border-radius: 32%; overflow: hidden; background: var(--bt-blue-soft); color: var(--bt-navy); font-weight: 750; line-height: 1; }
 .avatar-pic.emoji { background: var(--bt-gold-soft); }
 .avatar-pic img { width: 100%; height: 100%; object-fit: cover; }
@@ -2273,28 +2286,6 @@ html.large-text.xlarge-text { font-size: 125%; }
 .act.ativo { background: #dcfce7; color: #166534; }
 .act.anual { background: var(--bt-blue-soft); color: #1c4f9c; }
 .act.parado { background: #eef0f4; color: #565f73; }
-.pl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pl-tools .search { flex: 1 1 240px; }
-.pl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.pl-chips button { padding: 0 16px; min-height: 44px; border-radius: 99px; background: #fff; border: 2px solid transparent; color: #4b5873; }
-.pl-chips button b { color: var(--bt-navy); }
-.pl-chips button.selected { border-color: var(--bt-royal); background: var(--bt-blue-soft); }
-.pl-chips button.semcel { background: var(--bt-gold-soft); color: #6b4500; font-weight: 650; }
-.pl-chips button.semcel b { color: #6b4500; }
-.pl-chips button.semcel.selected { border-color: #a07a30; }
-.pl-list { background: #fff; border-radius: var(--bt-radius); box-shadow: var(--bt-shadow); padding: 4px 16px; }
-.pl-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 224px 112px; gap: 14px; align-items: center; min-height: 64px; border-bottom: 1px solid #f0f2f7; }
-.pl-row:last-child { border-bottom: 0; }
-.pl-who { display: grid; padding: 8px 0; text-align: left; background: none; color: var(--bt-ink); }
-.pl-who b { color: var(--bt-navy); overflow-wrap: anywhere; }
-.pl-who:hover b { text-decoration: underline; }
-.pl-who small, .pl-state small { color: #5b6478; font-size: 0.75rem; }
-.pl-state { display: grid; justify-items: end; gap: 2px; }
-.pl-cel { display: inline-flex; align-items: center; gap: 7px; color: #166534; font-weight: 650; text-decoration: none; }
-.pl-phone { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; border-radius: 12px; background: var(--bt-gold-soft); color: #8a5a00; }
-.pl .pl-phone input { flex: 1; min-width: 0; width: 100%; min-height: 42px; padding: 0 4px; border: 0; background: transparent; font-size: 0.9375rem; }
-.pl-phone input::placeholder { color: #8a5a00; opacity: 1; }
-.pl-phone button { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; background: #16803c; color: #fff; }
 .pf-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; padding: 8px 0; background: var(--bt-bg); }
 .pf label { display: grid; gap: 4px; font-size: 0.8125rem; font-weight: 600; color: #5b6478; }
 .pf input, .pf textarea { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--bt-line); border-radius: 12px; font-size: 1rem; color: var(--bt-ink); background: #fff; }
@@ -2332,8 +2323,6 @@ html.large-text.xlarge-text { font-size: 125%; }
 .pf-audit { margin-top: 14px; }
 .pf-audit summary { cursor: pointer; font-weight: 650; }
 @media (max-width: 900px) {
-  .pl-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 8px 0; row-gap: 6px; }
-  .pl-cel, .pl-phone { grid-column: 2 / -1; grid-row: 2; justify-self: stretch; }
   .pf-top { grid-template-columns: 76px minmax(0, 1fr); }
   .pf-cel, .pf-tags { grid-column: 1 / -1; }
   .pf-kpis, .pf-fields { grid-template-columns: 1fr 1fr; }
@@ -2341,7 +2330,7 @@ html.large-text.xlarge-text { font-size: 125%; }
 }
 
 .people-page [hidden] { display: none !important; }
-.pf input, .pf textarea, .pl-phone input, .tm input { margin: 0 !important; }
+.pf input, .pf textarea, .tm input { margin: 0 !important; }
 
 /* ===== Componentes próprios (ui.jsx): nada com cara de navegador ===== */
 * { scrollbar-width: thin; scrollbar-color: #b9c4d8 transparent; }
@@ -2647,7 +2636,7 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .app button, .app a, .give-sheet button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   .app :is(button, a):not(:disabled) { transition: transform 0.16s var(--ease-out), box-shadow 0.25s var(--ease-out), background-color 0.2s, color 0.2s, border-color 0.2s; }
-  .app :is(.primary, .secondary, .return-btn, .pay-btn, .give-copy, .give-wa, .give-ghost, .tm-ok, .tm-chip, .history-tile, .tithe-strip, .dh-tasks > button, .pl-chips button, .feed-filters button, .wk-more, .bottom-nav button, .sidebar nav button, .icon-btn, .ui-file):not(:disabled):active { transform: scale(0.96); }
+  .app :is(.primary, .secondary, .return-btn, .pay-btn, .give-copy, .give-wa, .give-ghost, .tm-ok, .tm-chip, .history-tile, .tithe-strip, .dh-tasks > button, .feed-filters button, .wk-more, .bottom-nav button, .sidebar nav button, .icon-btn, .ui-file):not(:disabled):active { transform: scale(0.96); }
   @media (hover: hover) {
     .app :is(.primary, .return-btn, .pay-btn, .give-copy, .give-wa, .history-tile, .dh-tasks > button):not(:disabled):hover { transform: translateY(-2px); box-shadow: var(--bt-shadow-lg); }
     .app :is(.white-card, .tm-kpi, .feed-notice, .wk-card) { transition: box-shadow 0.3s var(--ease-out), transform 0.3s var(--ease-out); }
@@ -3183,11 +3172,8 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .app.staff-portal :is(h2, .rep-h2):not(.fe *) { font-size: 1rem; font-weight: 600; }
 .app.staff-portal h3:not(.fe *) { font-size: 0.9375rem; font-weight: 600; }
 /* Nomes dos dizimistas: lista, Financeiro, Painel, ficha e lançamento */
-.app.staff-portal .pl-who b,
 .app.staff-portal .tm-name,
 .app.staff-portal .dh-lists li b { font-size: 0.875rem; font-weight: 600; }
-.app.staff-portal .pl-who small,
-.app.staff-portal .pl-state small,
 .app.staff-portal .dh-lists li small { font-size: 0.75rem; }
 .app.staff-portal .pd-id h1 { font-size: 1.25rem; font-weight: 700; }
 .app.staff-portal .ql-who h2 { font-size: 1rem; font-weight: 600; }
@@ -3195,11 +3181,11 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 /* Números de destaque mais sóbrios */
 .app.staff-portal .kpi > b { font-size: 1.375rem; font-weight: 650; }
 .app.staff-portal .stats b { font-size: 1.5rem; font-weight: 650; }
-.app.staff-portal .tm-main > b { font-size: 1.5rem; font-weight: 650; }
+.app.staff-portal :is(.tm-main, .tm-saldo) > b { font-size: 1.5rem; font-weight: 650; }
 .app.staff-portal .dh-hero { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; }
 @media (max-width: 700px) {
   .app.staff-portal .page-heading h1 { font-size: 1.375rem; }
-  .app.staff-portal .tm-main > b { font-size: 1.375rem; }
+  .app.staff-portal :is(.tm-main, .tm-saldo) > b { font-size: 1.375rem; }
   /* iPhone amplia a tela em campos com letra menor que 16px */
   .app.staff-portal :is(input, textarea):not(.fe *) { font-size: 16px; }
 }
@@ -4152,24 +4138,19 @@ body:has(.quality-bar) .env-tag { display: none; }
 
 /* ---------- Adesão ao app do dizimista (20/12/2026, migração 043) ---------- */
 .app-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
-.app-tag.ativo { background: #dcfce7; color: #166534; }
+.app-tag.ativo { background: #dcfce7; color: #166534; animation: app-live 2.2s ease-out infinite; }
+@keyframes app-live {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .app-tag.ativo { animation: none; } }
 .app-tag.parado { background: #fdebd3; color: #7a4a00; }
 .app-tag.nao_entrou { background: var(--bt-blue-soft); color: #1c4f9c; }
 .app-tag.sem_acesso { background: #eef0f4; color: #565f73; }
-.pl-chips-sep { display: contents; }
-.pl-chips-sep i { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding-left: 14px; border-left: 2px solid var(--bt-line); font-style: normal; font-weight: 700; font-size: 0.8125rem; color: var(--bt-muted); }
-.pl-chips button[class*="app-"].selected { border-color: var(--bt-navy); }
-.pl-app { display: grid; justify-items: start; gap: 2px; }
-.pl-app small { color: #5b6478; font-size: 0.75rem; }
-.pl-row:has(.pl-app) { grid-template-columns: 40px minmax(0, 1fr) 210px 112px 168px; }
 .pf-adesao { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin: 0 0 14px; padding: 14px 16px; background: #f6f8fc; border-radius: var(--bt-radius-sm); }
 .pf-adesao dt { font-size: 0.75rem; font-weight: 700; color: var(--bt-muted); }
 .pf-adesao dd { margin: 2px 0 0; font-weight: 600; color: var(--bt-ink); }
 .pf-adesao dd small { display: block; margin-top: 2px; font-weight: 400; color: var(--bt-muted); }
-@media (max-width: 700px) {
-  .pl-row:has(.pl-app) { grid-template-columns: 40px minmax(0, 1fr) auto; }
-  .pl-app { grid-column: 2 / -1; grid-row: 3; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
-}
 
 /* ---------- Saudação do dizimista mais baixa (20/12/2026) ---------- */
 .app .h2-hero { padding: 14px 18px; border-radius: 22px; }
