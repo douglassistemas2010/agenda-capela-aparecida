@@ -1281,14 +1281,14 @@ function App() {
             {/* Assinatura do desenvolvedor: discreta e profissional, no mesmo desenho da linha da capela (pedido do Douglas, 19/12/2026). */}
             <a
               className="dev-sign"
-              aria-label="Desenvolvido por Douglas Gomes. Me chame no WhatsApp, (44) 99918-6911"
+              aria-label="Desenvolvido por Douglas.dev. Me chame no WhatsApp, (44) 99918-6911"
               href={"https://wa.me/5544999186911?text=" + encodeURIComponent("Olá, Douglas! Vi o app da Capela Nossa Senhora Aparecida e quero conversar sobre um app.")}
               target="_blank"
               rel="noopener noreferrer"
             >
               <DevLogo size={24} />
               <span className="dev-by">
-                <span>Desenvolvido por <b>Douglas Gomes</b></span>
+                <span>Desenvolvido por <b>douglas<i>.dev</i></b></span>
                 <span className="dev-cta"><WhatsAppIcon size={14} /> Me chame no WhatsApp<span className="dev-tel"> · (44) 99918-6911</span></span>
               </span>
             </a>

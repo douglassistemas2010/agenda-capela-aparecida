@@ -3526,7 +3526,8 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .app footer.app-footer .dev-sign { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--bt-muted); text-decoration: none; }
 .dev-sign > svg { flex-shrink: 0; }
 .dev-by { display: grid; min-width: 0; }
-.app footer.app-footer .dev-sign b { color: var(--bt-navy); font-weight: 650; font-size: inherit; }
+.app footer.app-footer .dev-sign b { color: var(--bt-navy); font-weight: 700; font-size: 0.875rem; letter-spacing: -0.01em; }
+.dev-sign b i { color: #876318; font-style: normal; } /* ".dev" no dourado da marca, escurecido para leitura */
 .dev-cta { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .dev-cta svg { flex-shrink: 0; margin: 0; color: #15803d; }
 .app footer.app-footer .dev-sign:is(:hover, :active) .dev-cta { color: #15803d; text-decoration: underline; text-underline-offset: 3px; }

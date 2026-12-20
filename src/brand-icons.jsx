@@ -9,12 +9,12 @@ export function WhatsAppIcon({ size = 22 }) {
   );
 }
 
-// Logo do desenvolvedor (19/12/2026): "D" de Douglas com o sinal de código dentro. Arquivos em C:/Douglas_Desenv/_documentos/marca-douglas.
+// Logo da marca Douglas.dev (19/12/2026): "D" com o sinal de código dentro. Arquivos em C:/Douglas_Desenv/douglas.dev/logo.
 export function DevLogo({ size = 24 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" fill="none" strokeLinejoin="round">
       <path d="M10 8h13c9.4 0 16 6.6 16 16s-6.6 16-16 16H10z" stroke="#0f2958" strokeWidth="5.5" />
-      <path d="m19 17.5 7 6.5-7 6.5" stroke="#a07a30" strokeWidth="5" strokeLinecap="round" />
+      <path d="m19 17.5 7 6.5-7 6.5" stroke="#876318" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
