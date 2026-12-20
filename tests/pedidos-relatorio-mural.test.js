@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { requestMessage, requestWelcome } from "../src/membership.js";
 import { titheReport, titheReportCsv } from "../src/tithe-report.js";
 import { freshNotices } from "../src/mural.js";
+import { muralOrder, noticeWhen } from "../src/notice-period.js";
 
 test("pedido 'Quero ser dizimista': mensagem para o WhatsApp da capela com os dados", () => {
   const m = requestMessage({ name: " Joana da Silva ", phone: "(44) 9 9876-5432", address: "Rua A, 10", city: "Palotina", birthday: "1990-03-15", notes: "" });
@@ -59,4 +60,20 @@ test("mural: NOVO só para o que chegou depois da última visita e tem até 21 d
   assert.deepEqual(freshNotices(n, "", now).map((x) => x.id), ["1", "2"]);
   assert.deepEqual(freshNotices(n, "2026-12-03T00:00:00Z", now).map((x) => x.id), ["1"]);
   assert.deepEqual(freshNotices(n, "2026-12-06T00:00:00Z", now), []);
+});
+
+test("mural com vários avisos no mesmo dia: fixado no topo, depois o mais novo, com a hora", () => {
+  const at = (h, m) => new Date(2026, 11, 20, h, m).toISOString(), now = new Date(2026, 11, 20, 18);
+  const list = [
+    { id: "manha", created_at: at(8, 5), starts_on: "2026-12-20" },
+    { id: "fixo", created_at: at(7, 0), starts_on: "2026-12-20", pinned: true },
+    { id: "tarde", created_at: at(14, 30), starts_on: "2026-12-20" },
+    { id: "agendado", created_at: new Date(2026, 11, 10, 9).toISOString(), starts_on: "2026-12-20" },
+  ];
+  assert.deepEqual(muralOrder(list).map((n) => n.id), ["fixo", "tarde", "manha", "agendado"]);
+  assert.equal(noticeWhen(list[2], now), "Hoje, 14:30");
+  assert.equal(noticeWhen(list[3], now), "Hoje"); // agendado dia 10 para hoje: conta a partir de hoje, sem hora inventada
+  assert.equal(noticeWhen({ created_at: new Date(2026, 11, 19, 9, 7).toISOString() }, now), "Ontem, 09:07");
+  // Quem abriu o app ontem vê como NOVO o aviso agendado que entrou hoje.
+  assert.deepEqual(freshNotices([list[3]], new Date(2026, 11, 19, 20).toISOString(), now.getTime()).map((n) => n.id), ["agendado"]);
 });

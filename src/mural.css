@@ -1,0 +1,6 @@
+/* Mural com vários avisos no mesmo dia (20/12/2026): selo de fixado e "Ver mais". */
+.feed-pin, .nt-pin { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 3px 9px; border-radius: 999px; background: #0f2958; color: #fff; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.nt-pin { margin-right: auto; }
+.feed-all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; border: 1px solid #cfd9ea; border-radius: 16px; background: #fff; color: #1e4fa0; font: inherit; font-size: 0.9375rem; font-weight: 650; }
+.feed-all:hover { background: #f3f7fd; }
+.feed-all span { padding: 2px 9px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 0.75rem; font-weight: 700; }

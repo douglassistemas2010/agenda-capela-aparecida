@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Pin,
   Heart,
   Receipt,
   Sparkles,
@@ -25,6 +26,8 @@ import { parseDay } from "./domain";
 import { messageOfDay } from "./daily-messages";
 import GospelCard from "./GospelCard";
 import { freshNotices, MURAL_SEEN } from "./mural";
+import "./mural.css";
+import { MURAL_FIRST, muralOrder, noticeWhen } from "./notice-period";
 import WeekendCelebrations from "./WeekendCelebrations";
 import TitheGoal from "./TitheGoal";
 import Carteirinha from "./Carteirinha";
@@ -85,6 +88,7 @@ export default function DizimistaHome({
     month: "long",
   });
   const [open, setOpen] = useState({});
+  const [allNotices, setAllNotices] = useState(false);
   const [seenAt] = useState(() => {
     try { return localStorage.getItem(SEEN) || ""; } catch { return ""; }
   });
@@ -103,16 +107,14 @@ export default function DizimistaHome({
   }, [fresh.length]);
   const toFeed = () => {
     setFilter("Tudo");
+    setAllNotices(true);
     feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const present = FEED_FILTERS.filter((f) => f === "Tudo" || notices.some((n) => noticeGroup(n.category) === f));
-  const visibleNotices = notices.filter(
-    (n) => filter === "Tudo" || noticeGroup(n.category) === filter,
-  );
-  const when = (iso) => {
-    const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(iso).setHours(12, 0, 0, 0)) / 86400000);
-    return days === 0 ? "Hoje" : days === 1 ? "Ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
-  };
+  const groupNotices = muralOrder(notices.filter((n) => filter === "Tudo" || noticeGroup(n.category) === filter));
+  const visibleNotices = allNotices ? groupNotices : groupNotices.slice(0, MURAL_FIRST);
+  const moreNotices = groupNotices.slice(visibleNotices.length);
+  const moreFresh = moreNotices.filter((n) => freshIds.has(n.id)).length;
   return (
     <div className="faith-home bento-home home2">
       <section className="h2-hero">
@@ -241,8 +243,9 @@ export default function DizimistaHome({
                 <span className="feed-ico" aria-hidden="true"><I size={20} /></span>
                 <span className="feed-meta">
                   <b>{n.category || g}</b>
-                  <small>{when(n.created_at)}</small>
+                  <small>{noticeWhen(n)}</small>
                 </span>
+                {n.pinned && <span className="feed-pin"><Pin size={13} aria-hidden="true" /> Fixado</span>}
                 {freshIds.has(n.id) && <span className="feed-new">NOVO</span>}
               </header>
               <h3>{n.title}</h3>
@@ -253,6 +256,13 @@ export default function DizimistaHome({
             </article>
           );
         })}
+        {moreNotices.length > 0 && (
+          <button type="button" className="feed-all" onClick={() => setAllNotices(true)}>
+            {moreNotices.length === 1 ? "Ver mais 1 aviso" : `Ver mais ${moreNotices.length} avisos`}
+            {moreFresh > 0 && <span>{moreFresh === 1 ? "1 novo" : `${moreFresh} novos`}</span>}
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+        )}
         {!visibleNotices.length && (
           <p className="faith-empty">
             {filter === "Tudo"

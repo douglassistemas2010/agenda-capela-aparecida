@@ -32,8 +32,27 @@ export const QUICK_PERIODS = [
   { label: "1 mês", days: 29 },
 ];
 
-// Ordem na lista da equipe: no ar primeiro, depois agendados, depois encerrados (mais recentes antes).
+// Quando o aviso entrou no mural: a hora da publicação ou, se foi agendado, o começo do dia de início.
+const scheduled = (n) => !!n?.starts_on && n.starts_on > dayKey(new Date(n.created_at));
+export function publishedAt(n) {
+  if (!scheduled(n)) return new Date(n.created_at).toISOString();
+  const [y, m, d] = n.starts_on.split("-").map(Number);
+  return new Date(y, m - 1, d).toISOString();
+}
+// "Hoje, 14:30": com vários avisos no mesmo dia, a hora mostra qual é o mais novo.
+export function noticeWhen(n, now = new Date()) {
+  const at = new Date(publishedAt(n)), day = dayKey(at), today = dayKey(now);
+  const label = day === today ? "Hoje" : day === addDays(today, -1) ? "Ontem" : null;
+  if (!label) return at.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " ");
+  return scheduled(n) ? label : `${label}, ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+}
+// Ordem do mural do dizimista: fixados primeiro, depois do mais novo para o mais antigo.
+export const muralOrder = (list) => list.slice().sort((a, b) => !!b.pinned - !!a.pinned || publishedAt(b).localeCompare(publishedAt(a)));
+// Quantos avisos aparecem antes do "Ver mais".
+export const MURAL_FIRST = 3;
+
+// Ordem na lista da equipe: no ar primeiro (fixados no topo), depois agendados, depois encerrados (mais recentes antes).
 const ORDER = { ativo: 0, "sem-fim": 0, agendado: 1, encerrado: 2 };
 export function sortNotices(list, today = dayKey()) {
-  return list.slice().sort((a, b) => ORDER[noticeState(a, today)] - ORDER[noticeState(b, today)] || String(b.created_at).localeCompare(String(a.created_at)));
+  return list.slice().sort((a, b) => ORDER[noticeState(a, today)] - ORDER[noticeState(b, today)] || !!b.pinned - !!a.pinned || String(b.created_at).localeCompare(String(a.created_at)));
 }

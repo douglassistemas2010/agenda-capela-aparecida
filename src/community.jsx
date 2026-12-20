@@ -19,6 +19,7 @@ const cardLink = quality ? qualityLink : installUrl;
 import QuickLaunch, { MethodChoice } from "./QuickLaunch";
 import { subscribeLive } from "./live";
 import {
+  Pin,
   Heart,
   Users,
   Gift,
@@ -56,7 +57,8 @@ import {
 import { fetchAll } from "./fetch-all";
 import GiveFlow from "./GiveFlow";
 import { useFormGuard } from "./form-guard";
-import { DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
+import { CheckBox, DateInput, Disclosure, FileButton, MoneyInput } from "./ui";
+import "./mural.css";
 import { moneyNumber } from "./masks";
 import { shiftMonth } from "./tithe-month";
 import { waNumber, monthLabel } from "./whatsapp";
@@ -107,6 +109,7 @@ export default function Community({
     [historyKind, setHistoryKind] = useState("Todos"),
     [noticeCategory, setNoticeCategory] = useState("Comunicado"),
     // Período do comunicado no app (18/12/2026): início e fim; fora dele o dizimista não vê.
+    [noticePinned, setNoticePinned] = useState(false),
     [noticeStart, setNoticeStart] = useState(dateKey(new Date())),
     [noticeEnd, setNoticeEnd] = useState(addDays(dateKey(new Date()), 6)),
     [amount, setAmount] = useState(""),
@@ -156,7 +159,7 @@ export default function Community({
     setForm(null);
     setEditing(null);
   }
-  const [formBox, guardForm] = useFormGuard(form, [linkTo, noticeCategory, noticeStart, noticeEnd]);
+  const [formBox, guardForm] = useFormGuard(form, [linkTo, noticeCategory, noticePinned, noticeStart, noticeEnd]);
   const [notificationIntent, setNotificationIntent] = useState(null);
   function openNotifications(intent) {
     setNotificationIntent(intent);
@@ -346,7 +349,7 @@ export default function Community({
       if (form === "notice") {
         if (!noticeStart || !noticeEnd) throw Error("Informe a data de início e a de término.");
         if (noticeEnd < noticeStart) throw Error("O término precisa ser no mesmo dia ou depois do início.");
-        const fields = { title: f.get("title"), body: f.get("body"), category: f.get("category"), starts_on: noticeStart, ends_on: noticeEnd };
+        const fields = { title: f.get("title"), body: f.get("body"), category: f.get("category"), starts_on: noticeStart, ends_on: noticeEnd, pinned: noticePinned };
         result = editing?.id
           ? await db.from("announcements").update(fields).eq("id", editing.id)
           : await db.from("announcements").insert({ ...fields, created_by: session.user.id });
@@ -1054,6 +1057,7 @@ export default function Community({
             {staff && (
               <button className="primary" onClick={() => openNotice()}>
                 <Plus size={17} /> Publicar
+                  {n.pinned && <span className="nt-pin"><Pin size={13} aria-hidden="true" /> Fixado no topo</span>}
               </button>
             )}
           </div>
@@ -1068,11 +1072,11 @@ export default function Community({
                 <p>{n.body}</p>
                 <div>
                   <small>
-                    {new Date(n.created_at).toLocaleDateString("pt-BR")}
+                    {new Date(n.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(", ", " às ")}
                   </small>
                   {staff && (
                     <button className="text-button" onClick={() => openNotice(n)}>
-                      <CalendarDays size={16} /> Período
+                      <CalendarDays size={16} /> Período e destaque
                     </button>
                   )}
                   {staff && (
@@ -1227,6 +1231,7 @@ export default function Community({
                       </label>
                     </div>
                     <div className="nt-quick">
+                  <CheckBox checked={noticePinned} onChange={setNoticePinned}>Fixar no topo do mural, acima dos outros avisos</CheckBox>
                       {QUICK_PERIODS.map((q) => (
                         <button type="button" key={q.days} className={noticeStart && noticeEnd === addDays(noticeStart, q.days) ? "selected" : ""} onClick={() => noticeStart && setNoticeEnd(addDays(noticeStart, q.days))}>
                           {q.label}

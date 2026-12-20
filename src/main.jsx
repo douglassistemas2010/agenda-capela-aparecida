@@ -617,7 +617,8 @@ function App() {
     let alive = true;
     setCelebrationsLoading(true);
     db.from("announcements")
-      .select("id,title,body,category,created_at,starts_on,ends_on")
+      .select("id,title,body,category,created_at,starts_on,ends_on,pinned")
+      .order("pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(40)
       .then(({ data, error }) => {
