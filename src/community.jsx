@@ -151,6 +151,7 @@ export default function Community({
     setEditing(n);
     noticeAssist.reset(n?.title || "", n?.body || "");
     setNoticeCategory(n?.category || "Comunicado");
+    setNoticePinned(!!n?.pinned);
     setNoticeStart(n?.starts_on || today);
     setNoticeEnd(n?.ends_on || addDays(n?.starts_on > today ? n.starts_on : today, 6));
     setForm("notice");
@@ -1057,7 +1058,6 @@ export default function Community({
             {staff && (
               <button className="primary" onClick={() => openNotice()}>
                 <Plus size={17} /> Publicar
-                  {n.pinned && <span className="nt-pin"><Pin size={13} aria-hidden="true" /> Fixado no topo</span>}
               </button>
             )}
           </div>
@@ -1066,6 +1066,7 @@ export default function Community({
               <article className={"white-card announcement nt-" + noticeState(n)} key={n.id}>
                 <div className="nt-top">
                   <span className="tag">{n.category}</span>
+                  {n.pinned && <span className="nt-pin"><Pin size={13} aria-hidden="true" /> Fixado no topo</span>}
                   <span className={"nt-period nt-" + noticeState(n)}><CalendarDays size={13} /> {noticeLabel(n)}</span>
                 </div>
                 <h2>{n.title}</h2>
@@ -1231,7 +1232,6 @@ export default function Community({
                       </label>
                     </div>
                     <div className="nt-quick">
-                  <CheckBox checked={noticePinned} onChange={setNoticePinned}>Fixar no topo do mural, acima dos outros avisos</CheckBox>
                       {QUICK_PERIODS.map((q) => (
                         <button type="button" key={q.days} className={noticeStart && noticeEnd === addDays(noticeStart, q.days) ? "selected" : ""} onClick={() => noticeStart && setNoticeEnd(addDays(noticeStart, q.days))}>
                           {q.label}
@@ -1240,6 +1240,7 @@ export default function Community({
                     </div>
                     <small className="muted">O comunicado aparece no app do dizimista só entre essas datas. Depois some sozinho.</small>
                   </div>
+                  <CheckBox checked={noticePinned} onChange={setNoticePinned}>Fixar no topo do mural, acima dos outros avisos</CheckBox>
                 </>
               )}
               {form === "pix" && (
