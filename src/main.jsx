@@ -263,7 +263,8 @@ function App() {
     [authReady, setAuthReady] = useState(!configured),
     [openFail, setOpenFail] = useState(false), // internet caiu antes de saber quem é
     [noProfile, setNoProfile] = useState(false), // conta sem perfil, confirmado pelo banco
-    [openTry, setOpenTry] = useState(0);
+    [openTry, setOpenTry] = useState(0),
+    [entering, setEntering] = useState(null); // dizimista que acabou de digitar a senha
   const [formBox, guardForm] = useFormGuard(modal?.kind === "event" ? "event" : null);
   // Um link só: o cargo sempre vem da conta real. Só a demonstração usa um perfil fictício.
   const previewRole = demoRole || "admin";
@@ -508,6 +509,7 @@ function App() {
   // Portal da equipe: sem ninguém logado, a tela é sempre a entrada da equipe.
   const teamEntry = isTeamPortal && !opening && !demo && !session;
   const authModal = modal?.kind === "auth" ? modal : teamEntry && !modal ? { kind: "auth", mode: "login" } : null;
+  useEffect(() => { if (profile || noProfile) setEntering(null); }, [profile, noProfile]);
   const retryOpen = () => { setOpenFail(false); setOpenTry((n) => n + 1); };
   // A internet voltou enquanto a pessoa esperava: tenta de novo sozinho.
   useEffect(() => {
@@ -966,12 +968,13 @@ function App() {
             </div>
           )}
           {opening ? (
-            <Opening online={online} failed={openFail} onRetry={retryOpen} />
+            <Opening online={online} failed={openFail} onRetry={retryOpen} entering={entering} />
           ) : !demo && !session ? (
             // Fiel: número + nascimento + PIN (sem e-mail). Equipe: link "Área da equipe" no rodapé.
             !modal && !teamEntry && (
               <FielEntrada
                 db={db}
+                onEntering={setEntering}
                 onStaff={() => setModal({ kind: "auth", mode: "login" })}
               />
             )

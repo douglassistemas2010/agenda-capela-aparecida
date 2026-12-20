@@ -4162,3 +4162,32 @@ body:has(.quality-bar) .env-tag { display: none; }
 .h2-hero .h2-card-btn b { font-size: 0.875rem; font-weight: 800; }
 .app .h2-hero .h2-verse { padding-top: 9px; line-height: 1.35; }
 .app .h2-hero .h2-verse small { display: inline; margin: 0; white-space: nowrap; }
+
+/* Janela "Entrando" do dizimista (20/12/2026): continua o círculo dourado da tela da senha. */
+.em { position: fixed; inset: 0; z-index: 125; display: grid; place-items: center; padding: 24px; background: #071736b8; color: var(--bt-navy); font-family: "Plus Jakarta Sans", sans-serif; outline: none; }
+.em section { display: grid; justify-items: center; gap: 22px; width: 100%; max-width: 320px; box-sizing: border-box; padding: 36px 24px 32px; border-radius: 28px; background: #fff; box-shadow: 0 28px 70px #00000066; text-align: center; }
+.em-seal { position: relative; width: 124px; height: 124px; }
+.em-seal svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; overflow: visible; }
+.em-face { position: absolute; inset: 15px; display: grid; place-items: center; border-radius: 50%; background: var(--bt-gold); color: var(--bt-navy); font-size: 2.5rem; font-weight: 800; transition: background-color 0.35s, color 0.2s; }
+.em-seal .em-face svg { position: static; width: 38px; height: 38px; }
+.em-track { stroke: #e6eaf2; stroke-width: 6; }
+.em-arc { stroke: #d9a93f; stroke-width: 6; stroke-dasharray: 28 100; transform-origin: 60px 60px; transform: rotate(-90deg); transition: stroke-dasharray 0.45s var(--ease-out), stroke 0.35s; }
+.em-check { stroke: #fff; stroke-width: 9; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.em.ok .em-face { background: #15803d; color: transparent; }
+.em.ok .em-arc { stroke: #15803d; stroke-dasharray: 100 0; }
+.em.ok .em-check { stroke-dashoffset: 0; opacity: 1; }
+.em-text { display: grid; gap: 6px; }
+.em h2 { margin: 0; color: var(--bt-navy); font-family: inherit; font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+.em p { margin: 0; min-height: 1.45em; color: #5f6a82; font-size: 1.0625rem; line-height: 1.45; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .em { animation: fade 0.22s ease-out both; }
+  .em section { animation: em-in 0.42s var(--ease-spring) both; }
+  .em-arc { animation: em-spin 1s linear infinite; }
+  .em.ok .em-seal { animation: em-beat 0.5s var(--ease-out); }
+  .em.ok .em-check { transition: stroke-dashoffset 0.4s 0.15s var(--ease-out), opacity 0.05s 0.15s; }
+  .em-text { animation: mh-in 0.3s var(--ease-out) both; }
+  .em.still, .em.still section, .em.still .em-seal, .em.still .em-text { animation: none; }
+}
+@keyframes em-in { from { opacity: 0; transform: translateY(22px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes em-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes em-beat { 45% { transform: scale(1.09); } }

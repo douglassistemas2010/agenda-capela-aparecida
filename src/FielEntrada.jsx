@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ChevronRight, Delete, Heart, KeyRound, Mail, Lock, Me
 import { digits, helpMessage, HELP_REASONS, isoDate, maskPhone } from "./fiel-entrada";
 import { waLink } from "./whatsapp";
 import ChapelScene from "./ChapelScene";
+import EntryModal from "./EntryModal";
 import { requestMessage } from "./membership";
 
 // Entrada do dizimista (modelo de 12/12/2026, decisão do Douglas): número do carnê + senha de
@@ -52,6 +53,10 @@ const MESSAGES = {
   expirada: "Essa senha venceu. Peça uma nova à Pastoral do Dízimo.",
   mesma_senha: "Escolha números diferentes da senha que você recebeu.",
 };
+
+// Janela "Entrando": tempo mínimo em cada etapa (para não piscar) e espera máxima da internet.
+const CHECK_MS = 700, OK_MS = 800, LIMIT_MS = 20000;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Botão "Pedir ajuda no WhatsApp" com o motivo já escrito (abre o WhatsApp da capela).
 export function openHelp(wa, reason, firstName, envelope) {
@@ -103,7 +108,7 @@ export function PinPad({ value, onChange, dark, error }) {
   );
 }
 
-export default function FielEntrada({ db, onStaff }) {
+export default function FielEntrada({ db, onStaff, onEntering }) {
   const [linkNumber] = useState(readLinkNumber);
   const last = readLast();
   const sameAsLast = last && (!linkNumber || last.envelope === linkNumber);
@@ -117,6 +122,7 @@ export default function FielEntrada({ db, onStaff }) {
   const [pin1, setPin1] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState(""); // janela "Entrando": "" | "checking" | "ok"
   const [shake, setShake] = useState(false);
   const [req, setReq] = useState({ name: "", phone: "", address: "", city: "Palotina", notes: "" });
   const [reqBirth, setReqBirth] = useState({ d: "", m: "", y: "" });
@@ -137,13 +143,20 @@ export default function FielEntrada({ db, onStaff }) {
   const fail = (text) => { setMsg(text); setShake(true); setTimeout(() => setShake(false), 450); };
 
   async function call(body) {
-    const { data, error } = await db.functions.invoke("fiel-acesso", { body });
+    setMsg(""); setStage("checking");
+    const answer = Promise.race([db.functions.invoke("fiel-acesso", { body }).catch(() => ({})), wait(LIMIT_MS).then(() => ({}))]);
+    const [{ data, error }] = await Promise.all([answer, wait(CHECK_MS)]);
     if (error || !data) return { status: "erro" };
     return data;
   }
   async function openSession(r) {
-    const { error } = await db.auth.verifyOtp({ token_hash: r.token_hash, type: "magiclink" });
-    if (error) return fail(MESSAGES.erro);
+    const name = r.first_name || who?.first_name || "";
+    setWho({ first_name: name, number: r.number });
+    setStage("ok");
+    onEntering?.({ name, created: screen === "confirmar" }); // segue na tela de abertura, até o portal aparecer
+    await wait(OK_MS);
+    const { error } = await db.auth.verifyOtp({ token_hash: r.token_hash, type: "magiclink" }).catch((e) => ({ error: e }));
+    if (error) { onEntering?.(null); setStage(""); setPin(""); return fail(MESSAGES.erro); }
     forgetCard();
     try { localStorage.setItem(LAST, JSON.stringify({ envelope, first_name: r.first_name, number: r.number })); } catch {}
   }
@@ -156,19 +169,17 @@ export default function FielEntrada({ db, onStaff }) {
     } else if (screen === "confirmar") {
       if (pin !== pin1) { fail("Os números não são iguais. Vamos começar de novo."); setPin(""); setPin1(""); setScreen("criar"); return; }
       (async () => {
-        setBusy(true);
         const r = await call({ action: "trocar_pin", envelope, pin: temp, novo: pin });
-        if (r.status === "ok") await openSession(r);
-        else if (r.status === "mesma_senha") { fail(MESSAGES.mesma_senha); setPin(""); setPin1(""); setScreen("criar"); }
+        if (r.status === "ok") return openSession(r);
+        setStage("");
+        if (r.status === "mesma_senha") { fail(MESSAGES.mesma_senha); setPin(""); setPin1(""); setScreen("criar"); }
         else { fail(MESSAGES[r.status] || MESSAGES.erro); setPin(""); }
-        setBusy(false);
       })();
     } else if (screen === "pin") {
       (async () => {
-        setBusy(true);
         const r = await call({ action: "entrar", envelope, pin });
-        setBusy(false);
         if (r.status === "ok") return openSession(r);
+        setStage("");
         if (r.status === "trocar") {
           // Senha provisória certa: agora cria a própria (2 passos) e entra.
           setTemp(pin);
@@ -208,6 +219,7 @@ export default function FielEntrada({ db, onStaff }) {
       <ArrowLeft size={22} />
     </button>
   );
+  const entering = stage && <EntryModal name={who?.first_name} stage={stage} created={screen === "confirmar"} />;
   const alert = msg && <p className={"fe-msg" + (shake ? " shake" : "")} role="alert">{msg}</p>;
 
   if (screen === "inicio")
@@ -264,7 +276,7 @@ export default function FielEntrada({ db, onStaff }) {
         <p className="fe-sub">{screen === "criar" ? "Escolha 4 números que só você saiba. A senha que você recebeu deixa de valer." : "Só para confirmar que ficou certinho."}</p>
         <PinPad value={pin} onChange={setPin} error={shake} />
         {alert}
-        {busy && <p className="fe-hint">Entrando…</p>}
+        {entering}
       </div>
     );
 
@@ -281,7 +293,7 @@ export default function FielEntrada({ db, onStaff }) {
         </div>
         <PinPad value={pin} onChange={setPin} dark error={shake} />
         {alert}
-        {busy && <p className="fe-hint">Entrando…</p>}
+        {entering}
         <div className="fe-dark-links">
           <button className="fe-link gold" onClick={() => go("esqueci")}>Esqueci minha senha</button>
           <button className="fe-link" onClick={() => { try { localStorage.removeItem(LAST); } catch {} forgetCard(); setEnvelope(""); setWho(null); setTemp(""); go("numero"); }}>
