@@ -10,6 +10,15 @@ export function closingTasks(openMonths) {
   return [{ comp: openMonths[0].comp, total: cents / 100, count: openMonths.length }];
 }
 
+// Meta x devolvido do mês (20/12/2026): mesma porcentagem do Financeiro e do app (arredonda para baixo,
+// para nunca dizer 100% antes da hora). Sem meta cadastrada = null.
+export function goalStatus(total, goal) {
+  const t = Math.round(Number(total || 0) * 100), g = Math.round(Number(goal || 0) * 100);
+  if (g <= 0) return null;
+  const pct = Math.floor((t / g) * 100);
+  return { goal: g / 100, pct, pctText: t > 0 && pct < 1 ? "menos de 1%" : pct + "%", left: Math.max(0, g - t) / 100, reached: t >= g, bar: t > 0 ? Math.min(100, Math.max(1.5, (t / g) * 100)) : 0 };
+}
+
 // Números do painel: as MESMAS regras do Financeiro (dia do recebimento, 60/40,
 // fechamento) e do cadastro (Ativo, Anual, Sem devolver, celular).
 export function dashboard({ payments, people, closings, items, percent, today }) {
@@ -44,7 +53,12 @@ export function dashboard({ payments, people, closings, items, percent, today })
   return {
     months,
     now,
-    weeks: weekends(current).map((w) => ({ ...w, total: summary(rows.filter((p) => p.paid_on >= w.from && p.paid_on <= w.to), people).total })),
+    // missed = o fim de semana já passou e ninguém lançou nada. O de hoje (sábado ou domingo) ainda não conta.
+    weeks: weekends(current).map((w) => {
+      const total = summary(rows.filter((p) => p.paid_on >= w.from && p.paid_on <= w.to), people).total;
+      const waiting = payments.some((p) => p.kind === "Dízimo" && p.status === "Pendente" && p.paid_on >= w.from && p.paid_on <= w.to);
+      return { ...w, total, missed: total === 0 && !waiting && w.days[w.days.length - 1] < today };
+    }),
     openMonths: Object.entries(open).sort().map(([comp, c]) => ({ comp, total: c / 100 })),
     waiting: { count: waiting.length, total: waiting.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100 },
     people: {

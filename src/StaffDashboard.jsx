@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Landmark, Lock, MessageCircle, Smartphone, Target, UserPlus, X } from "lucide-react";
+import { AlertTriangle, Banknote, BookOpenText, Cake, CalendarDays, ChevronRight, Copy, FileCheck, HandCoins, HeartHandshake, Landmark, Lock, MessageCircle, Smartphone, Target, Trophy, UserPlus, X } from "lucide-react";
 import { CARE_MESSAGES, careMessage, firstName } from "./care-messages";
 import { Disclosure } from "./ui";
 import { fetchAll } from "./fetch-all";
 import { dateKey } from "./domain";
 import { monthLabel, waLink, waNumber } from "./whatsapp";
-import { closingTasks, dashboard } from "./dashboard-data";
+import { closingTasks, dashboard, goalStatus } from "./dashboard-data";
 import { shiftMonth, weekends } from "./tithe-month";
 import { subscribeLive } from "./live";
 import { requestWelcome } from "./membership";
@@ -13,6 +13,7 @@ import { saudacao } from "./aviso";
 import { canOfferings, visiblePayments } from "./roles";
 import { goalMonth } from "./tithe-goal";
 import LoginAlert from "./LoginAlert";
+import "./dashboard-goal.css";
 
 // Painel inicial (Administrador e Agente de Pastoral, web e app). Somente leitura,
 // com as mesmas regras do Financeiro e do cadastro (dashboard-data.js).
@@ -32,7 +33,8 @@ function demoData() {
   const payments = [];
   for (let back = 11; back >= 0; back--) {
     const comp = shiftMonth(today.slice(0, 7), -back);
-    const days = weekends(comp).flatMap((w) => w.days).filter((d) => d <= today);
+    // No mês atual, o 2º fim de semana fica sem lançamento: mostra o alerta na prévia.
+    const days = weekends(comp).filter((w, i) => back || i !== 1).flatMap((w) => w.days).filter((d) => d <= today);
     people.forEach((p, i) => {
       if (days.length && i % 4 !== 3 && (i + back) % 5 !== 0 && (i % 9 || back > 2))
         payments.push({ id: comp + i, kind: "Dízimo", amount: [30, 50, 80, 100][i % 4] , status: "Confirmado", method: i % 3 ? "Dinheiro" : "Pix", paid_on: days[i % days.length], competence: comp, parishioner_id: p.id });
@@ -59,6 +61,8 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   const [careOpen, setCareOpen] = useState(false);
   // Pedidos "Quero ser dizimista" esperando a equipe finalizar o registro.
   const [requests, setRequests] = useState([]);
+  // Meta do mês (migração 040). undefined = ainda não carregou ou falhou: não afirma que falta meta.
+  const [goal, setGoal] = useState(undefined);
   const pickCare = (id) => {
     setCareId(id);
     try { localStorage.setItem("capela-msg-cuidado", id); } catch {}
@@ -92,6 +96,14 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
     const stopReq = subscribeLive(db, ["membership_requests"], loadRequests);
     return () => { alive = false; stop(); stopReq(); };
   }, [db, demo]);
+  const comp = today.slice(0, 7);
+  useEffect(() => {
+    if (demo || !db) return setGoal(5000);
+    let alive = true;
+    db.from("tithe_goals").select("goal").eq("competence", comp).maybeSingle()
+      .then(({ data: g, error }) => alive && !error && setGoal(Number(g?.goal) || 0));
+    return () => { alive = false; };
+  }, [db, demo, comp, goalMissing]); // goalMissing muda quando a meta é cadastrada: busca de novo
   const d = useMemo(() => (data && data !== "erro" ? dashboard({ ...data, payments: visiblePayments(role, data.payments), today }) : null), [data, today, role]);
 
   const heading = (
@@ -107,6 +119,7 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
   if (!d) return <div className="dh">{heading}<p className="muted">Carregando…</p></div>;
 
   const { now, people } = d;
+  const target = goalStatus(now.total, goal);
   const pct = now.closed ? Number(data.closings.find((c) => c.competence === now.comp).parish_percent) : data.percent;
   const upcoming = events.filter((e) => e.date >= today && e.status !== "Cancelado").sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)).slice(0, 4);
   const noCel = people.total - people.cel;
@@ -197,7 +210,23 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
       <div className="dh-top">
         <section className="dh-month">
           <div className="dh-month-head"><span>Dízimo de {monthLabel(now.comp)}</span>{now.closed && <span><Lock size={14} /> fechado</span>}</div>
-          <b className="dh-hero">{money(now.total)}</b>
+          <div className="dg-pair">
+            <div><small>Devolvido</small><b className="dh-hero">{money(now.total)}</b></div>
+            {target && <div className="dg-goal"><small><Target size={15} aria-hidden="true" /> Meta do mês</small><b>{money(target.goal)}</b></div>}
+          </div>
+          {target && (
+            <div className={"dg-progress" + (target.reached ? " reached" : "")}>
+              <div className="dg-track" role="progressbar" aria-label="Meta do mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, target.pct)}><i style={{ width: target.bar + "%" }} /></div>
+              <p>
+                {target.reached
+                  ? <><b><Trophy size={17} aria-hidden="true" /> Meta batida!</b><span>{target.pctText} da meta</span></>
+                  : <><b>{target.pctText} da meta</b><span>Faltam {money(target.left)}</span></>}
+              </p>
+            </div>
+          )}
+          {goal === 0 && !now.closed && (
+            <button type="button" className="dg-none" onClick={() => (goalMissing === now.comp && onGoal ? onGoal() : onNavigate("Financeiro"))}><Target size={16} aria-hidden="true" /> Definir a meta de {goalMonth(now.comp)}</button>
+          )}
           <div className="tm-split" aria-hidden="true"><i style={{ width: pct + "%" }} /></div>
           <div className="tm-shares">
             <span><small>Matriz {pct}%</small><b>{money(now.parish)}</b></span>
@@ -213,8 +242,12 @@ export default function StaffDashboard({ db, demo, role, name, notify, events = 
         <section className="white-card dh-weeks">
           <h2>Por fim de semana</h2>
           {d.weeks.map((w) => (
-            <div key={w.key} className={w.from > today ? "later" : ""}>
-              <span>{w.label}</span><i><em style={{ width: (w.total / weekMax) * 100 + "%" }} /></i><b>{w.from > today ? "—" : money(w.total)}</b>
+            <div key={w.key} className={w.from > today ? "later" : w.missed ? "missed" : ""}>
+              <span>{w.label}</span>
+              {w.missed
+                ? <strong><AlertTriangle size={15} aria-hidden="true" /> Sem lançamento</strong>
+                : <i><em style={{ width: (w.total / weekMax) * 100 + "%" }} /></i>}
+              <b>{w.from > today ? "—" : money(w.total)}</b>
             </div>
           ))}
         </section>

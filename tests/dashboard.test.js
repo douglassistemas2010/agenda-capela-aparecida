@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closingTasks, dashboard } from "../src/dashboard-data.js";
+import { closingTasks, dashboard, goalStatus } from "../src/dashboard-data.js";
 
 const pay = (id, over) => ({ id, kind: "Dízimo", amount: 100, status: "Confirmado", method: "Dinheiro", paid_on: "2026-11-08", competence: "2026-11", parishioner_id: "1", ...over });
 const people = [
@@ -38,4 +38,20 @@ test("meses a fechar: até 2 separados; de 3 em diante um cartão só, pelo mais
   assert.deepEqual(closingTasks([]), []);
   assert.deepEqual(closingTasks([m("2026-10", 10), m("2026-11", 20)]).map((x) => [x.comp, x.count]), [["2026-10", 1], ["2026-11", 1]]);
   assert.deepEqual(closingTasks([m("2026-09", 0.1), m("2026-10", 0.2), m("2026-11", 5)]), [{ comp: "2026-09", total: 5.3, count: 3 }]);
+});
+test("fim de semana que já passou sem lançamento vira alerta; o de hoje e os próximos não", () => {
+  const at = (today, payments) => dashboard({ payments, people, closings: [], items: [], percent: 60, today }).weeks.map((w) => w.missed);
+  const p = pay("a", { paid_on: "2026-12-06", competence: "2026-12" });
+  assert.deepEqual(at("2026-12-20", [p]), [false, true, false, false]); // domingo, 20: 19–20 ainda em andamento
+  assert.deepEqual(at("2026-12-21", [p]), [false, true, true, false]);
+  assert.deepEqual(at("2026-12-20", [p, pay("w", { paid_on: "2026-12-13", competence: "2026-12", status: "Pendente" })]), [false, false, false, false]); // falta só conferir
+});
+test("meta x devolvido: porcentagem para baixo, quanto falta e meta batida", () => {
+  assert.equal(goalStatus(100, 0), null);
+  const s = goalStatus(255, 15000);
+  assert.deepEqual([s.goal, s.pctText, s.left, s.reached], [15000, "1%", 14745, false]);
+  assert.equal(goalStatus(10, 15000).pctText, "menos de 1%");
+  assert.deepEqual([goalStatus(0, 100).pctText, goalStatus(0, 100).bar], ["0%", 0]);
+  assert.deepEqual([goalStatus(99.99, 100).pct, goalStatus(99.99, 100).reached], [99, false]);
+  assert.deepEqual([goalStatus(130, 100).pct, goalStatus(130, 100).bar, goalStatus(130, 100).left, goalStatus(130, 100).reached], [130, 100, 0, true]);
 });
