@@ -1,15 +1,15 @@
 // Assinatura Douglas.dev para o rodapé. Gerado por douglas.dev/kit/gerar-kit.cjs: não editar aqui.
-// <AssinaturaDouglas app="app da Capela" />  fundo escuro: <AssinaturaDouglas app="..." escuro />
+// <AssinaturaDouglas app="app da Capela" />  fundo escuro: <AssinaturaDouglas app="..." escuro />  tamanho: tamanho="app" (rodapé de app) ou "linha" (menu lateral)
 // O link é o WhatsApp, nunca https://douglas.dev (o domínio é de outra pessoa).
 import React from "react";
 import "./assinatura.css";
 import "./assinatura.js";
 
-export default function AssinaturaDouglas({ app, escuro = false }) {
+export default function AssinaturaDouglas({ app, escuro = false, tamanho = "" }) {
   const texto = encodeURIComponent(`Olá, Douglas! Vi o ${app} e quero conversar sobre um projeto.`);
   return (
     <a
-      className={"dd-assinatura" + (escuro ? " dd-escuro" : "")}
+      className={"dd-assinatura" + (escuro ? " dd-escuro" : "") + (tamanho ? " dd-" + tamanho : "")}
       href={"https://wa.me/5544999186911?text=" + texto}
       target="_blank"
       rel="noopener noreferrer"

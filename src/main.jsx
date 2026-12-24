@@ -1300,7 +1300,7 @@ function App() {
               </div>
             </div>
             {/* Assinatura animada, igual em todos os projetos (pedido do Douglas, 24/12/2026). Peça gerada em douglas.dev/kit. */}
-            <AssinaturaDouglas app="app da Capela Nossa Senhora Aparecida" />
+            <AssinaturaDouglas app="app da Capela Nossa Senhora Aparecida" tamanho="app" />
           </footer>
         </main>
       </div>
