@@ -2512,8 +2512,7 @@ input[type="search"]::-webkit-search-cancel-button, input[type="password"]::-ms-
 .foot-chapel .pv-link::after { content: ""; position: absolute; inset: -13px -10px; }
 @container rodape (max-width: 559px) {
   /* Uma embaixo da outra, com os ícones na mesma coluna. */
-  .foot-chapel, .app footer.app-footer .dev-sign { width: 100%; max-width: 18.25rem; margin-inline: auto; }
-  .dev-tel { display: none; } /* no celular o toque já abre a conversa */
+  .foot-chapel, .app footer.app-footer .dd-assinatura { width: 100%; max-width: 18.25rem; margin-inline: auto; }
 }
 
 /* ===== Topo do fiel: fim de semana (cards animados) ===== */
@@ -3508,17 +3507,6 @@ html.large-text .gospel-sheet-bg { font-size: inherit; }
 .app .home-feed .feed-notice.fresh { border-color: #e6ecf5; background: linear-gradient(180deg, var(--tint) 0, #fff 84px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent), 0 12px 30px #0f29581f; }
 .app .home-feed .feed-more { display: inline-flex; margin-top: 8px; padding: 0; background: none; color: var(--tone2); font-weight: 750; }
 
-/* ---------- Rodapé: assinatura do desenvolvedor, discreta como em sistemas de mercado (19/12/2026) ---------- */
-.app footer.app-footer .dev-sign { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--bt-muted); text-decoration: none; }
-.dev-sign > svg { flex-shrink: 0; }
-.dev-by { display: grid; min-width: 0; }
-.app footer.app-footer .dev-sign b { color: var(--bt-navy); font-weight: 700; font-size: 0.875rem; letter-spacing: -0.01em; }
-.dev-sign b i { color: #876318; font-style: normal; } /* ".dev" no dourado da marca, escurecido para leitura */
-.dev-cta { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.dev-cta svg { flex-shrink: 0; margin: 0; color: #15803d; }
-.app footer.app-footer .dev-sign:is(:hover, :active) .dev-cta { color: #15803d; text-decoration: underline; text-underline-offset: 3px; }
-.app footer.app-footer .dev-sign:focus-visible { outline: 3px solid var(--bt-royal); outline-offset: 4px; border-radius: 8px; }
-
 /* Celular: só o rodapé reserva espaço para a barra de baixo (sem vazio duplo) (06/12/2026). */
 @media (max-width: 700px) {
   body:has(.app footer.app-footer), .app main, .app.dizimista-app main { padding-bottom: 0 !important; }
@@ -4082,7 +4070,6 @@ body:has(.quality-bar) .env-tag { display: none; }
 .app .community-tabs button:not(.selected),
 .app .header-title small,
 .app .welcome > p,
-.app footer.app-footer .dev-sign,
 .aviso .aviso-x { color: var(--bt-muted); }
 .app .month-cell.outside { color: #66708a; font-weight: 400; }
 .app .tag { color: #41506d; }

@@ -47,7 +47,7 @@ import { watchNewVersion } from "./new-version";
 import { isNoticeLive } from "./notice-period";
 import { PrivacyConsent, PrivacySheet } from "./Privacidade";
 import GoalReminder from "./GoalReminder";
-import { DevLogo, WhatsAppIcon } from "./brand-icons";
+import AssinaturaDouglas from "./marca/AssinaturaDouglas.jsx";
 import Opening from "./Opening";
 import ErrorBoundary from "./ErrorBoundary";
 import { loadMyProfile } from "./my-profile";
@@ -1299,20 +1299,8 @@ function App() {
                 <span>Bairro União · Palotina · <button type="button" className="pv-link" aria-label="Política de privacidade" onClick={() => setPrivacyOpen(true)}>Privacidade</button></span>
               </div>
             </div>
-            {/* Assinatura do desenvolvedor: discreta e profissional, no mesmo desenho da linha da capela (pedido do Douglas, 19/12/2026). */}
-            <a
-              className="dev-sign"
-              aria-label="Desenvolvido por Douglas.dev. Me chame no WhatsApp, (44) 99918-6911"
-              href={"https://wa.me/5544999186911?text=" + encodeURIComponent("Olá, Douglas! Vi o app da Capela Nossa Senhora Aparecida e quero conversar sobre um app.")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <DevLogo size={24} />
-              <span className="dev-by">
-                <span>Desenvolvido por <b>douglas<i>.dev</i></b></span>
-                <span className="dev-cta"><WhatsAppIcon size={14} /> Me chame no WhatsApp<span className="dev-tel"> · (44) 99918-6911</span></span>
-              </span>
-            </a>
+            {/* Assinatura animada, igual em todos os projetos (pedido do Douglas, 24/12/2026). Peça gerada em douglas.dev/kit. */}
+            <AssinaturaDouglas app="app da Capela Nossa Senhora Aparecida" />
           </footer>
         </main>
       </div>
