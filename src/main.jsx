@@ -36,6 +36,7 @@ import {
   CircleAlert,
   TriangleAlert,
   Info,
+  Ellipsis,
 } from "lucide-react";
 import { avisoTom, avisoTempo, avisoTexto, erroDeRede } from "./aviso";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
@@ -283,6 +284,7 @@ function App() {
   // Nº do dizimista (envelope) ao lado do nome; só o do próprio fiel (migração 022).
   const [envelope, setEnvelope] = useState(null);
   // "Meus dados" do fiel: abre sozinho no 1º acesso enquanto faltar o CPF (migração 024).
+  const [moreOpen, setMoreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const effectiveRole = !configured ? previewRole : profile?.role;
@@ -323,7 +325,7 @@ function App() {
   };
   // 18/12/2026 (revisão de UX): no celular a equipe vê o nome embaixo de TODOS os ícones
   // (antes só a aba aberta tinha nome); nomes curtos para caber 6 botões na barra.
-  const shortLabels = { Financeiro: "Dízimos", Caixa: "Caixa", Comunicação: "Avisos" };
+  const shortLabels = { Pessoas: "Usuários", Financeiro: "Dízimos", Caixa: "Caixa", Comunicação: "Avisos" };
   // Fiel (público de idade mais alta): letras maiores em todo o app.
   useEffect(() => {
     document.documentElement.classList.toggle(
@@ -783,9 +785,8 @@ function App() {
     // 08/12/2026 (Douglas): sem aviso "Bem-vindo!" ao entrar; quem cumprimenta é o Painel.
     if (authModal.mode === "reset") notify("Confira seu e-mail para recuperar o acesso.");
   }
-  const Nav = ({ web = false }) => (
-    <>
-      {(effectiveRole === "dizimista"
+  const Nav = ({ web = false }) => {
+    const items = (effectiveRole === "dizimista"
         ? [
             ["Início", House],
             ["Comunidade", Heart],
@@ -796,18 +797,23 @@ function App() {
             ["Início", LayoutDashboard],
             ["Financeiro", Wallet],
             ...(canCash(myRoles) ? [["Caixa", PiggyBank]] : []),
-            ...(web ? [["Dizimistas", Contact]] : []),
+            ["Dizimistas", Contact],
             ["Comunicação", Megaphone],
             ["Agenda", CalendarDays],
             ...(effectiveRole === "admin" ? [["Pessoas", UserCog]] : []),
           ]
-      ).map(([t, I]) => (
+      );
+    // Celular: cabem 5 botões com nome legível; o que passar disso fica em "Mais" (31/12/2026).
+    const main = ["Início", "Financeiro", "Dizimistas", "Comunicação"];
+    const extra = !web && items.length > 5 ? items.filter(([t]) => !main.includes(t)) : [];
+    const button = ([t, I]) => (
         <button
           key={t}
           className={tab === t ? "active" : ""}
           aria-current={tab === t ? "page" : undefined}
           aria-label={tabLabels[t] || t}
           onClick={() => {
+            setMoreOpen(false);
             setEntryFilter(null);
             setTab(t);
             if (t === "Comunidade") {
@@ -818,13 +824,26 @@ function App() {
         >
           <I size={21} />
           <span>{(!web && shortLabels[t]) || tabLabels[t] || t}</span>
-          {newRequests > 0 && effectiveRole !== "dizimista" && (t === "Dizimistas" || (!web && t === "Início")) && (
+          {newRequests > 0 && effectiveRole !== "dizimista" && t === "Dizimistas" && (
             <em className="nav-badge" aria-label={`${newRequests} novo(s) dizimista(s)`}>{newRequests}</em>
           )}
         </button>
-      ))}
-    </>
-  );
+    );
+    return (
+      <>
+        {items.filter((i) => !extra.includes(i)).map(button)}
+        {extra.length > 0 && (
+          <>
+            {moreOpen && <div className="nav-more">{extra.map(button)}</div>}
+            <button className={extra.some(([t]) => t === tab) ? "active" : ""} aria-expanded={moreOpen} aria-label="Mais opções" onClick={() => setMoreOpen((v) => !v)}>
+              <Ellipsis size={21} />
+              <span>Mais</span>
+            </button>
+          </>
+        )}
+      </>
+    );
+  };
   const EventCard = ({ event: e }) => (
     <button
       className={"event-card " + e.type.toLowerCase()}
@@ -1059,7 +1078,7 @@ function App() {
                       setEntryFilter(filter);
                       setTab(to);
                     }}
-                    web={window.matchMedia("(min-width: 701px)").matches}
+                    web
                   />
                 </React.Suspense>
               )}

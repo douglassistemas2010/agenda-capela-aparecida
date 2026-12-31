@@ -929,12 +929,6 @@ button.bento-tile {
   background: var(--bt-navy);
   color: #fff;
 }
-/* Segurança de canal: a página é da web; no celular não é exibida. */
-@media (max-width: 700px) {
-  .people-page {
-    display: none;
-  }
-}
 
 /* ---------- Escolha de duas opções (botões com ícone) ---------- */
 .choice-field > span {
@@ -4180,3 +4174,20 @@ body:has(.quality-bar) .env-tag { display: none; }
 @keyframes em-in { from { opacity: 0; transform: translateY(22px) scale(0.9); } to { opacity: 1; transform: none; } }
 @keyframes em-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
 @keyframes em-beat { 45% { transform: scale(1.09); } }
+
+/* ---------- 31/12/2026: equipe no celular com todos os menus ("Mais") ---------- */
+.app.staff-portal .bottom-nav .nav-more {
+  position: absolute; right: 0; bottom: calc(100% + 8px); display: grid; gap: 4px; min-width: 190px; padding: 6px;
+  border-radius: 20px; background: #fff; box-shadow: 0 14px 40px #0f295833, inset 0 0 0 1px #d9e3f3;
+}
+.app.staff-portal .bottom-nav .nav-more > button {
+  display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; border: 0; border-radius: 14px;
+  background: transparent; color: var(--bt-navy); font: inherit; font-weight: 700; cursor: pointer;
+}
+.app.staff-portal .bottom-nav .nav-more > button.active { background: #eaf1fd; }
+.app.staff-portal .bottom-nav .nav-more > button > svg { width: 20px; height: 20px; }
+/* No celular o "Finalizar registro" agora aparece: os botões descem para não espremer o nome. */
+@media (max-width: 700px) {
+  .app li:has(> .dh-new-actions) { flex-wrap: wrap; }
+  .app .dh-new-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+}

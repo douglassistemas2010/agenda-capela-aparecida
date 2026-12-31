@@ -18,3 +18,8 @@ O cadastro só se vincula a uma conta Dizimista aprovada, com unicidade no banco
 **Senha do dizimista (12/12/2026, migração 034):** o app sorteia 4 números por pessoa. A equipe gera para todos de uma vez (Dizimistas → Senhas do app) ou na ficha, e entrega por WhatsApp ou cartão impresso. Vale uma entrada, por 30 dias; ao entrar, a pessoa cria a própria, também de 4 números. A senha gerada fica no histórico da ficha (Adm e Pastoral, migração 037): número, dias para vencer e se a pessoa já entrou. A senha que a própria pessoa cria nunca aparece para ninguém. Número + data de nascimento não abre mais acesso. Quem ainda não é dizimista preenche "Quero ser dizimista"; a Pastoral confere, cadastra com o número do carnê e gera a senha. Troca de PIN encerra outras sessões; liberação pela equipe encerra todas as sessões do fiel.
 
 A antiga barra Ver como e a moldura de simulação foram removidas a pedido do Douglas. Consulte [links e roteiro dos testes finais](testes-finais.md).
+
+## 31/12/2026 — Painel Dizimista e equipe no celular (qualidade)
+
+- `painel.html` + `painel.webmanifest`: ícone próprio da equipe no iPhone. `index.html?equipe` no iPhone redireciona para ele.
+- Celular passou a ter todos os menus da equipe (pedido do Douglas): acabou a regra "Dizimistas só na web". Acima de 5 botões, o restante fica em "Mais".

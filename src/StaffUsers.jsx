@@ -50,7 +50,7 @@ async function motivoErro(error, data) {
 }
 
 const staffMessage =({ nome, login, senha }) =>
-  `Olá, ${nome}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:\nUsuário: ${login}\nSenha: ${senha}\n\nAbra ${portalUrl()} e toque em "Área da equipe", no rodapé. No primeiro acesso, você cria a sua própria senha.`;
+  `Olá, ${nome}! Seu acesso ao portal da Capela Nossa Senhora Aparecida:\nUsuário: ${login}\nSenha: ${senha}\n\nAbra ${portalUrl()}painel.html (no iPhone, pelo Safari: Compartilhar e depois Adicionar à Tela de Início). No primeiro acesso, você cria a sua própria senha.`;
 
 function Popup({ heading, icon, onClose, children }) {
   return (

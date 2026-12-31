@@ -23,6 +23,9 @@
       (function () {
         var q = new URLSearchParams(location.search);
         var app = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+        // Link da equipe aberto no iPhone: a instalação certa é pela página do Painel (ícone e nome próprios).
+        var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        if (q.has("equipe") && ios && !app && location.protocol !== "file:") return location.replace("./painel.html" + location.hash);
         if (!q.has("instalar") || app || location.protocol === "file:") return;
         var n = q.get("numero");
         location.replace("./instalar.html" + (n ? "?numero=" + encodeURIComponent(n) : ""));

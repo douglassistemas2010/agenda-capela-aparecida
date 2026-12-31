@@ -1,12 +1,15 @@
 import React, { useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LogIn } from "lucide-react";
 import ChapelScene from "./ChapelScene";
+import { readDevice } from "./install-device";
 
 // Acesso da equipe (Administrador, Pastoral do Dízimo e Tesouraria): tela inteira com o vitral
 // (12/12/2026; antes era uma janela). Quem cria o usuário é o Administrador.
 export default function StaffEntrada({ mode, setMode, user, pass, busy, disabled, onSubmit, onBack }) {
   const reset = mode === "reset";
   const [show, setShow] = useState(false);
+  const iphone = readDevice({ ua: globalThis.navigator?.userAgent, touch: globalThis.navigator?.maxTouchPoints }).os === "ios";
+  const installed = globalThis.navigator?.standalone === true;
   return (
     <div className="fe fe-welcome fe-staff">
       <ChapelScene verse="Servi ao Senhor com alegria" source="Sl 100,2" />
@@ -49,6 +52,7 @@ export default function StaffEntrada({ mode, setMode, user, pass, busy, disabled
           <button type="button" className="fe-link" onClick={() => setMode(reset ? "login" : "reset")}>{reset ? "Voltar para entrar" : "Esqueci minha senha"}</button>
           {!reset && <p className="fe-hint">Primeira vez? Use a senha que o Administrador passou: o portal pede para você criar a sua.</p>}
         </form>
+        {iphone && !installed && <p className="fe-hint">Para ter o ícone <b>Painel Dizimista</b> no iPhone: no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</p>}
         {onBack && <button type="button" className="fe-staff-link" onClick={onBack}><ArrowLeft size={15} /> Sou dizimista</button>}
       </div>
     </div>
