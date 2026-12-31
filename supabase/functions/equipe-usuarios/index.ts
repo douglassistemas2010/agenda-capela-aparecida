@@ -1,9 +1,10 @@
 // Usuários da equipe (07/12/2026): só o Administrador usa.
-//   criar      {nome, sobrenome, perfil} -> cria nome.sobrenome e devolve a senha provisória
+//   criar      {nome, sobrenome, perfis} -> cria nome.sobrenome e devolve a senha provisória
 //   nova_senha {user_id}                 -> sorteia outra provisória e encerra as sessões
 // A senha provisória é só daquela pessoa, aparece uma vez e a troca é obrigatória (migração 035).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { staffLogin, uniqueLogin, staffEmail, staffPassword } from "../_shared/staff-login.js";
+import { staffRoles, staffRolesLabel } from "../_shared/staff-roles.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -11,11 +12,6 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
-const PERFIS: Record<string, string> = {
-  agente_pastoral: "Pastoral do Dízimo",
-  tesouraria: "Tesouraria de ofertas",
-  admin: "Administrador",
-};
 const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 
@@ -43,8 +39,9 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     if (body?.action === "criar") {
-      const perfil = String(body.perfil || "");
-      if (!PERFIS[perfil]) return json({ status: "perfil_invalido" });
+      // "perfil" (um só) é o formato do site anterior; continua aceito.
+      const perfis = staffRoles(body.perfis ?? body.perfil);
+      if (!perfis) return json({ status: "perfil_invalido" });
       const nome = clean(body.nome), sobrenome = clean(body.sobrenome);
       const base = staffLogin(nome, sobrenome);
       if (!base) return json({ status: "nome_invalido" });
@@ -65,14 +62,14 @@ Deno.serve(async (req) => {
       const id = created.data.user.id;
       etapa = "gravar_perfil";
       const up = await admin.from("profiles")
-        .update({ name: fullName, login, role: perfil, approved: true, must_change_password: true })
+        .update({ name: fullName, login, role: perfis[0], extra_roles: perfis.slice(1), approved: true, must_change_password: true })
         .eq("id", id);
       const mark = up.error ? up : await admin.rpc("staff_temp_mark", { p_user: id });
       if (mark.error) {
         await admin.auth.admin.deleteUser(id);
         throw mark.error;
       }
-      await audit(id, "criou usuário", `${fullName} (${login}) · ${PERFIS[perfil]}`);
+      await audit(id, "criou usuário", `${fullName} (${login}) · ${staffRolesLabel(perfis)}`);
       return json({ status: "ok", login, id, senha });
     }
 

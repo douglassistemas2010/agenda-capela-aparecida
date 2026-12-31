@@ -1,5 +1,11 @@
 # Verificação do Supabase — 28/11/2026
 
+## Produção igual à qualidade — 20/12/2026 (APLICADA)
+
+- Com OK do Douglas, tudo o que estava na qualidade foi para a produção: site no commit 3e45de3 (main = qualidade), migrações **037** e **044** e função **send-push** v6 (a Pastoral não envia mais lembrete de oferta). Backup do dia feito antes e enviado ao repositório particular.
+- Comparação dos dois bancos (tabelas, funções, regras e gatilhos): só 037 e 044 faltavam; depois de aplicar, iguais. Dados intactos: 173 dizimistas, 11 lançamentos, mesmas senhas. Isto substitui a nota de que a 037 não estava na produção.
+- Testado com login real na qualidade (mesmo código): Administrador, geração de senha, senha errada, troca obrigatória e entrada do dizimista. Na produção: telas de entrada abrem sem erro; login real não testado.
+
 ## Senha individual da equipe — 12/12/2026 (APLICADA)
 
 - Migrações **035** e **036**, função **equipe-usuarios** (v2) e site (commit b42c921) publicados em 12/12/2026 com OK do Douglas. Backup: `dados-privados/backups/antes-036-*.json`. Teste real com pastoral.teste e 9999 (lançou 3 meses, gerou PDF, excluiu). Ordem: backup → Edge Function → migração → site, em sequência (entre a função e a migração, criar usuário falha e desfaz a conta).
@@ -401,3 +407,9 @@ Próximas etapas: confirmar criação, conferir banco vazio e aplicar instalaç�
 - Conferido: estrutura igual à produção, exceto a **037** (na produção ainda não foi aplicada) e os agendamentos (`cron`), que não existem na qualidade. Sem chaves de notificação: push não funciona lá.
 - **042** aplicada na produção: devolve à service_role UPDATE em `profiles` e INSERT em `audit_log` (criar usuário da equipe falhava com "permission denied").
 - Cópia de `frota` e `sp_*` anterior à instalação: schema `backup_20261220` do banco-principal. Apagar depois de validado.
+
+## 20/12/2026 — Mais de um perfil por pessoa (migração 045, só na QUALIDADE)
+
+- **045** (`045_mais_de_um_perfil.sql`, só acrescenta): `profiles.extra_roles`, `has_role` soma os perfis, `set_member_access(pessoa, perfis, ativo)`; `manage_member` continua para o site anterior.
+- Para a produção (só com "pode subir"), nesta ordem: 045, função `equipe-usuarios`, site.
+- `scripts/qualidade-volume.sql`: deixa a qualidade com as mesmas quantidades da produção (173 dizimistas, 214 celebrações), tudo fictício.

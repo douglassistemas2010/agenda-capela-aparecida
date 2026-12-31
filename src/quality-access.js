@@ -12,13 +12,13 @@ const firstTeam = () => [
 const team = () => { try { return JSON.parse(sessionStorage.getItem(TEAM)) || firstTeam(); } catch { return firstTeam(); } };
 const saveTeam = (list) => { try { sessionStorage.setItem(TEAM, JSON.stringify(list)); } catch {} };
 const change = (id, values) => saveTeam(team().map((p) => (p.id === id ? { ...p, ...values } : p)));
-function staff({ action, nome, sobrenome, perfil, user_id }) {
+function staff({ action, nome, sobrenome, perfis, user_id }) {
   const list = team(), senha = staffPassword();
   if (action === "criar") {
     const base = staffLogin(nome, sobrenome);
     if (!base) return { status: "nome_invalido" };
     const login = uniqueLogin(base, list.map((p) => p.login));
-    saveTeam([...list, person(crypto.randomUUID(), `${nome} ${sobrenome}`.trim(), login, perfil, { must_change_password: true })]);
+    saveTeam([...list, person(crypto.randomUUID(), `${nome} ${sobrenome}`.trim(), login, perfis[0], { extra_roles: perfis.slice(1), must_change_password: true })]);
     return { status: "ok", login, senha };
   }
   change(user_id, { must_change_password: true });
@@ -44,7 +44,7 @@ function generate(id) {
   return { id, pin, name: p.name, code: p.external_code, until };
 }
 const rpcs = {
-  manage_member: ({ member_id, new_role, new_approved }) => change(member_id, { role: new_role, approved: new_approved }),
+  set_member_access: ({ p_member, p_roles, p_approved }) => change(p_member, { role: p_roles[0], extra_roles: p_roles.slice(1), approved: p_approved }),
   fiel_temp_pin: ({ p_parishioner }) => generate(p_parishioner),
   fiel_temp_pins: ({ p_ids }) => p_ids.map(generate).filter(Boolean),
   fiel_access_list: () => people.map((p) => ({ parishioner_id: p.id, status: statusOf(read()[p.external_code]) })),

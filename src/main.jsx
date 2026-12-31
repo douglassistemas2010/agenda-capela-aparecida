@@ -1,5 +1,5 @@
 import ResponsiveForm from "./ResponsiveForm";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -36,6 +36,7 @@ import {
   CircleAlert,
   TriangleAlert,
   Info,
+  Ellipsis,
 } from "lucide-react";
 import { avisoTom, avisoTempo, avisoTexto, erroDeRede } from "./aviso";
 import { dateKey, parseDay, fee, period, conflicts, shareText } from "./domain";
@@ -55,7 +56,7 @@ import { useFormGuard } from "./form-guard";
 import { goalMonth } from "./tithe-goal";
 watchNewVersion();
 const Community = React.lazy(() => import("./community"));
-import { roleLabel, canOrganize } from "./roles";
+import { rolesOf, rolesLabel, canOrganize, canCash } from "./roles";
 const OfferingsCash = React.lazy(() => import("./OfferingsCash"));
 import { owner, loginEmail } from "./owner";
 import { isStaffEmail } from "../supabase/functions/_shared/staff-login.js";
@@ -283,9 +284,13 @@ function App() {
   // Nº do dizimista (envelope) ao lado do nome; só o do próprio fiel (migração 022).
   const [envelope, setEnvelope] = useState(null);
   // "Meus dados" do fiel: abre sozinho no 1º acesso enquanto faltar o CPF (migração 024).
+  const [moreOpen, setMoreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(null); // null | "first" | "edit"
   const ownerAdmin = profile?.role === "admin" && profile?.approved;
   const effectiveRole = !configured ? previewRole : profile?.role;
+  // Todos os perfis da pessoa (migração 045). A lista só muda quando os perfis mudam.
+  const rolesKey = (!configured ? [previewRole] : rolesOf(profile)).join();
+  const myRoles = useMemo(() => rolesKey.split(",").filter(Boolean), [rolesKey]);
   const previewing = false;
   useEffect(() => {
     try { localStorage.removeItem("capela-ver"); } catch {}
@@ -307,10 +312,10 @@ function App() {
         ? ["Início"]
       : effectiveRole === "admin"
         ? ["Início", "Financeiro", "Caixa", "Dizimistas", "Comunicação", "Agenda", "Pessoas"]
-        : ["Início", "Financeiro", "Dizimistas", "Comunicação", "Agenda"];
+        : ["Início", "Financeiro", ...(canCash(myRoles) ? ["Caixa"] : []), "Dizimistas", "Comunicação", "Agenda"];
   useEffect(() => {
     if (effectiveRole && !allowedTabs.includes(tab)) setTab("Início");
-  }, [effectiveRole, tab]);
+  }, [rolesKey, tab]);
   const tabLabels = {
     Início: effectiveRole === "dizimista" ? "Início" : effectiveRole === "tesouraria" ? "Caixa" : "Painel",
     Financeiro: "Lançamento de dízimos",
@@ -320,7 +325,7 @@ function App() {
   };
   // 18/12/2026 (revisão de UX): no celular a equipe vê o nome embaixo de TODOS os ícones
   // (antes só a aba aberta tinha nome); nomes curtos para caber 6 botões na barra.
-  const shortLabels = { Financeiro: "Dízimos", Caixa: "Caixa", Comunicação: "Avisos" };
+  const shortLabels = { Pessoas: "Usuários", Financeiro: "Dízimos", Caixa: "Caixa", Comunicação: "Avisos" };
   // Fiel (público de idade mais alta): letras maiores em todo o app.
   useEffect(() => {
     document.documentElement.classList.toggle(
@@ -387,8 +392,8 @@ function App() {
     };
   }, [effectiveRole, session?.user?.id, previewing]);
   const effectiveProfile = !configured
-    ? { role: previewRole, approved: true }
-    : profile && { ...profile, role: effectiveRole };
+    ? { role: previewRole, roles: myRoles, approved: true }
+    : profile && { ...profile, role: effectiveRole, roles: myRoles };
   const demo = !configured,
     canWrite =
       !demo && !previewing && canOrganize(profile?.role) && profile?.approved,
@@ -586,7 +591,7 @@ function App() {
         "bem-vindo"
       ).split(" ")[0];
   const whoName = demo ? owner.name : profile?.name || session?.user?.user_metadata?.full_name || "Visitante";
-  const whoRole = effectiveRole ? roleLabel(effectiveRole) : "";
+  const whoRole = rolesLabel(myRoles);
   const reflection =
     reflections[
       Math.floor(
@@ -780,9 +785,8 @@ function App() {
     // 08/12/2026 (Douglas): sem aviso "Bem-vindo!" ao entrar; quem cumprimenta é o Painel.
     if (authModal.mode === "reset") notify("Confira seu e-mail para recuperar o acesso.");
   }
-  const Nav = ({ web = false }) => (
-    <>
-      {(effectiveRole === "dizimista"
+  const Nav = ({ web = false }) => {
+    const items = (effectiveRole === "dizimista"
         ? [
             ["Início", House],
             ["Comunidade", Heart],
@@ -792,19 +796,24 @@ function App() {
         : [
             ["Início", LayoutDashboard],
             ["Financeiro", Wallet],
-            ...(effectiveRole === "admin" ? [["Caixa", PiggyBank]] : []),
-            ...(web ? [["Dizimistas", Contact]] : []),
+            ...(canCash(myRoles) ? [["Caixa", PiggyBank]] : []),
+            ["Dizimistas", Contact],
             ["Comunicação", Megaphone],
             ["Agenda", CalendarDays],
             ...(effectiveRole === "admin" ? [["Pessoas", UserCog]] : []),
           ]
-      ).map(([t, I]) => (
+      );
+    // Celular: cabem 5 botões com nome legível; o que passar disso fica em "Mais" (31/12/2026).
+    const main = ["Início", "Financeiro", "Dizimistas", "Comunicação"];
+    const extra = !web && items.length > 5 ? items.filter(([t]) => !main.includes(t)) : [];
+    const button = ([t, I]) => (
         <button
           key={t}
           className={tab === t ? "active" : ""}
           aria-current={tab === t ? "page" : undefined}
           aria-label={tabLabels[t] || t}
           onClick={() => {
+            setMoreOpen(false);
             setEntryFilter(null);
             setTab(t);
             if (t === "Comunidade") {
@@ -815,13 +824,26 @@ function App() {
         >
           <I size={21} />
           <span>{(!web && shortLabels[t]) || tabLabels[t] || t}</span>
-          {newRequests > 0 && effectiveRole !== "dizimista" && (t === "Dizimistas" || (!web && t === "Início")) && (
+          {newRequests > 0 && effectiveRole !== "dizimista" && t === "Dizimistas" && (
             <em className="nav-badge" aria-label={`${newRequests} novo(s) dizimista(s)`}>{newRequests}</em>
           )}
         </button>
-      ))}
-    </>
-  );
+    );
+    return (
+      <>
+        {items.filter((i) => !extra.includes(i)).map(button)}
+        {extra.length > 0 && (
+          <>
+            {moreOpen && <div className="nav-more">{extra.map(button)}</div>}
+            <button className={extra.some(([t]) => t === tab) ? "active" : ""} aria-expanded={moreOpen} aria-label="Mais opções" onClick={() => setMoreOpen((v) => !v)}>
+              <Ellipsis size={21} />
+              <span>Mais</span>
+            </button>
+          </>
+        )}
+      </>
+    );
+  };
   const EventCard = ({ event: e }) => (
     <button
       className={"event-card " + e.type.toLowerCase()}
@@ -1036,7 +1058,7 @@ function App() {
                   db={demo ? null : db}
                 />
               )}
-              {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && effectiveRole === "admin")) && (
+              {((tab === "Início" && effectiveRole === "tesouraria") || (tab === "Caixa" && canOrganize(myRoles) && canCash(myRoles))) && (
                 <React.Suspense fallback={<p className="muted">Carregando caixa…</p>}>
                   <OfferingsCash db={db} session={session} demo={demo} readOnly={previewing} notify={notify} admin={effectiveRole === "admin"} />
                 </React.Suspense>
@@ -1046,7 +1068,7 @@ function App() {
                   <StaffDashboard
                     db={db}
                     demo={demo}
-                    role={effectiveRole}
+                    role={myRoles}
                     name={whoName}
                     notify={notify}
                     events={demo ? demoEvents : events}
@@ -1056,7 +1078,7 @@ function App() {
                       setEntryFilter(filter);
                       setTab(to);
                     }}
-                    web={window.matchMedia("(min-width: 701px)").matches}
+                    web
                   />
                 </React.Suspense>
               )}

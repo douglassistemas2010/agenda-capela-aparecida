@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 // O endereço e a chave abaixo são públicos (vão no site); o que protege os dados são as regras do banco.
 // Fictício: exemplo sem banco (variáveis vazias), só para teste de tela local; não é publicado.
 // instalar.html = página pública do QR Code (cartaz e cartões); fora da prévia em arquivo único.
-const pages = ["index.html", "instalar.html"];
+const pages = ["index.html", "instalar.html", "painel.html"];
 const qualityBank = { url: "https://chnebivdbwabitgvmkat.supabase.co", key: "sb_publishable_u5aedyAAum54EeiDdk4vBQ_E6JQmzRL" };
 export default defineConfig(({ mode }) => ({
   base: "./",
