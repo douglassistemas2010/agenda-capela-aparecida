@@ -144,7 +144,7 @@ export default function Parishioners({ people, payments, photos, adoption, db, g
         <div className={"dz-filters" + (moreFilters || giving || appFilter || record ? " open" : "")}>
           <label className="search">
             <Search size={17} />
-            <input value={query} placeholder="Buscar por nome, número, telefone ou endereço" aria-label="Buscar dizimista" onChange={(e) => setQuery(e.target.value)} />
+            <input value={query} placeholder="Nome, número ou telefone" aria-label="Buscar dizimista" onChange={(e) => setQuery(e.target.value)} />
           </label>
           {/* No celular os filtros ficam fechados: o resultado da busca aparece logo abaixo (31/12/2026). */}
           <button type="button" className="dz-more" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}><SlidersHorizontal size={16} /> {moreFilters || giving || appFilter || record ? "Filtros ligados" : "Filtros"}</button>

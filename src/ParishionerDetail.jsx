@@ -248,7 +248,7 @@ export default function ParishionerDetail({
           <label className="two">Endereço<input value={f.address} onChange={set("address")} maxLength={500} /></label>
           <label>Cidade<input value={f.city} onChange={set("city")} maxLength={150} /></label>
           <label>Nascimento<DateInput value={f.birthday} max={today} onChange={(v) => setF((x) => ({ ...x, birthday: v }))} /></label>
-          <label>CPF<input value={f.cpf} onChange={(e) => setF((x) => ({ ...x, cpf: maskCpf(e.target.value) }))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} /></label>
+          <label>CPF<input value={f.cpf} onChange={(e) => setF((x) => ({ ...x, cpf: maskCpf(e.target.value) }))} inputMode="numeric" placeholder="Só números" maxLength={14} /></label>
           <label>Fone residencial<input value={f.secondary_phone} onChange={set("secondary_phone")} inputMode="tel" maxLength={80} /></label>
           <label>E-mail<input type="email" value={f.email} onChange={set("email")} maxLength={254} /></label>
           <label className="all">Observações<textarea rows={2} value={f.notes} onChange={set("notes")} maxLength={2000} /></label>

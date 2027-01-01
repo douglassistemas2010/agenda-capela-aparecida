@@ -288,7 +288,7 @@ export default function FielEntrada({ db, onStaff, onEntering }) {
           <span className="fe-avatar">{who?.first_name ? who.first_name.slice(0, 1).toUpperCase() : <Heart size={32} />}</span>
           {sameAsLast ? <h1>Olá{who?.first_name ? `, ${who.first_name}` : ""}</h1> : <h1>Primeira vez? Digite a senha que a Pastoral enviou</h1>}
           {who?.number && <span className="fe-badge">Dizimista nº {who.number}</span>}
-          <p><Lock size={16} /> {sameAsLast ? "Digite sua senha de 4 números" : "Ainda não é para criar a sua: isso vem no próximo passo."}</p>
+          <p>{sameAsLast && <Lock size={16} />} {sameAsLast ? "Digite sua senha de 4 números" : "Ainda não é para criar a sua: isso vem no próximo passo."}</p>
           {!sameAsLast && <p className="fe-first">Já criou a sua antes? Então digite a sua.</p>}
         </div>
         <PinPad value={pin} onChange={setPin} dark error={shake} />

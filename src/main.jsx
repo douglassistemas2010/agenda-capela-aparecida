@@ -81,6 +81,7 @@ import { CELEBRATION_TYPES } from "./Celebrations";
 import "./dizimista.css";
 import "./bento.css";
 import "./portal.css";
+import "./mobile.css";
 // "quality" = exemplo fictício (npm run ficticio), só para teste de tela neste computador.
 const localPreview =
   quality ||

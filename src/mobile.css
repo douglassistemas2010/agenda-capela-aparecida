@@ -1,0 +1,37 @@
+/* Ajustes de celular (31/12/2026): alinhamento, letras legíveis e toque de 44px.
+   Importado por último em main.jsx. */
+@media (max-width: 700px) {
+  /* Barra de baixo: rótulos legíveis */
+  .app .bottom-nav > button > span { font-size: 0.75rem; }
+
+  /* Dizimistas: botões em grade e uma ficha por pessoa, sem colunas espremidas */
+  .app .dz-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .app .dz-actions > button { justify-content: center; min-height: 48px; margin: 0; }
+  .app .dz-actions > button.primary { grid-column: 1 / -1; order: -1; }
+  .app .dz-more { margin-left: 0; }
+  .app :is(.dz-table, .dz-table thead, .dz-table tbody) { display: block; width: 100%; }
+  .app .dz-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 10px 16px; border-bottom: 1px solid #f0f2f7; }
+  .app .dz-table tbody tr:last-child { border-bottom: 0; }
+  .app .dz-table thead tr { padding-block: 0; background: #f6f8fc; border-block: 1px solid var(--bt-line); }
+  .app .dz-table :is(th, td) { position: static; height: auto; padding: 0; border: 0; background: none; }
+  .app .dz-table th button { min-height: 44px; font-size: 0.8125rem; }
+  .app .dz-table tr > :is(th, td) { padding: 0; }
+  .app .dz-table thead th { width: auto; }
+  .app .dz-table td.dz-name { flex: 1 0 100%; width: 100%; }
+  .app .dz-table td.dz-name button { padding: 2px 0; font-size: 1rem; }
+  .app .dz-table td { font-size: 0.875rem; }
+
+  /* Lançar dízimo: filtros tocáveis e data na largura toda */
+  .app .tm-filters { display: flex; width: 100%; }
+  .app .tm-filters > button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding-inline: 6px; font-size: 0.8125rem; }
+  .app .tm-chip { min-height: 44px; }
+
+  /* Avisos: ações do comunicado quebram linha em vez de sair da tela */
+  .app .announcement > div:last-child:not(.nt-top) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 18px; }
+  .app .announcement > div:last-child:not(.nt-top) > small { flex: 1 0 100%; }
+  .app .announcement > div:last-child:not(.nt-top) > .text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0; font-size: 0.875rem; }
+
+  /* Início do dizimista: os dois atalhos na mesma linha de base */
+  .app .h2-links { grid-template-columns: 1.25fr 1fr; }
+  .app .h2-links button { padding: 0 6px; gap: 6px; min-height: 52px; font-size: 0.8125rem; line-height: 1.2; text-align: center; }
+}
