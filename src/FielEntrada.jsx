@@ -272,7 +272,7 @@ export default function FielEntrada({ db, onStaff, onEntering }) {
         <button type="button" className="fe-back" aria-label="Voltar" onClick={() => { setTemp(""); go("pin"); }}><ArrowLeft size={22} /></button>
         <div className="fe-found"><span><Check size={22} /></span><div><b>Senha certa{who?.first_name ? `, ${who.first_name}` : ""}!</b><small>Dizimista nº {who?.number}</small></div></div>
         <p className="fe-step">FALTA SÓ ISTO</p>
-        <h1>{screen === "criar" ? "Agora crie a sua senha" : "Digite a senha de novo"}</h1>
+        <h1>{screen === "criar" ? "Agora sim, crie a sua senha" : "Digite a senha de novo"}</h1>
         <p className="fe-sub">{screen === "criar" ? "Escolha 4 números que só você saiba. A senha que você recebeu deixa de valer." : "Só para confirmar que ficou certinho."}</p>
         <PinPad value={pin} onChange={setPin} error={shake} />
         {alert}
@@ -286,10 +286,10 @@ export default function FielEntrada({ db, onStaff, onEntering }) {
         <ChapelScene window={false} />
         <div className="fe-hello">
           <span className="fe-avatar">{who?.first_name ? who.first_name.slice(0, 1).toUpperCase() : <Heart size={32} />}</span>
-          <h1>Olá{who?.first_name ? `, ${who.first_name}` : ""}</h1>
+          {sameAsLast ? <h1>Olá{who?.first_name ? `, ${who.first_name}` : ""}</h1> : <h1>Primeira vez? Digite a senha que a Pastoral enviou</h1>}
           {who?.number && <span className="fe-badge">Dizimista nº {who.number}</span>}
-          <p><Lock size={16} /> Digite sua senha de 4 números</p>
-          {!sameAsLast && <p className="fe-first">Primeira vez? Use a senha que a Pastoral do Dízimo entregou.</p>}
+          <p><Lock size={16} /> {sameAsLast ? "Digite sua senha de 4 números" : "Ainda não é para criar a sua: isso vem no próximo passo."}</p>
+          {!sameAsLast && <p className="fe-first">Já criou a sua antes? Então digite a sua.</p>}
         </div>
         <PinPad value={pin} onChange={setPin} dark error={shake} />
         {alert}
