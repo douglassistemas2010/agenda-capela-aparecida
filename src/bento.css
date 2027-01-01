@@ -4191,3 +4191,5 @@ body:has(.quality-bar) .env-tag { display: none; }
   .app li:has(> .dh-new-actions) { flex-wrap: wrap; }
   .app .dh-new-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
+
+.pf-activate { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; }

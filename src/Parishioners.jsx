@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, KeyRound, MessageCircle, Plus, Search, Smartphone, Upload, SlidersHorizontal } from "lucide-react";
 import { dateKey } from "./domain";
 import { waLink, waNumber } from "./whatsapp";
 import { ADOPTION, ADOPTION_ORDER, adoption as adoptionOf, sinceText } from "./app-adoption";
@@ -106,6 +106,7 @@ export default function Parishioners({ people, payments, photos, adoption, db, g
     for (const p of people) if (p.city) n[plain(p.city)] = (n[plain(p.city)] || 0) + 1;
     return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
   }, [people]);
+  const [moreFilters, setMoreFilters] = useState(false);
   const q = plain(query.trim());
   const list = sortRows(base.filter((r) =>
     (!giving || r.act === giving) && (!appFilter || r.app === appFilter) && (record !== "semcel" || !r.cel) &&
@@ -140,11 +141,13 @@ export default function Parishioners({ people, payments, photos, adoption, db, g
       </div>
       {children}
       <section className="dz-card" aria-label="Lista de dizimistas">
-        <div className="dz-filters">
+        <div className={"dz-filters" + (moreFilters || giving || appFilter || record ? " open" : "")}>
           <label className="search">
             <Search size={17} />
             <input value={query} placeholder="Buscar por nome, número, telefone ou endereço" aria-label="Buscar dizimista" onChange={(e) => setQuery(e.target.value)} />
           </label>
+          {/* No celular os filtros ficam fechados: o resultado da busca aparece logo abaixo (31/12/2026). */}
+          <button type="button" className="dz-more" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}><SlidersHorizontal size={16} /> {moreFilters || giving || appFilter || record ? "Filtros ligados" : "Filtros"}</button>
           <div className="dz-group" role="group" aria-label="Devolução do dízimo">
             <span>Devolução</span>
             {Object.entries(ACTIVITY).map(([k, a]) => chip(giving, setGiving, k, a.plural, base.filter((r) => r.act === k).length, a.hint))}

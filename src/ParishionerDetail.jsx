@@ -199,6 +199,12 @@ export default function ParishionerDetail({
             {adoption ? <AppTag kind={adoptionKind(adoption, today)} /> : person.linked_user_id && <span>Tem conta no app</span>}
           </div>
         )}
+        {/* Ativar o acesso fica à vista, sem rolar a ficha toda (31/12/2026). */}
+        {person?.external_code && /^(sem_acesso|aguardando_pin|provisoria_vencida)$/.test(access || "") && (
+          <button type="button" className="primary pf-activate" onClick={tempPin}>
+            {cel ? <MessageCircle size={20} /> : <KeyRound size={20} />} {cel ? "Ativar no app e enviar no WhatsApp" : "Ativar no app (gerar senha)"}
+          </button>
+        )}
         {pick && (
           <div className="pf-pick">
             <FileButton className="secondary pf-photo" accept="image/*" disabled={busy} onFile={(file) => setAvatar(null, file)}><Camera size={17} /> Foto</FileButton>
